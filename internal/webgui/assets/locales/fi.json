@@ -1285,6 +1285,7 @@
   "setting.auto_resume_per_day.desc": "Enintään näin monta yhden työntekijän automaattista jatkamista päivässä, ettei jatkuvasti kaatuva työntekijä jää silmukkaan. Tyhjä = oletus (3).",
   "task.noProgress": "Pysäytetty {min} min jälkeen ilman edistystä (ei mallin vastausta, valmista työkalua, tulostetta eikä suoritinta). Työ on tallessa; lähetä viesti jatkaaksesi.",
   "notice.autoResume": "Automaattinen jatko: {worker} (pysähtyi: {reason}), {n}/{max} tänään",
+  "notice.sleepPolling": "Silmukkavaroitus: agentti odotti toistuvasti sleepillä; ohjeistettu odottamaan process_sessionilla",
   "autoResume.granted": "Työntekijöiden automaattinen jatkaminen on päällä tässä keskustelussa (enint. {n} työntekijää kohden päivässä)",
   "autoResume.settingOff": "— asetus on pois, joten mitään ei jatketa ennen kuin otat sen käyttöön.",
   "autoResume.revoke": "Poista käytöstä",

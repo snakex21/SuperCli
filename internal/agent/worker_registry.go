@@ -70,6 +70,9 @@ type Worker struct {
 	// stateMu. Zero end while the run is in progress.
 	runStartedAt, runEndedAt time.Time
 	liveUI         *workerUIActivity // current run's UI journal; guarded by stateMu
+	// diskFreeStart/diskFreeEnd: free bytes on the workspace drive when the
+	// last run started and ended (0 = unknown); guarded by stateMu.
+	diskFreeStart, diskFreeEnd int64
 	// reasoningEffort follows this worker across background runs and continuations.
 	// It is applied only inside the worker loop, never to coordinator verdicts.
 	reasoningEffort   string
@@ -168,6 +171,10 @@ type Snapshot struct {
 	// Review: the run ended "done" but needs checking (why, in English;
 	// "review: ..." lines). Empty when the result needs no extra look.
 	Review string
+	// DiskFree is the free space on the workspace drive when the last run
+	// ended and DiskUsed what the run took of it (negative: freed); both 0
+	// when unknown.
+	DiskFree, DiskUsed int64
 }
 
 // Snapshot returns the current reportable state. It takes stateMu (not
@@ -200,7 +207,16 @@ func (w *Worker) Snapshot() Snapshot {
 		RunEndedAt:      w.runEndedAt,
 		SessionID:       w.sessionID,
 		Review:          w.review,
+		DiskFree:        w.diskFreeEnd,
+		DiskUsed:        diskUsed(w.diskFreeStart, w.diskFreeEnd),
 	}
+}
+
+func diskUsed(start, end int64) int64 {
+	if start <= 0 || end <= 0 {
+		return 0
+	}
+	return start - end
 }
 
 func (w *Worker) emitProgress(ev WorkerProgressEvent) {

@@ -1285,6 +1285,7 @@
   "setting.auto_resume_per_day.desc": "Največ toliko samodejnih nadaljevanj enega delavca na dan, da se delavec, ki stalno pade, ne zacikla. Prazno = privzeto (3).",
   "task.noProgress": "Ustavljeno po {min} min brez napredka (brez odgovora modela, končanega orodja, izpisa ali CPU). Delo je shranjeno; pošljite mu sporočilo za nadaljevanje.",
   "notice.autoResume": "Samodejno nadaljevanje: {worker} (ustavil: {reason}), {n}/{max} danes",
+  "notice.sleepPolling": "Opozorilo o zanki: agent je vedno znova čakal s sleep; naročeno mu je čakati s process_session",
   "autoResume.granted": "Samodejno nadaljevanje delavcev je v tem pogovoru vklopljeno (največ {n} na delavca na dan)",
   "autoResume.settingOff": "— nastavitev je izklopljena, zato se nič ne nadaljuje, dokler je ne vklopite.",
   "autoResume.revoke": "Izklopi",

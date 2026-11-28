@@ -1285,6 +1285,7 @@
   "setting.auto_resume_per_day.desc": "Kõige rohkem nii palju ühe töötaja automaatseid jätkamisi päevas, et pidevalt kukkuv töötaja ei jääks tsüklisse. Tühi = vaikimisi (3).",
   "task.noProgress": "Peatatud pärast {min} min edenemiseta (mudeli vastust, lõpetatud tööriista, väljundit ega protsessorit polnud). Töö on alles; saada sõnum, et jätkata.",
   "notice.autoResume": "Automaatne jätkamine: {worker} (peatus: {reason}), {n}/{max} täna",
+  "notice.sleepPolling": "Tsüklihoiatus: agent ootas korduvalt sleep'iga; paluti oodata process_session'iga",
   "autoResume.granted": "Töötajate automaatne jätkamine on selles vestluses sees (kuni {n} töötaja kohta päevas)",
   "autoResume.settingOff": "— seade on väljas, seega midagi ei jätkata enne, kui selle sisse lülitad.",
   "autoResume.revoke": "Lülita välja",

@@ -1285,6 +1285,7 @@
   "setting.auto_resume_per_day.desc": "Sürekli başarısız olan bir çalışan döngüye girmesin diye bir çalışanın günde en fazla bu kadar otomatik sürdürülmesi. Boş = varsayılan (3).",
   "task.noProgress": "{min} dk ilerleme olmadan durduruldu (model yanıtı, biten araç, çıktı veya CPU yok). Çalışma korunuyor; devam etmesi için mesaj gönderin.",
   "notice.autoResume": "Otomatik sürdürme: {worker} (durduran: {reason}), bugün {n}/{max}",
+  "notice.sleepPolling": "Döngü uyarısı: ajan tekrar tekrar sleep ile bekledi; process_session ile beklemesi söylendi",
   "autoResume.granted": "Bu sohbette çalışanları otomatik sürdürme açık (çalışan başına günde en fazla {n})",
   "autoResume.settingOff": "— ayar kapalı, açana kadar hiçbir şey sürdürülmez.",
   "autoResume.revoke": "Kapat",

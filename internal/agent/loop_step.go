@@ -572,6 +572,12 @@ func (l *Loop) runStep(
 		}
 	}
 	warnInjected := false
+	if warn := l.noteSleepPolling(toolCalls); warn != "" {
+		msg := llm.Message{Role: llm.RoleSystem, Content: warn}
+		l.Messages = append(l.Messages, msg)
+		l.persist(ctx, msg)
+		out <- NoticeEvent{Text: SleepPollNotice}
+	}
 	if repeatProg != nil {
 		repeatProg.syncSourceEpoch(l.sourceEvidenceEpoch)
 		switch repeatProg.observe(toolCalls, toolOutcomes) {

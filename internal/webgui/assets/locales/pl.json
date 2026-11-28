@@ -1285,6 +1285,7 @@
   "setting.auto_resume_per_day.desc": "Najwyżej tyle automatycznych wznowień jednego workera dziennie, żeby worker, który ciągle pada, nie zapętlił się. Puste = domyślnie (3).",
   "task.noProgress": "Zatrzymano po {min} min bez postępu (bez odpowiedzi modelu, zakończonego narzędzia, wyjścia ani CPU). Praca jest zachowana; wyślij mu wiadomość, by kontynuował.",
   "notice.autoResume": "Automatyczne wznowienie: {worker} (zatrzymany przez: {reason}), {n}/{max} dzisiaj",
+  "notice.sleepPolling": "Ostrzeżenie o pętli: agent w kółko czekał przez sleep; polecono mu czekać przez process_session",
   "autoResume.granted": "Automatyczne wznawianie workerów jest włączone w tej rozmowie (maks. {n} na workera dziennie)",
   "autoResume.settingOff": "— ustawienie jest wyłączone, więc nic nie zostanie wznowione, dopóki go nie włączysz.",
   "autoResume.revoke": "Wyłącz",

@@ -1285,6 +1285,7 @@
   "setting.auto_resume_per_day.desc": "Egy worker legfeljebb ennyiszer folytatható automatikusan naponta, hogy a folyton hibázó worker ne kerüljön hurokba. Üres = alapértelmezett (3).",
   "task.noProgress": "{min} perc előrehaladás nélkül leállítva (nincs modellválasz, befejezett eszköz, kimenet vagy CPU). A munka megmaradt; küldj üzenetet a folytatáshoz.",
   "notice.autoResume": "Automatikus folytatás: {worker} (leállította: {reason}), ma {n}/{max}",
+  "notice.sleepPolling": "Hurok-figyelmeztetés: az ügynök ismételten sleep-pel várt; utasítva, hogy process_session-nel várjon",
   "autoResume.granted": "A workerek automatikus folytatása be van kapcsolva ebben a beszélgetésben (legfeljebb {n} workerenként naponta)",
   "autoResume.settingOff": "— a beállítás ki van kapcsolva, így semmi sem folytatódik, amíg be nem kapcsolod.",
   "autoResume.revoke": "Kikapcsolás",

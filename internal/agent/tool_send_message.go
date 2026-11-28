@@ -9,6 +9,7 @@ import (
 
 	"supercli/internal/checkpoint"
 	"supercli/internal/llm"
+	"supercli/internal/system/diskfree"
 	"supercli/internal/tools"
 	toolcore "supercli/internal/tools/core"
 )
@@ -391,6 +392,20 @@ func runWorkerLoopLocked(ctx context.Context, w *Worker, prompt string, workers 
 	// The journal is shared with LiveActivity readers: mutate it only under stateMu.
 	w.setState(func(w *Worker) { w.liveUI = ui })
 	liveSaver := newWorkerLiveSaver(w, ui)
+	// Disk use of the run (a build loop filled the drive in the audited
+	// session): free space on the workspace drive before and after.
+	diskDir := w.baseDir
+	if diskDir == "" {
+		diskDir = "."
+	}
+	if free, ok := diskfree.Free(diskDir); ok {
+		w.setState(func(w *Worker) { w.diskFreeStart, w.diskFreeEnd = free, 0 })
+	}
+	defer func() {
+		if free, ok := diskfree.Free(diskDir); ok {
+			w.setState(func(w *Worker) { w.diskFreeEnd = free })
+		}
+	}()
 	defer func() {
 		w.setState(func(w *Worker) {
 			w.uiActivity = ui.encode()
@@ -593,6 +608,26 @@ func renderWorkerNotificationFromSnapshot(s Snapshot, summary, result string) st
 </task-notification>`, s.ID, s.Agent, metadata, status, review, summary, toolsUsed, result)
 }
 
+// workerDiskLine: "free 12.3 GiB, this run used 4.1 GiB" (or freed).
+func workerDiskLine(free, used int64) string {
+	line := "free " + diskBytes(free)
+	switch {
+	case used > 0:
+		line += ", this run used " + diskBytes(used)
+	case used < 0:
+		line += ", this run freed " + diskBytes(-used)
+	}
+	return line
+}
+
+func diskBytes(n int64) string {
+	const gib = 1 << 30
+	if n >= gib/10 {
+		return fmt.Sprintf("%.1f GiB", float64(n)/gib)
+	}
+	return fmt.Sprintf("%d MiB", n>>20)
+}
+
 func workerToolSummary(names []string) string {
 	if len(names) == 0 {
 		return ""
@@ -642,6 +677,10 @@ func workerSummaryFromSnapshot(s Snapshot) string {
 	// the default single-model line keeps its historical format.
 	if s.Model != "" {
 		summary += " · model=" + s.Model
+	}
+	if s.DiskFree > 0 {
+		// Per-worker disk line: what the run took and what is left.
+		summary += " · disk: " + workerDiskLine(s.DiskFree, s.DiskUsed)
 	}
 	if s.LastError != "" {
 		summary += ": " + s.LastError

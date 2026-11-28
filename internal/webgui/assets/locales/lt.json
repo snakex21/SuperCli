@@ -1285,6 +1285,7 @@
   "setting.auto_resume_per_day.desc": "Ne daugiau tiek automatinių vieno darbuotojo tęsimų per dieną, kad nuolat lūžtantis darbuotojas neužsiciklintų. Tuščia = numatytasis (3).",
   "task.noProgress": "Sustabdyta po {min} min. be pažangos (nėra modelio atsakymo, užbaigto įrankio, išvesties ar CPU). Darbas išsaugotas; nusiųskite žinutę, kad tęstų.",
   "notice.autoResume": "Automatinis tęsimas: {worker} (sustabdė: {reason}), {n}/{max} šiandien",
+  "notice.sleepPolling": "Ciklo įspėjimas: agentas vis laukė su sleep; nurodyta laukti su process_session",
   "autoResume.granted": "Automatinis darbuotojų tęsimas šiame pokalbyje įjungtas (daugiausia {n} darbuotojui per dieną)",
   "autoResume.settingOff": "— nustatymas išjungtas, todėl niekas nebus tęsiama, kol jo neįjungsite.",
   "autoResume.revoke": "Išjungti",

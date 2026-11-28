@@ -1285,6 +1285,7 @@
   "setting.auto_resume_per_day.desc": "Högst så många automatiska återupptaganden av en worker per dag, så att en worker som hela tiden misslyckas inte loopar. Tomt = standard (3).",
   "task.noProgress": "Stoppad efter {min} min utan framsteg (inget modellsvar, avslutat verktyg, utdata eller CPU). Arbetet sparas; skicka ett meddelande för att fortsätta.",
   "notice.autoResume": "Automatiskt återupptagen: {worker} (stoppad av: {reason}), {n}/{max} i dag",
+  "notice.sleepPolling": "Loopvarning: agenten väntade om och om igen med sleep; ombedd att vänta med process_session",
   "autoResume.granted": "Automatisk återupptagning av workers är på i den här konversationen (max {n} per worker och dag)",
   "autoResume.settingOff": "— inställningen är av, så inget återupptas förrän du slår på den.",
   "autoResume.revoke": "Stäng av",

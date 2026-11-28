@@ -148,6 +148,31 @@ run was superseded by a finished newer run, becomes interrupted. Stopped,
 failed and interrupted cards show **Resume**, which asks the coordinator to
 continue that worker with `send_message`.
 
+## Long runs: watchdog, automatic resume, waiting and disk
+
+- **No-progress watchdog** (`worker_idle_minutes`, default 30): a worker run
+  is stopped only after that long with no model reply, no finished tool call
+  and no output or CPU from a command it runs. A long build that prints or
+  computes keeps going. `worker_max_hours` (default 24) is the absolute cap.
+- **Automatic resume** (`auto_resume_workers`, off by default): in a
+  conversation where the user granted it (they ask the coordinator, which
+  calls `worker_auto_resume` in that user turn; the worker panel shows the
+  grant and revokes it), automatic turns may resume workers stopped by a
+  usage limit, network error, the watchdog, a restart or a transient provider
+  error, at most `auto_resume_per_day` (3) times per worker per day. Never a
+  worker the user stopped, never a task failure. Each resume is a chat notice.
+- **Waiting**: wait for a command with `process_session wait` or let a
+  background command's notification arrive. Three steps in a row that only
+  sleep (`sleep`, `Start-Sleep`, `time.sleep`) get a loop warning.
+- **Benchmarks**: once per change, not repeatedly.
+- **Disk**: `dir_size` measures a folder natively (biggest subfolders and
+  files, partial results on timeout). When the drive is tight, delete build
+  caches (`zig-out`, `.zig-cache` and similar) after a successful test. Each
+  worker report's summary ends with a disk line: free space on the workspace
+  drive and what the run used.
+- Background commands keep their output tail when they fail or time out;
+  their `bgcmd-…` handles stay unique across app restarts.
+
 ## Model-per-task (`task_model`, default empty)
 
 **What.** Workers run on a different model/host than the coordinator.

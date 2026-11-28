@@ -1285,6 +1285,7 @@
   "setting.auto_resume_per_day.desc": "Cel mult atâtea reluări automate ale unui worker pe zi, ca un worker care tot eșuează să nu intre în buclă. Gol = implicit (3).",
   "task.noProgress": "Oprit după {min} min fără progres (niciun răspuns de la model, unealtă încheiată, ieșire sau CPU). Munca este păstrată; trimite-i un mesaj ca să continue.",
   "notice.autoResume": "Reluare automată: {worker} (oprit de: {reason}), {n}/{max} azi",
+  "notice.sleepPolling": "Avertisment de buclă: agentul aștepta repetat cu sleep; i s-a cerut să aștepte cu process_session",
   "autoResume.granted": "Reluarea automată a workerilor este activă în această conversație (max. {n} per worker pe zi)",
   "autoResume.settingOff": "— setarea este dezactivată, deci nimic nu se reia până nu o activezi.",
   "autoResume.revoke": "Dezactivează",

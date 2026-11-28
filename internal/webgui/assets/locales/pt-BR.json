@@ -1285,6 +1285,7 @@
   "setting.auto_resume_per_day.desc": "No máximo esse número de retomadas automáticas de um worker por dia, para que um worker que falha sempre não entre em loop. Vazio = padrão (3).",
   "task.noProgress": "Parado após {min} min sem progresso (sem resposta do modelo, ferramenta concluída, saída ou CPU). O trabalho foi mantido; envie uma mensagem para continuar.",
   "notice.autoResume": "Retomada automática: {worker} (parado por: {reason}), {n}/{max} hoje",
+  "notice.sleepPolling": "Aviso de loop: o agente ficava esperando com sleep; orientado a esperar com process_session",
   "autoResume.granted": "A retomada automática de workers está ligada nesta conversa (máx. {n} por worker por dia)",
   "autoResume.settingOff": "— a configuração está desligada; nada é retomado até você ligá-la.",
   "autoResume.revoke": "Desligar",

@@ -1285,6 +1285,7 @@
   "setting.auto_resume_per_day.desc": "Najviac toľko automatických obnovení jedného workera za deň, aby sa stále padajúci worker nezacyklil. Prázdne = predvolené (3).",
   "task.noProgress": "Zastavené po {min} min bez pokroku (žiadna odpoveď modelu, dokončený nástroj, výstup ani CPU). Práca je zachovaná; pošlite mu správu, nech pokračuje.",
   "notice.autoResume": "Automatické obnovenie: {worker} (zastavený kvôli: {reason}), {n}/{max} dnes",
+  "notice.sleepPolling": "Varovanie pred slučkou: agent opakovane čakal cez sleep; má čakať cez process_session",
   "autoResume.granted": "Automatické obnovenie workerov je v tejto konverzácii zapnuté (max. {n} na workera za deň)",
   "autoResume.settingOff": "— nastavenie je vypnuté, takže sa nič neobnoví, kým ho nezapnete.",
   "autoResume.revoke": "Vypnúť",

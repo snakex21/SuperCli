@@ -543,6 +543,8 @@ type Loop struct {
 	visibleEstimateTokens int
 	// Source loop evidence must not survive removal from the provider context.
 	sourceEvidenceEpoch uint64
+	// sleepPollSteps counts steps in a row that only slept (sleep_polling.go).
+	sleepPollSteps int
 }
 
 // chatWindowMaxTokens is the estimated-token threshold of the light-route

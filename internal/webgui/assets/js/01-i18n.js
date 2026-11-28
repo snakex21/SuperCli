@@ -89,6 +89,8 @@ function tn(key, n) {
 var SYSTEM_TEXTS = [
   // Keep in sync with agent.autoResumeRefusal.
   { key: "notice.autoResume", re: /^auto-resume: (worker-\d+) resumed automatically \(stopped by (.+?)\), (\d+)\/(\d+) today$/, args: ["worker", "reason", "n", "max"] },
+  // Keep in sync with agent.SleepPollNotice.
+  { key: "notice.sleepPolling", re: /^sleep polling: loop warning injected$/, args: [] },
   { key: "notice.preflight", re: /^preflight: repo context ~(\d+) tok \(project turn\)$/, args: ["n"] },
   { key: "notice.loopWarning", re: /^repeated tool evidence: loop warning injected$/, args: [] },
   // Keep in sync with agent.ReviewNoChanges / reviewVerifyFailedF.

@@ -1285,6 +1285,7 @@
   "setting.auto_resume_per_day.desc": "Najviše toliko automatskih nastavaka jednog radnika dnevno, da se radnik koji stalno pada ne zavrti u petlji. Prazno = podrazumevano (3).",
   "task.noProgress": "Zaustavljeno posle {min} min bez napretka (bez odgovora modela, završenog alata, izlaza ili CPU-a). Rad je sačuvan; pošaljite mu poruku za nastavak.",
   "notice.autoResume": "Automatski nastavak: {worker} (zaustavio: {reason}), {n}/{max} danas",
+  "notice.sleepPolling": "Upozorenje na petlju: agent je stalno čekao sa sleep; upućen da čeka sa process_session",
   "autoResume.granted": "Automatski nastavak radnika uključen je u ovom razgovoru (najviše {n} po radniku dnevno)",
   "autoResume.settingOff": "— podešavanje je isključeno, pa se ništa ne nastavlja dok ga ne uključite.",
   "autoResume.revoke": "Isključi",

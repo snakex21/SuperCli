@@ -1285,6 +1285,7 @@
   "setting.auto_resume_per_day.desc": "At most this many automatic resumes of one worker per day, so a worker that keeps failing cannot loop. Empty = default (3).",
   "task.noProgress": "Stopped after {min} min without progress (no model reply, finished tool call, output or CPU). The work is kept; send it a message to continue.",
   "notice.autoResume": "Automatic resume: {worker} (stopped by {reason}), {n}/{max} today",
+  "notice.sleepPolling": "Loop warning: the agent kept sleep-polling; told to wait with process_session instead",
   "autoResume.granted": "Automatic worker resume is on in this conversation (max {n} per worker per day)",
   "autoResume.settingOff": "— the setting is off, so nothing is resumed until you turn it on.",
   "autoResume.revoke": "Turn off",

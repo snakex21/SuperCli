@@ -1285,6 +1285,7 @@
   "setting.auto_resume_per_day.desc": "Como máximo tantas reanudaciones automáticas de un trabajador al día, para que uno que falla una y otra vez no entre en bucle. Vacío = predeterminado (3).",
   "task.noProgress": "Detenido tras {min} min sin progreso (sin respuesta del modelo, herramienta terminada, salida ni CPU). El trabajo se conserva; envíale un mensaje para continuar.",
   "notice.autoResume": "Reanudación automática: {worker} (detenido por: {reason}), {n}/{max} hoy",
+  "notice.sleepPolling": "Aviso de bucle: el agente esperaba una y otra vez con sleep; se le indicó esperar con process_session",
   "autoResume.granted": "La reanudación automática de trabajadores está activada en esta conversación (máx. {n} por trabajador al día)",
   "autoResume.settingOff": "— el ajuste está desactivado; no se reanuda nada hasta que lo actives.",
   "autoResume.revoke": "Desactivar",

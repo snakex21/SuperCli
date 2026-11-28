@@ -1285,6 +1285,7 @@
   "setting.auto_resume_per_day.desc": "Höchstens so viele automatische Fortsetzungen eines Workers pro Tag, damit ein immer wieder scheiternder Worker keine Schleife bildet. Leer = Standard (3).",
   "task.noProgress": "Nach {min} Min. ohne Fortschritt gestoppt (keine Modellantwort, kein abgeschlossener Werkzeugaufruf, keine Ausgabe, keine CPU). Die Arbeit bleibt erhalten; schicken Sie ihm eine Nachricht, um fortzufahren.",
   "notice.autoResume": "Automatisch fortgesetzt: {worker} (gestoppt durch: {reason}), {n}/{max} heute",
+  "notice.sleepPolling": "Schleifenwarnung: Der Agent wartete wiederholt mit sleep; angewiesen, mit process_session zu warten",
   "autoResume.granted": "Automatisches Fortsetzen von Workern ist in dieser Unterhaltung an (max. {n} pro Worker und Tag)",
   "autoResume.settingOff": "— die Einstellung ist aus; nichts wird fortgesetzt, bis Sie sie einschalten.",
   "autoResume.revoke": "Ausschalten",

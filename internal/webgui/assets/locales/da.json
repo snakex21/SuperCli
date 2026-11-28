@@ -1285,6 +1285,7 @@
   "setting.auto_resume_per_day.desc": "Højst så mange automatiske genoptagelser af én worker pr. dag, så en worker der bliver ved med at fejle ikke kører i ring. Tom = standard (3).",
   "task.noProgress": "Stoppet efter {min} min uden fremskridt (intet modelsvar, afsluttet værktøj, output eller CPU). Arbejdet er gemt; send en besked for at fortsætte.",
   "notice.autoResume": "Automatisk genoptaget: {worker} (stoppet af: {reason}), {n}/{max} i dag",
+  "notice.sleepPolling": "Løkkeadvarsel: agenten ventede igen og igen med sleep; bedt om at vente med process_session",
   "autoResume.granted": "Automatisk genoptagelse af workers er slået til i denne samtale (maks. {n} pr. worker pr. dag)",
   "autoResume.settingOff": "— indstillingen er slået fra, så intet genoptages, før du slår den til.",
   "autoResume.revoke": "Slå fra",

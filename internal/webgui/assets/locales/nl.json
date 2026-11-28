@@ -1285,6 +1285,7 @@
   "setting.auto_resume_per_day.desc": "Hoogstens zoveel automatische hervattingen van één worker per dag, zodat een steeds falende worker niet blijft herhalen. Leeg = standaard (3).",
   "task.noProgress": "Gestopt na {min} min zonder voortgang (geen modelantwoord, voltooide tool, uitvoer of CPU). Het werk blijft bewaard; stuur een bericht om door te gaan.",
   "notice.autoResume": "Automatisch hervat: {worker} (gestopt door: {reason}), {n}/{max} vandaag",
+  "notice.sleepPolling": "Luswaarschuwing: de agent wachtte steeds met sleep; gevraagd te wachten met process_session",
   "autoResume.granted": "Automatisch hervatten van workers staat aan in dit gesprek (max. {n} per worker per dag)",
   "autoResume.settingOff": "— de instelling staat uit; er wordt niets hervat tot u die aanzet.",
   "autoResume.revoke": "Uitzetten",

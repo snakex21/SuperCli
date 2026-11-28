@@ -1285,6 +1285,7 @@
   "setting.auto_resume_per_day.desc": "Au plus ce nombre de reprises automatiques d'un agent par jour, pour qu'un agent qui échoue sans cesse ne boucle pas. Vide = par défaut (3).",
   "task.noProgress": "Arrêté après {min} min sans progrès (aucune réponse du modèle, aucun outil terminé, aucune sortie ni CPU). Le travail est conservé ; envoyez-lui un message pour continuer.",
   "notice.autoResume": "Reprise automatique : {worker} (arrêté par : {reason}), {n}/{max} aujourd'hui",
+  "notice.sleepPolling": "Alerte de boucle : l'agent attendait en boucle avec sleep ; il doit attendre avec process_session",
   "autoResume.granted": "La reprise automatique des agents est activée dans cette conversation (max {n} par agent et par jour)",
   "autoResume.settingOff": "— le réglage est désactivé : rien n'est repris tant que vous ne l'activez pas.",
   "autoResume.revoke": "Désactiver",

@@ -1285,6 +1285,7 @@
   "setting.auto_resume_per_day.desc": "Al massimo tante riprese automatiche di un worker al giorno, così un worker che continua a fallire non va in loop. Vuoto = predefinito (3).",
   "task.noProgress": "Fermato dopo {min} min senza progressi (nessuna risposta del modello, strumento concluso, output o CPU). Il lavoro è conservato; mandagli un messaggio per continuare.",
   "notice.autoResume": "Ripresa automatica: {worker} (fermato da: {reason}), {n}/{max} oggi",
+  "notice.sleepPolling": "Avviso di loop: l'agente attendeva ripetutamente con sleep; indicato di attendere con process_session",
   "autoResume.granted": "La ripresa automatica dei worker è attiva in questa conversazione (max {n} per worker al giorno)",
   "autoResume.settingOff": "— l'impostazione è disattivata: nulla viene ripreso finché non la attivi.",
   "autoResume.revoke": "Disattiva",
