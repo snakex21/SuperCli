@@ -51,3 +51,19 @@ func (s *Server) handleAutoResume(w http.ResponseWriter, r *http.Request) {
 	enabled, perDay := agent.AutoResumeSettings()
 	writeJSON(w, map[string]any{"enabled": enabled, "granted": granted, "per_day": perDay})
 }
+
+// handleBenchSlot reports who holds a conversation's bench slot:
+// {"holder","since_ms","max_ms"} (holder "" = free).
+func (s *Server) handleBenchSlot(w http.ResponseWriter, r *http.Request) {
+	sid := strings.TrimSpace(r.URL.Query().Get("session"))
+	if sid == "" {
+		http.Error(w, "session is required", http.StatusBadRequest)
+		return
+	}
+	st := agent.BenchSlotOf(sid)
+	out := map[string]any{"holder": st.Holder, "max_ms": st.MaxHold.Milliseconds()}
+	if st.Holder != "" {
+		out["since_ms"] = st.Since.UnixMilli()
+	}
+	writeJSON(w, out)
+}

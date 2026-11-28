@@ -64,7 +64,8 @@ func (c *CtxExecuteTool) Spec() Tool {
 				"timeout_ms": {"type": "integer", "minimum": 0, "default": 0, "description": "0 = the configured default limit (command_timeout_ms)."},
 				"max_stdout_kb": {"type": "integer", "minimum": 1, "default": 16, "description": "KB cap (max 64), keeps tail."},
 				"max_stderr_kb": {"type": "integer", "minimum": 1, "default": 4, "description": "KB cap (max 64), keeps tail."},
-				"env_extra": {"type": "array", "items": {"type": "string"}, "description": "KEY=VALUE, rarely needed."}
+				"env_extra": {"type": "array", "items": {"type": "string"}, "description": "KEY=VALUE, rarely needed."},
+				"heavy": {"type": "boolean", "description": "CPU-heavy build/test/bench; waits while another worker holds bench_slot. Default: detected."}
 			},
 			"required": ["command"]
 		}`,

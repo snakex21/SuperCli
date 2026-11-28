@@ -1,6 +1,8 @@
 package webgui
 
 import (
+	"time"
+
 	"supercli/internal/agent"
 	"supercli/internal/system/config"
 )
@@ -12,4 +14,5 @@ func ApplyAgentGlobals(tc config.TomlConfig) {
 	idle, max := tc.WorkerLimitDurations()
 	agent.SetWorkerLimits(idle, max)
 	agent.SetAutoResume(tc.AutoResumeWorkersOn(), tc.AutoResumePerDay)
+	agent.SetBenchSlotMaxHold(time.Duration(tc.BenchSlotMaxMinutes) * time.Minute)
 }

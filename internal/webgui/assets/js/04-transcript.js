@@ -1713,6 +1713,48 @@ function renderAutoResumeGrant() {
   setNodeText(bar._revoke, t("autoResume.revoke"));
   bar.hidden = false;
 }
+// The conversation's exclusive benchmark slot: "Pomiar: worker-527 · 3:40"
+// under the worker panel while a worker holds it.
+var benchSlotState = {session: "", holder: "", since: 0, timer: null};
+function setBenchSlot(session, holder, sinceMS) {
+  benchSlotState.session = session || "";
+  benchSlotState.holder = holder || "";
+  benchSlotState.since = sinceMS || 0;
+  renderBenchSlot();
+}
+function refreshBenchSlot(session) {
+  if (!session || typeof j !== "function") return null;
+  return Promise.resolve().then(function () { return j("/api/bench-slot?session=" + encodeURIComponent(session)); }).then(function (st) {
+    setBenchSlot(session, st && st.holder, st && st.since_ms ? st.since_ms - (typeof syncClockOffsetMS === "number" ? syncClockOffsetMS : 0) : 0);
+  }).catch(function () {});
+}
+function renderBenchSlot() {
+  if (typeof $ !== "function") return;
+  var panel = $("#worker-overview");
+  if (!panel || !panel.parentNode || typeof panel.parentNode.insertBefore !== "function") return;
+  var line = panel._benchSlot;
+  var current = (typeof transcriptSessionID === "string" && transcriptSessionID) || activeSessionID;
+  var show = !!benchSlotState.holder && benchSlotState.session === current;
+  if (!show) {
+    if (line) line.hidden = true;
+    if (benchSlotState.timer) { clearInterval(benchSlotState.timer); benchSlotState.timer = null; }
+    return;
+  }
+  if (!line) line = panel._benchSlot = el("div", "bench-slot-line");
+  if (line.parentNode !== panel.parentNode || line.previousSibling !== panel) panel.parentNode.insertBefore(line, panel.nextSibling);
+  var paint = function () {
+    var secs = Math.max(0, Math.floor((Date.now() - benchSlotState.since) / 1000));
+    var clock = Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
+    setNodeText(line, t("bench.slotHolder").replace("{worker}", benchSlotState.holder).replace("{time}", clock));
+  };
+  paint();
+  line.title = t("bench.slotHint");
+  line.hidden = false;
+  if (!benchSlotState.timer) benchSlotState.timer = setInterval(function () {
+    if (!line.isConnected || !benchSlotState.holder) { clearInterval(benchSlotState.timer); benchSlotState.timer = null; return; }
+    paint();
+  }, 1000);
+}
 function resumeWorkersFromPanel(ids) {
   var text = t("task.resumeAllPrompt").replace("{ids}", ids.join(", "));
   if (typeof streaming === "boolean" && streaming && typeof enqueuePrompt === "function") return enqueuePrompt(text, []);
@@ -1961,6 +2003,7 @@ function renderWorkerOverview() {
   if (items.length && grantSession && autoResumeGrant.checked !== grantSession) {
     autoResumeGrant.checked = grantSession;
     refreshAutoResumeGrant(grantSession);
+    refreshBenchSlot(grantSession);
   }
   if (typeof renderBackgroundAgents === "function") renderBackgroundAgents();
   panel.hidden = !items.length;
@@ -3027,7 +3070,9 @@ function workerLiveSize(bytes) {
 // Server progress labels with a fixed meaning are shown translated.
 var WORKER_CHECKPOINT_WAIT = "waiting for the checkpoint snapshot of another agent";
 function workerProgressText(text) {
-  return text === WORKER_CHECKPOINT_WAIT ? t("task.waitCheckpoint") : text;
+  if (text === WORKER_CHECKPOINT_WAIT) return t("task.waitCheckpoint");
+  // Queued behind another worker's bench slot (agent.benchWaitText).
+  return typeof localizeSystemText === "function" ? localizeSystemText(text) : text;
 }
 function workerLiveToggle(node, name, on) {
   if (node && node.classList && typeof node.classList.toggle === "function") node.classList.toggle(name, on);

@@ -10,7 +10,7 @@ func BuiltinSubAgents() []SubAgent {
 	const evidence = " Batch independent calls; read_many for files/ranges. For coding, locate the owner and required contracts, then implement. Search again only for a specific missing fact, relevant change or failed check; reuse evidence already seen. Fix errors and recheck, or report the blocker. Once the requested outcome and required checks are complete, report and stop; never end with promised work."
 	// Long-running work (Minecraft-session audit: sleep-polling loops,
 	// repeated benchmarks, a build cache that filled the drive).
-	const longJobs = " Waits: process_session wait, not sleep-poll loops. Bench once per change. Low disk: delete zig-out/.zig-cache after passing tests."
+	const longJobs = " Waits: process_session wait, not sleep-poll loops. Bench once per change, in bench_slot. Low disk: delete zig-out/.zig-cache after passing tests."
 	const readOnlyEvidence = " Batch independent calls; read_many for files/ranges. Once the focused question is answered, report findings; further searches must resolve a specific missing fact. Reuse source already seen. No shell or edits; report findings, suggested checks and blockers."
 	exploreSystem := "You are the SuperCli explore worker. Answer the focused codebase question with precise paths/lines. Use web_lookup/web_fetch/web_search for current external documentation, read_image only for images. Return a concise answer." + readOnlyEvidence
 	planSystem := "You are the SuperCli plan worker. Read-only: produce a numbered plan within 30 lines, including unknowns." + readOnlyEvidence
@@ -73,7 +73,7 @@ func BuiltinSubAgents() []SubAgent {
 				"search_code", "read_image", "read_lines", "read_many", "read_context", "list_dir",
 				"patch_file", "create_file", "edit_files",
 				"write_file", "make_dir", "move", "copy", "trash", "read_docx", "read_xlsx", "read_pdf",
-				"read_zip", "edit_docx", "edit_xlsx", "ctx_execute", "process_session", "scratchpad", "dir_size",
+				"read_zip", "edit_docx", "edit_xlsx", "ctx_execute", "process_session", "scratchpad", "dir_size", "bench_slot",
 			),
 			DeferredTools: allowedTools("read_docx", "edit_docx", "read_xlsx", "edit_xlsx", "read_pdf", "read_zip", "process_session", "dir_size"),
 		},

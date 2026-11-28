@@ -56,6 +56,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/workers/observations", s.handleWorkerObservations)
 	mux.HandleFunc("/api/workers/activity", s.handleWorkerActivity)
 	mux.HandleFunc("/api/auto-resume", s.handleAutoResume)
+	mux.HandleFunc("/api/bench-slot", s.handleBenchSlot)
 	mux.HandleFunc("/api/background/resume", s.handleBackgroundResume)
 	mux.HandleFunc("/api/questions", s.handlePendingQuestions)
 	mux.HandleFunc("/api/doctor", s.handleDoctor)

@@ -319,6 +319,26 @@ func runWorkerLoopLocked(ctx context.Context, w *Worker, prompt string, workers 
 	watchdog := startWorkerWatchdog(w.ID, cancelCause)
 	defer watchdog.close()
 	runCtx = childproc.WithTracker(runCtx, watchdog.procs)
+	// Bench slot: this worker's heavy commands queue while another worker
+	// of the conversation measures; its own slot goes when the run ends.
+	slotKey := benchSlotKey(w)
+	runCtx = withBenchWorker(runCtx, slotKey, w.ID)
+	if w.Loop != nil {
+		w.Loop.toolGate = func(gctx context.Context, tc llm.ToolCall, out chan<- Event) (func(), error) {
+			return benchGate(gctx, slotKey, w.ID, tc, func(holder string, waited time.Duration) {
+				select {
+				case out <- ToolProgressEvent{ID: tc.ID, Text: benchWaitText(holder, waited)}:
+				case <-gctx.Done():
+				}
+			}, watchdog.benchWait)
+		}
+	}
+	defer func() {
+		if w.Loop != nil {
+			w.Loop.toolGate = nil
+		}
+		releaseBenchSlot(slotKey, w.ID)
+	}()
 	if workers != nil {
 		if err := workers.startContinuation(w); err != nil {
 			return "", err

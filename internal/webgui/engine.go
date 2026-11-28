@@ -276,6 +276,8 @@ func NewEngine(cfg config.Config, home, dataDir string) (*Engine, error) {
 	_ = eng.reloadMCP()
 	// A usage-limit error may redeem a banked reset (only when enabled).
 	agent.SetUsageLimitHook(func(string, time.Time) { go eng.autoResetCredits(context.Background(), true) })
+	// Every window shows who holds a conversation's bench slot.
+	agent.SetBenchSlotHook(func(sid, holder string, since time.Time) { eng.syncHub.benchSlot(sid, holder, since) })
 	return eng, nil
 }
 

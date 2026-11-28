@@ -1118,6 +1118,8 @@ button[data-sec="about"].has-update::after {
   margin-left: 6px; padding: 0 6px; border-radius: 8px; font-size: var(--fs-xs);
   color: var(--status-warn); border: 1px solid currentColor; white-space: nowrap;
 }
+.bench-slot-line { margin: 4px 0; padding: 3px 8px; border-left: 3px solid var(--status-warn); color: var(--muted); font-size: var(--fs-xs); }
+.bench-slot-line[hidden] { display: none; }
 .auto-resume-grant {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; padding: 4px 8px;
   border: 1px solid var(--line-soft); border-radius: 6px; color: var(--muted); font-size: var(--fs-xs);

@@ -89,6 +89,7 @@ func knobDefs() []knobDef {
 		{"worker_max_hours", "absolute cap of one worker run in hours (last safety net); 0 = default 24", knobInt, false},
 		{"auto_resume_workers", "let automatic turns resume workers stopped by a usage limit, network error, watchdog, restart or transient provider error, in conversations where you granted it; never workers you stopped", knobTri, false},
 		{"auto_resume_per_day", "automatic resumes per worker per day; 0 = default 3", knobInt, false},
+		{"bench_slot_max_minutes", "longest hold of the exclusive benchmark slot in minutes; other workers' builds wait meanwhile; 0 = default 20", knobInt, false},
 		{"max_parallel_agents_per_provider", "optional cap per provider, provider=number separated by ';' (e.g. lmstudio=1; openrouter=4); empty = none", knobText, true},
 		{"task_model", "worker model/host for task delegation (\"model\" or \"provider/model\"; empty = coordinator's model)", knobText, true},
 		{"task_reasoning_effort", "worker thinking level; empty = inherit main model", knobText, true},
@@ -238,6 +239,8 @@ func knobValue(c *config.TomlConfig, key string) (value, source, raw string) {
 		return v, s, ""
 	case "auto_resume_per_day":
 		return intKnob(c.AutoResumePerDay, strconv.Itoa(agent.DefaultAutoResumePerDay))
+	case "bench_slot_max_minutes":
+		return intKnob(c.BenchSlotMaxMinutes, strconv.Itoa(int(agent.DefaultBenchSlotMaxHold/time.Minute)))
 	case "max_parallel_agents_per_provider":
 		if len(c.MaxParallelAgentsPerProvider) == 0 {
 			return "default (none)", "default", ""
@@ -463,6 +466,8 @@ func knobDefault(key string) string {
 		return strconv.Itoa(int(agent.DefaultWorkerAbsoluteLimit / time.Hour))
 	case "auto_resume_per_day":
 		return strconv.Itoa(agent.DefaultAutoResumePerDay)
+	case "bench_slot_max_minutes":
+		return strconv.Itoa(int(agent.DefaultBenchSlotMaxHold / time.Minute))
 	default:
 		return ""
 	}

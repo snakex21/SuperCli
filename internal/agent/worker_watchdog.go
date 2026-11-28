@@ -83,6 +83,9 @@ type workerWatchdog struct {
 	cancel context.CancelCauseFunc
 	last   atomic.Int64 // unix nanos of the last progress
 	paused atomic.Bool  // waiting for the network: its own limit applies
+	// queued counts tool calls waiting for another worker's bench slot:
+	// waiting there is not a stall.
+	queued atomic.Int32
 	inflight atomic.Int32
 	// procs: the processes this run started (its ctx_execute, process_session
 	// and shell commands). Only their CPU counts: another worker's build
@@ -139,6 +142,20 @@ func (d *workerWatchdog) toolDone() {
 	}
 }
 
+// benchWait marks a tool call queued behind the bench slot (true) or no
+// longer (false).
+func (d *workerWatchdog) benchWait(waiting bool) {
+	if d == nil {
+		return
+	}
+	if waiting {
+		d.queued.Add(1)
+	} else if d.queued.Add(-1) < 0 {
+		d.queued.Store(0)
+	}
+	d.progress()
+}
+
 func (d *workerWatchdog) networkWait(waiting bool) {
 	if d == nil {
 		return
@@ -159,7 +176,7 @@ func (d *workerWatchdog) check(now time.Time) {
 		}
 		d.child, d.known = cur, true
 	}
-	if d.paused.Load() {
+	if d.paused.Load() || d.queued.Load() > 0 {
 		d.progress()
 		return
 	}

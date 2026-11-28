@@ -260,6 +260,7 @@ var catalog = map[string]builder{
 	"send_message":       provided("send_message"),
 	"task_stop":          provided("task_stop"),
 	"worker_auto_resume": provided("worker_auto_resume"),
+	"bench_slot":         provided("bench_slot"),
 	"hide_messages":      provided("hide_messages"),
 	"consult":            provided("consult"),
 }

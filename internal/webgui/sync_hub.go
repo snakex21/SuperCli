@@ -307,6 +307,17 @@ func (h *syncHub) backgroundAgents(session string, count int) {
 	h.publishLocked(syncFrame{Type: "background_agents", SessionID: session, Count: count})
 }
 
+// benchSlot publishes who holds a conversation's bench slot ("" = free).
+func (h *syncHub) benchSlot(session, holder string, since time.Time) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	frame := syncFrame{Type: "bench_slot", SessionID: session, State: holder}
+	if holder != "" {
+		frame.StartedAtMS = since.UnixMilli()
+	}
+	h.publishLocked(frame)
+}
+
 // backgroundState copies the running background-agent and held-report
 // counts per conversation.
 func (h *syncHub) backgroundState() (running, held map[string]int) {

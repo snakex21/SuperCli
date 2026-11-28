@@ -114,6 +114,9 @@ type TomlConfig struct {
 	// AutoResumePerDay caps automatic resumes per worker per day (0 = 3).
 	AutoResumeWorkers *bool `toml:"auto_resume_workers,omitempty"`
 	AutoResumePerDay  int   `toml:"auto_resume_per_day,omitzero"`
+	// BenchSlotMaxMinutes: hard maximum hold of a conversation's exclusive
+	// benchmark slot (0 = 20).
+	BenchSlotMaxMinutes int `toml:"bench_slot_max_minutes,omitzero"`
 	// NetworkWaitMinutes: how long a model call waits for a lost network
 	// connection to return before a resumable network stop. 0 = 10 minutes.
 	NetworkWaitMinutes int `toml:"network_wait_minutes,omitzero"`

@@ -382,6 +382,10 @@ function syncHandleFrame(frame) {
     renderSessionBackground();
     return;
   }
+  if (frame.type === "bench_slot") {
+    if (typeof setBenchSlot === "function") setBenchSlot(frame.session_id, frame.state || "", frame.started_at_ms ? frame.started_at_ms - syncClockOffsetMS : 0);
+    return;
+  }
   if (frame.type === "background_agents") {
     var hadAgents = !!syncBackgroundCounts[frame.session_id];
     if (frame.count > 0) syncBackgroundCounts[frame.session_id] = frame.count;

@@ -583,6 +583,15 @@ func (l *Loop) invoke(ctx context.Context, tc llm.ToolCall, out chan<- Event) (r
 	if cause := ctx.Err(); cause != nil {
 		return l.cancelledToolResult(tc, tools.Result{}, cause, false, out)
 	}
+	// A heavy command of a worker waits while another worker of the
+	// conversation holds the bench slot (bench_slot.go).
+	if l.toolGate != nil {
+		done, gateErr := l.toolGate(ctx, tc, out)
+		if gateErr != nil {
+			return l.cancelledToolResult(tc, tools.Result{}, gateErr, false, out)
+		}
+		defer done()
+	}
 
 	// Per-tool timing under a "tool:<name>" phase key. Repeated calls
 	// of the same tool in one step accumulate; the recorder is

@@ -545,6 +545,10 @@ type Loop struct {
 	sourceEvidenceEpoch uint64
 	// sleepPollSteps counts steps in a row that only slept (sleep_polling.go).
 	sleepPollSteps int
+	// toolGate, when set (worker runs), runs before each tool call and may
+	// hold it (the bench slot queue, bench_slot.go); the returned func ends
+	// the call's hold.
+	toolGate func(ctx context.Context, tc llm.ToolCall, out chan<- Event) (func(), error)
 }
 
 // chatWindowMaxTokens is the estimated-token threshold of the light-route

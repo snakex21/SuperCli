@@ -81,11 +81,13 @@ func (e *Engine) wireTaskTool(loop *agent.Loop, reg *tools.Registry, prov llm.Pr
 		// Discoverable: the user asks the coordinator to grant automatic
 		// resumes for this conversation (auto_resume_workers).
 		"worker_auto_resume": agent.NewAutoResumeTool(at).Spec(),
+		// Workers take the conversation's bench slot to measure performance.
+		"bench_slot": agent.BenchSlotTool{}.Spec(),
 	}}
 	if len(turns) > 0 && turns[0] != nil {
 		deps.Checkpoint = turns[0].Wrap
 	}
-	assembly.Register(reg, append(assembly.Delegation(assembly.SurfaceWeb, true), assembly.Entry{Tool: "worker_auto_resume"}), deps)
+	assembly.Register(reg, append(assembly.Delegation(assembly.SurfaceWeb, true), assembly.Entry{Tool: "worker_auto_resume"}, assembly.Entry{Tool: "bench_slot"}), deps)
 	// The engine retains workers across fresh parent loops; their continuation
 	// must remain callable through the stable dispatcher on later user turns.
 	if len(at.Workers.List()) > 0 {

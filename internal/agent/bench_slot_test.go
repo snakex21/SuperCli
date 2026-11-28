@@ -1,0 +1,282 @@
+package agent
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"supercli/internal/llm"
+	"supercli/internal/tools"
+)
+
+func benchKey(t *testing.T) string { return "test:" + t.Name() }
+
+func benchCall(name, args string) llm.ToolCall {
+	return llm.ToolCall{ID: "c-" + name, Name: name, Arguments: args}
+}
+
+var zigBuild = benchCall("ctx_execute", `{"command":["zig","build","-Doptimize=ReleaseFast"]}`)
+
+func TestHeavyCommandClassification(t *testing.T) {
+	for _, tc := range []llm.ToolCall{
+		zigBuild,
+		benchCall("ctx_execute", `{"command":["go","test","./..."]}`),
+		benchCall("ctx_execute", `{"command":["cmd","/c","gradlew.bat","build"]}`),
+		benchCall("ctx_execute", `{"command":["python","scripts/bench_fps.py"]}`),
+		benchCall("process_session", `{"action":"start","command":["cargo","build"]}`),
+		benchCall("ctx_execute", `{"command":["git","status"],"heavy":true}`),
+	} {
+		if !heavyToolCall(tc) {
+			t.Errorf("not heavy: %s", tc.Arguments)
+		}
+	}
+	for _, tc := range []llm.ToolCall{
+		benchCall("ctx_execute", `{"command":["git","status"]}`),
+		benchCall("ctx_execute", `{"command":["zig","build"],"heavy":false}`),
+		benchCall("process_session", `{"action":"wait","id":"p1"}`),
+		benchCall("read_lines", `{"file":"build.zig"}`),
+		benchCall("patch_file", `{"path":"src/main.zig"}`),
+	} {
+		if heavyToolCall(tc) {
+			t.Errorf("heavy: %s %s", tc.Name, tc.Arguments)
+		}
+	}
+}
+
+// A holds the slot: B's build is queued (the wait is reported), light tools
+// are not, and the build starts right after A releases.
+func TestBenchSlotQueuesOthersHeavyCommandsUntilRelease(t *testing.T) {
+	key := benchKey(t)
+	if _, err := acquireBenchSlot(context.Background(), key, "worker-A"); err != nil {
+		t.Fatal(err)
+	}
+	// Light tools and A's own build go on.
+	for _, tc := range []llm.ToolCall{benchCall("read_lines", `{"file":"a"}`), benchCall("ctx_execute", `{"command":["git","diff"]}`)} {
+		done, err := benchGate(context.Background(), key, "worker-B", tc, nil, func(bool) {})
+		if err != nil {
+			t.Fatal(err)
+		}
+		done()
+	}
+	done, _ := benchGate(context.Background(), key, "worker-A", zigBuild, nil, func(bool) {})
+	done()
+	var waits atomic.Int32
+	var lastHolder atomic.Value
+	started := make(chan time.Time, 1)
+	go func() {
+		done, err := benchGate(context.Background(), key, "worker-B", zigBuild, func(holder string, _ time.Duration) {
+			waits.Add(1)
+			lastHolder.Store(holder)
+		}, func(bool) {})
+		if err == nil {
+			started <- time.Now()
+			done()
+		}
+	}()
+	select {
+	case <-started:
+		t.Fatal("B's build started while A held the slot")
+	case <-time.After(300 * time.Millisecond):
+	}
+	if waits.Load() == 0 || lastHolder.Load() != "worker-A" {
+		t.Fatal("the queue wait was not reported with the holder")
+	}
+	released := time.Now()
+	if !releaseBenchSlot(key, "worker-A") {
+		t.Fatal("release failed")
+	}
+	select {
+	case at := <-started:
+		if at.Sub(released) > time.Second {
+			t.Fatalf("B started %v after the release", at.Sub(released))
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("B's build never started after the release")
+	}
+	if !strings.Contains(benchWaitText("worker-527", 72*time.Second), "worker-527 (1:12)") {
+		t.Fatal("queue text")
+	}
+}
+
+// Acquire waits for the other workers' running heavy commands, at most the
+// acquire limit; a slot held by another worker is not taken after the wait.
+func TestBenchSlotAcquireWaitIsBounded(t *testing.T) {
+	old := benchSlotAcquireWait
+	benchSlotAcquireWait = 200 * time.Millisecond
+	defer func() { benchSlotAcquireWait = old }()
+	key := benchKey(t)
+	// B's build is running: A waits for it, then (bounded) takes the slot.
+	doneB, _ := benchGate(context.Background(), key, "worker-B", zigBuild, nil, func(bool) {})
+	start := time.Now()
+	go func() { time.Sleep(80 * time.Millisecond); doneB() }()
+	if _, err := acquireBenchSlot(context.Background(), key, "worker-A"); err != nil {
+		t.Fatal(err)
+	}
+	if took := time.Since(start); took < 60*time.Millisecond || took > 180*time.Millisecond {
+		t.Fatalf("acquire waited %v, want until B's build ended", took)
+	}
+	// A build that never ends: the acquire takes the slot after the limit.
+	releaseBenchSlot(key, "worker-A")
+	stuck, _ := benchGate(context.Background(), key, "worker-B", zigBuild, nil, func(bool) {})
+	defer stuck()
+	start = time.Now()
+	if _, err := acquireBenchSlot(context.Background(), key, "worker-A"); err != nil {
+		t.Fatal(err)
+	}
+	if took := time.Since(start); took < 180*time.Millisecond || took > time.Second {
+		t.Fatalf("bounded acquire took %v", took)
+	}
+	// Held by A: C gives up after the limit.
+	if _, err := acquireBenchSlot(context.Background(), key, "worker-C"); err == nil || !strings.Contains(err.Error(), "worker-A") {
+		t.Fatalf("C took a held slot: %v", err)
+	}
+}
+
+// A hung benchmark never blocks everyone: the slot frees itself after the
+// maximum hold and the queued build starts.
+func TestBenchSlotMaxHold(t *testing.T) {
+	SetBenchSlotMaxHold(150 * time.Millisecond)
+	defer SetBenchSlotMaxHold(0)
+	key := benchKey(t)
+	if _, err := acquireBenchSlot(context.Background(), key, "worker-A"); err != nil {
+		t.Fatal(err)
+	}
+	start := time.Now()
+	done, err := benchGate(context.Background(), key, "worker-B", zigBuild, nil, func(bool) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	done()
+	if took := time.Since(start); took < 100*time.Millisecond || took > 2*time.Second {
+		t.Fatalf("queued build started after %v", took)
+	}
+	if st := BenchSlotOf(key); st.Holder != "" {
+		t.Fatalf("slot still held: %+v", st)
+	}
+}
+
+// Other conversations are never blocked.
+func TestBenchSlotIsPerConversation(t *testing.T) {
+	key := benchKey(t)
+	if _, err := acquireBenchSlot(context.Background(), key, "worker-A"); err != nil {
+		t.Fatal(err)
+	}
+	defer releaseBenchSlot(key, "worker-A")
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	done, err := benchGate(ctx, key+"-other", "worker-B", zigBuild, nil, func(bool) {})
+	if err != nil {
+		t.Fatal("another conversation's build was queued")
+	}
+	done()
+}
+
+// benchScriptProvider plays a fixed list of tool calls, then answers.
+type benchScriptProvider struct {
+	calls []llm.ToolCall
+	n     atomic.Int32
+}
+
+func (p *benchScriptProvider) Name() string         { return "bench" }
+func (p *benchScriptProvider) SupportsVision() bool { return false }
+func (p *benchScriptProvider) Complete(ctx context.Context, _ []llm.Message, _ []llm.ToolDef) (<-chan llm.Delta, error) {
+	ch := make(chan llm.Delta, 4)
+	i := int(p.n.Add(1)) - 1
+	go func() {
+		defer close(ch)
+		if i < len(p.calls) {
+			c := p.calls[i]
+			c.ID = fmt.Sprintf("call-%d", i)
+			ch <- llm.Delta{ToolCall: &c, FinishReason: "tool_calls"}
+			return
+		}
+		ch <- llm.Delta{Content: "done"}
+		ch <- llm.Delta{FinishReason: "stop", Usage: &llm.Usage{Input: 1, Output: 1, Total: 2}}
+	}()
+	return ch, nil
+}
+
+func benchWorkerFixture(t *testing.T, provider llm.Provider, build func(context.Context) tools.Result) *AgentTool {
+	t.Helper()
+	reg := NewSubAgentRegistry()
+	reg.MustRegister(SubAgent{Name: "general", Description: "g", MaxSteps: 6})
+	base := newTestBaseRegistry()
+	base.MustRegister(BenchSlotTool{}.Spec())
+	base.MustRegister(tools.Tool{Name: "ctx_execute", Description: "run", Schema: `{"type":"object"}`,
+		Fn: func(ctx context.Context, _ json.RawMessage) (tools.Result, error) { return build(ctx), nil }})
+	factory := func(cfg LoopConfig) (*Loop, error) {
+		return NewLoop(LoopConfig{Provider: provider, Registry: cfg.Registry, MaxSteps: 6})
+	}
+	at, err := NewAgentTool(reg, nil, base, provider, nil, factory)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return at
+}
+
+// The slot goes when the holder's run ends, also when it is stopped mid-run.
+func TestBenchSlotReleasedWhenTheHolderStops(t *testing.T) {
+	hang := make(chan struct{})
+	prov := &benchScriptProvider{calls: []llm.ToolCall{
+		{Name: "bench_slot", Arguments: `{"action":"acquire"}`},
+		{Name: "ctx_execute", Arguments: `{"command":["python","bench_fps.py"]}`},
+	}}
+	at := benchWorkerFixture(t, prov, func(ctx context.Context) tools.Result {
+		close(hang)
+		<-ctx.Done()
+		return tools.Result{Text: "stopped"}
+	})
+	key := fmt.Sprintf("registry:%p", at.Workers)
+	res := make(chan struct{})
+	go func() {
+		_, _ = at.execute(context.Background(), json.RawMessage(`{"agent":"general","prompt":"measure"}`))
+		close(res)
+	}()
+	select {
+	case <-hang:
+	case <-time.After(5 * time.Second):
+		t.Fatal("benchmark never started")
+	}
+	if st := BenchSlotOf(key); st.Holder != "worker-1" {
+		t.Fatalf("holder during the benchmark = %+v", st)
+	}
+	w, _ := at.Workers.Get("worker-1")
+	w.Stop()
+	select {
+	case <-res:
+	case <-time.After(5 * time.Second):
+		t.Fatal("stopped worker did not end")
+	}
+	if st := BenchSlotOf(key); st.Holder != "" {
+		t.Fatalf("slot kept after the holder stopped: %+v", st)
+	}
+}
+
+// A worker whose build waits in the queue is not stalled for the watchdog.
+func TestWatchdogIgnoresBenchQueueWait(t *testing.T) {
+	oldTick := workerWatchdogTick
+	oldIdle, oldAbs := WorkerLimits()
+	workerWatchdogTick = 20 * time.Millisecond
+	SetWorkerLimits(300*time.Millisecond, time.Hour)
+	defer func() { workerWatchdogTick = oldTick; SetWorkerLimits(oldIdle, oldAbs) }()
+	prov := &benchScriptProvider{calls: []llm.ToolCall{{Name: "ctx_execute", Arguments: `{"command":["zig","build"]}`}}}
+	var built atomic.Bool
+	at := benchWorkerFixture(t, prov, func(context.Context) tools.Result { built.Store(true); return tools.Result{Text: "ok"} })
+	key := fmt.Sprintf("registry:%p", at.Workers)
+	if _, err := acquireBenchSlot(context.Background(), key, "worker-other"); err != nil {
+		t.Fatal(err)
+	}
+	go func() { time.Sleep(time.Second); releaseBenchSlot(key, "worker-other") }() // 3x the idle limit
+	res, _ := at.execute(context.Background(), json.RawMessage(`{"agent":"general","prompt":"build"}`))
+	text := res.Text
+	if res.Err != nil {
+		text += res.Err.Error()
+	}
+	if strings.Contains(text, "no progress") || !built.Load() {
+		t.Fatalf("queued worker was stopped or never built: %q", text)
+	}
+}

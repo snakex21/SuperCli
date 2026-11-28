@@ -58,7 +58,7 @@ func TestConfigKnobs_DefaultsMirrorTUI(t *testing.T) {
 		"cache_prompt", "darwin", "darwin_parallel", "darwin_models", "darwin_judge_model", "darwin_pool_size", "darwin_auto_merge", "task_parallel",
 		"context_policy", "context_window", "prune_protect_tokens", "memory", "memory_briefing_tokens", "task_max_steps", "task_max_tokens",
 		"max_parallel_agents", "background_wake_delegate", "background_wake_max_auto", // background_wake_*: GUI-only (1.0.38)
-		"worker_idle_minutes", "worker_max_hours", "auto_resume_workers", "auto_resume_per_day", "max_parallel_agents_per_provider", // worker limits, auto resume: GUI-only
+		"worker_idle_minutes", "worker_max_hours", "auto_resume_workers", "auto_resume_per_day", "bench_slot_max_minutes", "max_parallel_agents_per_provider", // worker limits, auto resume: GUI-only
 		"task_model", "task_reasoning_effort", "advisor_reasoning_effort", "review_reasoning_effort", "darwin_reasoning_effort", "advisor_model", "review_model", "orchestrator_model", "compact_model", "fallback_models", "fallback_cooldown_seconds",
 		"max_retries", "retry_unknown_errors", "requests_per_minute", "auto_reset_credits", "auto_reset_threshold", // auto_reset_*: GUI-only
 		"noop_gate", "preflight_repo", "draft_verify",

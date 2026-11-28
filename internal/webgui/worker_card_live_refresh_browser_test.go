@@ -124,6 +124,18 @@ check(bar.hidden,'revoke did not hide the grant');
 		t.Fatal("revoke in the panel left the grant on")
 	}
 
+	run("bench slot line", `
+updateWorkerOverview('worker-900','code','running','bench',workerCardFor('worker-900'));
+var st=await j('/api/bench-slot?session='+encodeURIComponent(SID));
+check(st&&st.holder==='','free slot reported as held: '+JSON.stringify(st));
+setBenchSlot(SID,'worker-527',Date.now()-220000);
+var line=document.querySelector('.bench-slot-line');
+check(line&&!line.hidden&&/worker-527/.test(line.textContent)&&/3:4\d/.test(line.textContent),'bench line: '+(line&&line.textContent));
+check(workerProgressText('waiting for the bench slot of worker-527 (1:12)').indexOf('worker-527 (1:12)')>=0,'queue text');
+setBenchSlot(SID,'',0);
+check(line.hidden,'line stayed after release');
+`)
+
 	run("waiting reports in the session list", `
 await loadSessions();
 var item=null;

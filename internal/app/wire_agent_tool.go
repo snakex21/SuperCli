@@ -141,7 +141,8 @@ func wireAgentTool(w agentToolWiring) (*agent.AgentTool, error) {
 		provided["task"] = at.Spec()
 		provided["send_message"] = agent.NewSendMessageToolFor(at).Spec()
 		provided["task_stop"] = agent.NewTaskStopTool(at.Workers).Spec()
-		rows = assembly.Delegation(assembly.SurfaceTUI, w.coordinatorMode)
+		provided["bench_slot"] = agent.BenchSlotTool{}.Spec()
+		rows = append(assembly.Delegation(assembly.SurfaceTUI, w.coordinatorMode), assembly.Entry{Tool: "bench_slot"})
 	}
 	rows = append(rows, assembly.Entry{Tool: "hide_messages"})
 	assembly.Register(w.registry, rows, &assembly.Deps{Checkpoint: w.checkpoint, Provided: provided})
