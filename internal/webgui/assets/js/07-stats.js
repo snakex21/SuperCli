@@ -1019,7 +1019,62 @@ function stableProviderTypes(session, types) {
   return memo.types.slice();
 }
 
+// Last statistics per conversation (startup flicker fix): opening a
+// conversation renders its cached snapshot at once, in the same frame, and
+// the fresh one is patched in place. Without a cache the panel keeps the
+// last known height (a stable skeleton) until the data arrives.
+var STATS_CACHE_KEY = "supercli.statsCache.v1", STATS_CACHE_MAX = 20;
+function statsCacheRead() {
+  try {
+    var raw = typeof localStorage === "object" && localStorage ? localStorage.getItem(STATS_CACHE_KEY) : null;
+    var data = raw ? JSON.parse(raw) : null;
+    return data && typeof data === "object" && data.sessions ? data : {sessions: {}, order: [], height: 0};
+  } catch (e) { return {sessions: {}, order: [], height: 0}; }
+}
+// Read once at load; kept in memory and written back when the page is
+// hidden or closed (no storage write per refresh).
+var statsCacheMem = null;
+function statsCacheData() {
+  if (!statsCacheMem) statsCacheMem = statsCacheRead();
+  return statsCacheMem;
+}
+function statsCacheWrite(data) {
+  try { if (typeof localStorage === "object" && localStorage) localStorage.setItem(STATS_CACHE_KEY, JSON.stringify(data)); } catch (e) {}
+}
+function statsCacheFlush() { if (statsCacheMem) statsCacheWrite(statsCacheMem); }
+if (typeof window === "object" && window && typeof window.addEventListener === "function") {
+  window.addEventListener("pagehide", statsCacheFlush);
+  if (typeof document === "object" && document && typeof document.addEventListener === "function")
+    document.addEventListener("visibilitychange", function () { if (document.hidden) statsCacheFlush(); });
+}
+function statsCacheGet(session) {
+  var data = statsCacheData();
+  return Object.prototype.hasOwnProperty.call(data.sessions, session || "") ? data.sessions[session || ""] : null;
+}
+function statsCachePut(session, raw, height) {
+  var data = statsCacheData(), key = session || "";
+  data.sessions[key] = raw;
+  data.order = (data.order || []).filter(function (k) { return k !== key; });
+  data.order.push(key);
+  while (data.order.length > STATS_CACHE_MAX) delete data.sessions[data.order.shift()];
+  if (height > 0) data.height = height;
+}
+
 async function renderStats() {
+  var targetBox = $("#stats-block");
+  if (!targetBox || ui.sidebarHidden) return;
+  // Another conversation with a cached snapshot: render it first (no blank
+  // phase), then refresh in place.
+  if (targetBox.dataset.statsSession !== activeSessionID) {
+    var cached = statsCacheGet(activeSessionID);
+    // Synchronous up to its first render (the cached data needs no fetch);
+    // the fresh pass below supersedes it.
+    if (cached) renderStatsFrom(cached);
+  }
+  return renderStatsFrom(null);
+}
+
+async function renderStatsFrom(cachedRaw) {
   var targetBox = $("#stats-block");
   if (!targetBox || ui.sidebarHidden) return;
   var seq = ++statsRenderSeq;
@@ -1035,7 +1090,10 @@ async function renderStats() {
   // Retain the same session's meter while the requested snapshot is loading.
   // A different conversation must never inherit that meter, even briefly.
   if (targetBox.dataset.statsSession !== requestSession) {
+    // A stable skeleton at the last known height while the data loads.
+    var lastHeight = Math.ceil(targetBox.getBoundingClientRect ? targetBox.getBoundingClientRect().height : 0) || statsCacheData().height || 0;
     targetBox.innerHTML = "";
+    if (lastHeight > 0 && targetBox.style) targetBox.style.minHeight = lastHeight + "px";
     appendSessionGenerationSpeed(targetBox, null, null, null);
     appendCompactContext(targetBox, null);
   }
@@ -1052,7 +1110,7 @@ async function renderStats() {
   targetBox.setAttribute("aria-live", "polite");
   targetBox.setAttribute("aria-busy", "true");
   var box = el("div");
-  var costSnapshot = null;
+  var costSnapshot = null, freshRaw = null;
 
   var configBox = statsConfigGroup(targetBox, requestScope, current);
   var configState = configBox.statsConfigState;
@@ -1062,8 +1120,12 @@ async function renderStats() {
       renderStatsConfig(configBox, cfg);
   }).catch(function () {});
   try {
-    var stats = normalizeStats(await j(statsURL()));
+    var raw = cachedRaw || await j(statsURL());
+    // Valid for its conversation even when a newer render superseded it.
+    if (!cachedRaw && raw) statsCachePut(requestSession, raw, 0);
     if (!current()) return;
+    if (!cachedRaw) freshRaw = raw;
+    var stats = normalizeStats(raw);
     var turn = stats.lastTurn || statsLiveTurnForSession(requestSession);
     appendLastTurnStats(box, turn);
     box.appendChild(i18nEl("div", "stats-head", "stats.sessionSection"));
@@ -1132,6 +1194,8 @@ async function renderStats() {
     Array.from(targetBox.childNodes).forEach(function (node) { if (node !== configBox) node.remove(); });
     Array.from(box.childNodes).forEach(function (node) { targetBox.insertBefore(node, configBox); });
   }
+  if (costSnapshot && targetBox.style) targetBox.style.minHeight = "";
+  if (freshRaw) statsCachePut(requestSession, freshRaw, Math.ceil(targetBox.getBoundingClientRect ? targetBox.getBoundingClientRect().height : 0));
   if (costSnapshot) observeCostRatesPending(costSnapshot.ratesPendingKnown ? costSnapshot.ratesPending : null,
     costSnapshot.ratesGeneration, "hud", function () {
     return current() && targetBox.isConnected;
