@@ -304,10 +304,14 @@ test('resumed stats show durable last response or model-call metadata without in
     assert.equal(box.querySelector('.stats-session-generation-speed .v').textContent, '—', 'session average remains visible when measurements are unknown');
     assert.equal(h.w.lastTurn, null, 'restoring saved metadata does not mutate live turn state');
   }
+  // Another conversation (a value once shown in one conversation is never
+  // replaced by a dash there).
+  h.w.activeSessionID = 'unknown-identity';
   h.w.j = async url => url === '/api/config' ? {knobs: []} : {tokens: {total: 451},
     last_turn: {kind: 'response', ev: {model: '', tok_in: 7, tok_out: 3, tok_total: 10}, tools: 0}};
   await h.w.renderStats();
   assert.equal(h.document.querySelector('#stats-block .stat-row .v').textContent, '—', 'an unknown historical identity cannot use the selected model');
+  h.w.activeSessionID = 'older-server';
   h.w.lastTurn = {ev: {model: 'live-model', tok_in: 1, tok_out: 2, tok_total: 3, generation_tps: 20}, tools: 1};
   h.w.j = async url => url === '/api/config' ? {knobs: []} : {tokens: {total: 451}};
   await h.w.renderStats();

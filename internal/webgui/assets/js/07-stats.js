@@ -27,6 +27,73 @@ function normalizeWorkerContext(raw) {
   });
   return Object.keys(out).some(function (key) { return out[key] > 0; }) ? out : null;
 }
+// Field-by-field merge of a stats response into the last one of the same
+// conversation (user rule: a value once shown is only replaced by another
+// real value). A missing, null, empty, zero or "unknown" field keeps the
+// last value; arrays and objects merge the same way. Turn starts, partial
+// and slow responses never blank a row.
+// Fields whose 0 means "not known yet" (a turn start, a partial response).
+var STATS_ZERO_IS_UNKNOWN = {total: 1, input: 1, output: 1, cached_input: 1, evaluated_input: 1, estimated_used: 1,
+  percent: 1, window: 1, tokens_per_second: 1, samples: 1, stream_ms: 1, output_tokens: 1, daily_tokens: 1,
+  session_tokens: 1, amount: 1, calls: 1};
+function statsEmptyValue(key, value) {
+  if (value === null || value === undefined || value === "—") return true;
+  if (typeof value === "number") return value === 0 && !!STATS_ZERO_IS_UNKNOWN[key];
+  if (value === false) return key === "has_snapshot";
+  return false;
+}
+function mergeStatsRaw(prev, next) {
+  if (!prev || typeof prev !== "object" || Array.isArray(prev)) return next;
+  if (!next || typeof next !== "object" || Array.isArray(next)) return prev;
+  var out = {};
+  Object.keys(prev).forEach(function (k) { out[k] = prev[k]; });
+  Object.keys(next).forEach(function (k) {
+    var a = prev[k], b = next[k];
+    if (statsEmptyValue(k, b) && !statsEmptyValue(k, a)) return; // keep the last value
+    if (a && b && typeof a === "object" && typeof b === "object" && !Array.isArray(a) && !Array.isArray(b)) out[k] = mergeStatsRaw(a, b);
+    else out[k] = b;
+  });
+  return out;
+}
+// Last line of defence before the new rows replace the shown ones: a row or
+// context line that would turn from a real value into "—" keeps what it
+// shows (same conversation only; the caller cleared the panel on a switch).
+function statsPlaceholderText(text) {
+  text = String(text || "").trim();
+  return !text || text === "—" || /(^|[:·/]\s*)—(\s*[/·]|\s*$)/.test(text);
+}
+function keepShownStatValues(shownBox, nextBox) {
+  if (!shownBox || !nextBox || typeof shownBox.querySelectorAll !== "function" || typeof nextBox.querySelectorAll !== "function") return;
+  var shown = Object.create(null);
+  shownBox.querySelectorAll(".stat-row").forEach(function (row) {
+    var label = row.firstChild && row.firstChild.textContent, v = row.querySelector(".v");
+    if (label && v && !statsPlaceholderText(v.textContent)) shown[label] = v.textContent;
+  });
+  nextBox.querySelectorAll(".stat-row").forEach(function (row) {
+    var label = row.firstChild && row.firstChild.textContent, v = row.querySelector(".v");
+    if (label && v && statsPlaceholderText(v.textContent) && shown[label]) { v.textContent = shown[label]; v.title = shown[label]; }
+  });
+  var oldActive = shownBox.querySelector(".stats-active-context"), newActive = nextBox.querySelector(".stats-active-context");
+  if (oldActive && newActive && statsPlaceholderText(newActive.textContent) && !statsPlaceholderText(oldActive.textContent)) {
+    newActive.textContent = oldActive.textContent;
+    newActive.title = oldActive.title;
+  }
+  // The context line and bar: an unknown context never replaces a known one.
+  var oldBar = shownBox.querySelector(".ctx-bar"), newBar = nextBox.querySelector(".ctx-bar");
+  if (oldBar && !newBar) {
+    var notes = Array.from(nextBox.querySelectorAll(".stats-note")).filter(function (n) { return statsPlaceholderText(n.textContent.replace(/^[^:]*:/, "")) || /—\s*\/\s*—/.test(n.textContent); });
+    var oldNote = oldBar.nextSibling;
+    if (notes.length && oldNote) {
+      var at = notes[0];
+      at.parentNode.insertBefore(oldBar.cloneNode(true), at);
+      at.replaceWith(oldNote.cloneNode(true));
+    }
+  }
+}
+
+// The last raw response per conversation in this page (merged).
+var statsLastRaw = Object.create(null);
+
 function normalizeStats(raw) {
   raw = raw || {};
   var session = raw.session || {};
@@ -230,9 +297,9 @@ function appendActiveContext(parent, active, context, session) {
   if (context && (context.hasSnapshot === false || (session &&
     active.model === session.model && active.provider === session.provider && active.window === context.window))) return;
   var limit = active.window > 0 ?
-    (active.windowSource.indexOf("fallback") === 0 ? "~" : "") + fmtCompactNumber(active.window) : "—";
+    (active.windowSource.indexOf("fallback") === 0 ? "~" : "") + fmtCompactNumber(active.window) : "";
   var note = el("div", "stats-note stats-active-context", t("stats.contextWindow") + ": " +
-    (active.model || "—") + " · " + limit);
+    (active.model || "—") + (limit ? " · " + limit : ""));
   note.title = (active.provider ? active.provider + " / " : "") + (active.model || "—") +
     " · " + (active.window > 0 ? fmtInteger(active.window) : "—");
   parent.appendChild(note);
@@ -1137,6 +1204,8 @@ async function renderStatsFrom(cachedRaw) {
   targetBox.dataset.statsSession = requestSession;
   var selection = JSON.stringify([requestModel, requestProvider]);
   if (targetBox.dataset.statsSelection !== selection) {
+    // The newly selected model is named at once; its limit follows with
+    // the data (no "—" placeholder in the meantime).
     var oldActive = targetBox.querySelector(".stats-active-context");
     if (oldActive) oldActive.remove();
     appendActiveContext(targetBox, {model: requestModel, provider: requestProvider, window: 0, windowSource: ""}, null, null);
@@ -1158,6 +1227,11 @@ async function renderStatsFrom(cachedRaw) {
   }).catch(function () {});
   try {
     var raw = cachedRaw || await j(statsURL());
+    // Merged into the last values of this conversation (this page, else the
+    // cache): an incomplete response never clears a field.
+    var prevRaw = statsLastRaw[requestSession] || statsCacheGet(requestSession);
+    if (raw && prevRaw && prevRaw !== raw) raw = mergeStatsRaw(prevRaw, raw);
+    if (raw) statsLastRaw[requestSession] = raw;
     // Valid for its conversation even when a newer render superseded it.
     if (!cachedRaw && raw) statsCachePut(requestSession, raw, 0);
     if (!current()) {
@@ -1193,7 +1267,9 @@ async function renderStatsFrom(cachedRaw) {
     if (!current()) return;
     // A failed refresh keeps the panel already shown for this conversation
     // (it used to collapse to an error line until the next refresh).
-    if (targetBox.querySelector && targetBox.querySelector('[data-patch-key="side-cost"]')) {
+    var shownReal = targetBox.dataset.statsSession === requestSession && typeof targetBox.querySelectorAll === "function" &&
+      Array.from(targetBox.querySelectorAll(".stat-row .v")).some(function (v) { return !statsPlaceholderText(v.textContent); });
+    if (targetBox.querySelector && (targetBox.querySelector('[data-patch-key="side-cost"]') || shownReal)) {
       await cfgPromise;
       if (current()) targetBox.setAttribute("aria-busy", "false");
       return;
@@ -1218,6 +1294,7 @@ async function renderStatsFrom(cachedRaw) {
   // Session/worker rows always precede it, whichever request finished first.
   // The subscription/cost block is patched in place, so periodic refreshes
   // only change its text and bar widths instead of rebuilding it.
+  keepShownStatValues(targetBox, box);
   if (typeof reconcileChildren === "function") {
     var oldCost = Array.from(targetBox.children).find(function (node) { return node.getAttribute("data-patch-key") === "side-cost"; });
     var newCost = Array.from(box.children).find(function (node) { return node.getAttribute("data-patch-key") === "side-cost"; });

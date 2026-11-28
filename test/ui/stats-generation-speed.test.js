@@ -69,6 +69,9 @@ test('new sessions and unknown clocks keep the indicator with an honest dash', a
   for (const generation of [undefined, {scope: 'session', tokens_per_second: null},
     ...[0, -1, NaN, Infinity, '16.25'].map(n => ({...measured(), tokens_per_second: n})),
     {...measured(), scope: 'model'}, {...measured(), samples: 0}, {...measured(), stream_ms: 0}]) {
+    // A conversation that never had a measured rate shows the dash (a value
+    // once shown in a conversation is never replaced by a dash).
+    w.activeSessionID = 'never-measured-' + Math.random();
     w.j = async url => url === '/api/config' ? {knobs: []} : snapshot(generation);
     await w.renderStats();
     assert.equal(box.querySelector('.stats-session-generation-speed').lastChild.textContent, '—');
