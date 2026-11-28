@@ -14,7 +14,10 @@ import (
 )
 
 // buildScriptProvider calls the "slow_build" tool once, then answers.
-type buildScriptProvider struct{ calls atomic.Int32 }
+type buildScriptProvider struct {
+	calls atomic.Int32
+	args  string // the slow_build arguments ({} when empty)
+}
 
 func (p *buildScriptProvider) Name() string         { return "build" }
 func (p *buildScriptProvider) SupportsVision() bool { return false }
@@ -24,7 +27,11 @@ func (p *buildScriptProvider) Complete(ctx context.Context, _ []llm.Message, _ [
 	go func() {
 		defer close(ch)
 		if n == 1 {
-			ch <- llm.Delta{ToolCall: &llm.ToolCall{ID: "b1", Name: "slow_build", Arguments: "{}"}, FinishReason: "tool_calls"}
+			args := p.args
+			if args == "" {
+				args = "{}"
+			}
+			ch <- llm.Delta{ToolCall: &llm.ToolCall{ID: "b1", Name: "slow_build", Arguments: args}, FinishReason: "tool_calls"}
 			return
 		}
 		ch <- llm.Delta{Content: "built"}
@@ -100,7 +107,7 @@ func TestWorkerWatchdogKeepsABuildWithOutput(t *testing.T) {
 func TestWorkerWatchdogKeepsASilentBusyBuild(t *testing.T) {
 	var cpu atomic.Int64
 	old := childActivity
-	childActivity = func() (childproc.DescendantActivity, bool) {
+	childActivity = func(*childproc.Tracker) (childproc.DescendantActivity, bool) {
 		return childproc.DescendantActivity{CPU: time.Duration(cpu.Load()), Count: 1}, true
 	}
 	t.Cleanup(func() { childActivity = old })

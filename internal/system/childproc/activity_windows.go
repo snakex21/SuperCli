@@ -10,23 +10,30 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-func descendantActivity() (DescendantActivity, bool) {
+// treeActivity sums the given processes and their descendants; nil roots
+// mean this process's descendants.
+func treeActivity(roots []uint32) (DescendantActivity, bool) {
 	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
 	if err != nil {
 		return DescendantActivity{}, false
 	}
 	defer windows.CloseHandle(snap)
 	children := map[uint32][]uint32{}
+	alive := map[uint32]bool{}
 	var entry windows.ProcessEntry32
 	entry.Size = uint32(unsafe.Sizeof(entry))
 	for err = windows.Process32First(snap, &entry); err == nil; err = windows.Process32Next(snap, &entry) {
+		alive[entry.ProcessID] = true
 		if entry.ProcessID != entry.ParentProcessID {
 			children[entry.ParentProcessID] = append(children[entry.ParentProcessID], entry.ProcessID)
 		}
 	}
 	var out DescendantActivity
 	seen := map[uint32]bool{}
-	queue := append([]uint32(nil), children[uint32(os.Getpid())]...)
+	queue := append([]uint32(nil), roots...)
+	if roots == nil {
+		queue = append(queue, children[uint32(os.Getpid())]...)
+	}
 	for len(queue) > 0 {
 		pid := queue[0]
 		queue = queue[1:]
@@ -35,6 +42,9 @@ func descendantActivity() (DescendantActivity, bool) {
 		}
 		seen[pid] = true
 		queue = append(queue, children[pid]...)
+		if !alive[pid] {
+			continue // an exited tracked root: only its children count
+		}
 		out.Count++
 		h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
 		if err != nil {

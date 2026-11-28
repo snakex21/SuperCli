@@ -198,6 +198,9 @@ func (r *Runner) Run(parent context.Context, req *Request) (*Result, error) {
 	started, runErr := childproc.Start(cmd)
 	scope = started
 	scopeMu.Unlock()
+	if runErr == nil {
+		childproc.Track(parent, cmd) // the worker's watchdog sees its own commands' CPU
+	}
 	var stallMu sync.Mutex
 	stalledLine := ""
 	idle := r.PromptIdle

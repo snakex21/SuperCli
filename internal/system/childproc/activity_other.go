@@ -2,4 +2,4 @@
 
 package childproc
 
-func descendantActivity() (DescendantActivity, bool) { return DescendantActivity{}, false }
+func treeActivity([]uint32) (DescendantActivity, bool) { return DescendantActivity{}, false }

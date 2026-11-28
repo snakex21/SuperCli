@@ -171,6 +171,7 @@ func (m *Manager) start(ctx context.Context, p params) (snapshot, error) {
 		}
 		// Only the child keeps writer handles; otherwise EOF never arrives.
 		item.pid = cmd.Process.Pid
+		childproc.Track(ctx, cmd) // the worker's watchdog sees its own process's CPU
 		_ = stdoutWriter.Close()
 		_ = stderrWriter.Close()
 		item.closeOutput = func() { _ = stdout.Close(); _ = stderr.Close() }

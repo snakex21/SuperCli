@@ -135,6 +135,7 @@ func (r *Runner) Run(ctx context.Context, command string) *Result {
 		mu.Lock()
 		scope = started
 		mu.Unlock()
+		childproc.Track(parent, cmd)
 		err = cmd.Wait()
 		_ = started.Close()
 	}

@@ -28,8 +28,9 @@ var (
 	workerAbsoluteLimit atomic.Int64
 	// workerWatchdogTick is how often the watchdog looks (a variable for tests).
 	workerWatchdogTick = 30 * time.Second
-	// childActivity reads child-process CPU (a variable for tests).
-	childActivity = childproc.Descendants
+	// childActivity reads the CPU of the processes one worker run started
+	// (a variable for tests).
+	childActivity = func(t *childproc.Tracker) (childproc.DescendantActivity, bool) { return t.Activity() }
 )
 
 func init() {
@@ -82,9 +83,11 @@ type workerWatchdog struct {
 	cancel context.CancelCauseFunc
 	last   atomic.Int64 // unix nanos of the last progress
 	paused atomic.Bool  // waiting for the network: its own limit applies
-	// inflight counts this run's tool calls without a result: only then can
-	// child-process CPU be its own (a command it started).
 	inflight atomic.Int32
+	// procs: the processes this run started (its ctx_execute, process_session
+	// and shell commands). Only their CPU counts: another worker's build
+	// must not keep a hung worker alive.
+	procs *childproc.Tracker
 	fired  atomic.Bool
 	stop   chan struct{}
 	once   sync.Once
@@ -94,9 +97,9 @@ type workerWatchdog struct {
 
 func startWorkerWatchdog(id string, cancel context.CancelCauseFunc) *workerWatchdog {
 	idle, _ := WorkerLimits()
-	d := &workerWatchdog{id: id, idle: idle, cancel: cancel, stop: make(chan struct{})}
+	d := &workerWatchdog{id: id, idle: idle, cancel: cancel, stop: make(chan struct{}), procs: childproc.NewTracker()}
 	d.last.Store(time.Now().UnixNano())
-	d.child, d.known = childActivity()
+	d.child, d.known = childActivity(d.procs)
 	tick := min(workerWatchdogTick, max(idle/4, 10*time.Millisecond))
 	go func() {
 		t := time.NewTicker(tick)
@@ -148,10 +151,10 @@ func (d *workerWatchdog) check(now time.Time) {
 	if d.fired.Load() {
 		return
 	}
-	// Child processes that used CPU (or started or ended) since the last
-	// look are progress: a long build with no output is still working.
-	if cur, ok := childActivity(); ok {
-		if d.known && d.inflight.Load() > 0 && (cur.CPU != d.child.CPU || cur.Count != d.child.Count) {
+	// This run's processes that used CPU (or started or ended) since the
+	// last look are progress: a long build with no output is still working.
+	if cur, ok := childActivity(d.procs); ok {
+		if d.known && (cur.CPU != d.child.CPU || cur.Count != d.child.Count) {
 			d.progress()
 		}
 		d.child, d.known = cur, true

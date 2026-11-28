@@ -9,6 +9,7 @@ import (
 
 	"supercli/internal/checkpoint"
 	"supercli/internal/llm"
+	"supercli/internal/system/childproc"
 	"supercli/internal/system/diskfree"
 	"supercli/internal/tools"
 	toolcore "supercli/internal/tools/core"
@@ -317,6 +318,7 @@ func runWorkerLoopLocked(ctx context.Context, w *Worker, prompt string, workers 
 	// No-progress watchdog (replaces the fixed run time limit).
 	watchdog := startWorkerWatchdog(w.ID, cancelCause)
 	defer watchdog.close()
+	runCtx = childproc.WithTracker(runCtx, watchdog.procs)
 	if workers != nil {
 		if err := workers.startContinuation(w); err != nil {
 			return "", err
