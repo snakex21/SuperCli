@@ -105,7 +105,7 @@ func (t *PatchFile) execute(ctx context.Context, args json.RawMessage) (Result, 
 	case len(a.Changes) == 0:
 		return Result{Err: fmt.Errorf("patch_file: nothing to change; give old and new for one replacement, or changes for several")}, nil
 	}
-	full, err := sandbox.ResolveSafe(t.BaseDir, a.Path)
+	full, err := sandbox.ResolveFile(t.BaseDir, a.Path)
 	if err != nil {
 		return Result{Err: fmt.Errorf("patch_file: %w", err)}, nil
 	}

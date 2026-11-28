@@ -66,7 +66,7 @@ func webWorkspaceNote(home string, officeProfile bool) string {
 	} else if sandbox.IsUnsandboxed() {
 		return fmt.Sprintf("Active workspace: %s\nFull filesystem access is ON. File and search tools may use absolute paths outside this workspace; sensitive system folders remain blocked.", home)
 	}
-	return fmt.Sprintf("Active workspace (all file and shell tools are sandboxed here): %s", home)
+	return fmt.Sprintf("Active workspace: %s\nRelative paths resolve here. File tools may also use absolute paths outside it (other folders, other projects); deleting system folders, home folders or the whole project stays blocked.", home)
 }
 
 // wireTaskTool registers the task / send_message / task_stop tools on

@@ -200,7 +200,7 @@ live_context.err: <nil>
 live_context[memory]: ""
 live_context[runtime]: ""
 live_context[goal_state]: ""
-live_context[runtime]: "Active workspace (all file and shell tools are sandboxed here): <HOME>"
+live_context[runtime]: "Active workspace: <HOME>\nRelative paths resolve here. File tools may also use absolute paths outside it (other folders, other projects); deleting system folders, home folders or the whole project stays blocked."
 user_instructions_for_run: "User instructions (enabled preset: Golden). Apply these preferences unless the current user request conflicts; the current request, safety rules, and tool rules take priority:\nGolden user preset: reply in English." err=<nil>
 ##### approval gate
 fallback: false
@@ -284,7 +284,8 @@ GOLDEN_CALL tool_search {"query":"web_fetch"}
 
 [name check] Not found in the workspace by a quick scan: `GOLDEN_CALL`; `web_fetch`; If the request uses such a name as a new value or asks to create it, just use or create it. Otherwise, where the request treats it as something that already exists (a setting, environment variable, function, file or flag to change, fix or use): confirm with a search; if it is missing, do not add or define it and do not apply that part to a similar-looking name (such as one with a slightly different spelling) instead. Do every other part of the request, then say in the final answer which name was not found (and the similar one, if any) and ask how to proceed.
 --- msg 2 role=system origin={"source":"runtime"}
-Active workspace (all file and shell tools are sandboxed here): <HOME>
+Active workspace: <HOME>
+Relative paths resolve here. File tools may also use absolute paths outside it (other folders, other projects); deleting system folders, home folders or the whole project stays blocked.
 
 Current local date/time: <WEEKDAY>, <DATE> <TZ>. It is <YEAR> — verify that libraries, APIs, and patterns you recommend are still current before advising.
 
@@ -358,7 +359,8 @@ GOLDEN_CALL tool_search {"query":"web_fetch"}
 
 [name check] Not found in the workspace by a quick scan: `GOLDEN_CALL`; `web_fetch`; If the request uses such a name as a new value or asks to create it, just use or create it. Otherwise, where the request treats it as something that already exists (a setting, environment variable, function, file or flag to change, fix or use): confirm with a search; if it is missing, do not add or define it and do not apply that part to a similar-looking name (such as one with a slightly different spelling) instead. Do every other part of the request, then say in the final answer which name was not found (and the similar one, if any) and ask how to proceed.
 --- msg 2 role=system origin={"source":"runtime"}
-Active workspace (all file and shell tools are sandboxed here): <HOME>
+Active workspace: <HOME>
+Relative paths resolve here. File tools may also use absolute paths outside it (other folders, other projects); deleting system folders, home folders or the whole project stays blocked.
 
 Current local date/time: <WEEKDAY>, <DATE> <TZ>. It is <YEAR> — verify that libraries, APIs, and patterns you recommend are still current before advising.
 
@@ -386,7 +388,8 @@ done after tool
 --- msg 3 role=user origin={"source":"human"}
 thanks
 --- msg 4 role=system origin={"source":"runtime"}
-Active workspace (all file and shell tools are sandboxed here): <HOME>
+Active workspace: <HOME>
+Relative paths resolve here. File tools may also use absolute paths outside it (other folders, other projects); deleting system folders, home folders or the whole project stays blocked.
 
 Current local date/time: <WEEKDAY>, <DATE> <TZ>. It is <YEAR> — verify that libraries, APIs, and patterns you recommend are still current before advising.
 

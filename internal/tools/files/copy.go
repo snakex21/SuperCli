@@ -62,11 +62,11 @@ func (t *Copy) execute(ctx context.Context, args json.RawMessage) (Result, error
 	if a.Src == "" || a.Dest == "" {
 		return Result{Err: fmt.Errorf("copy: src and dest are required")}, nil
 	}
-	srcFull, err := sandbox.ResolveSafe(t.BaseDir, a.Src)
+	srcFull, err := sandbox.ResolveFile(t.BaseDir, a.Src)
 	if err != nil {
 		return Result{Err: fmt.Errorf("copy: src: %w", err)}, nil
 	}
-	dstFull, err := sandbox.ResolveSafe(t.BaseDir, a.Dest)
+	dstFull, err := sandbox.ResolveFile(t.BaseDir, a.Dest)
 	if err != nil {
 		return Result{Err: fmt.Errorf("copy: dest: %w", err)}, nil
 	}

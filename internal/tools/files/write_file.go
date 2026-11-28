@@ -64,7 +64,7 @@ func (t *WriteFile) execute(ctx context.Context, args json.RawMessage) (Result, 
 	if a.Path == "" {
 		return Result{Err: fmt.Errorf("write_file: path is required")}, nil
 	}
-	full, err := sandbox.ResolveSafe(t.BaseDir, a.Path)
+	full, err := sandbox.ResolveFile(t.BaseDir, a.Path)
 	if err != nil {
 		return Result{Err: fmt.Errorf("write_file: %w", err)}, nil
 	}

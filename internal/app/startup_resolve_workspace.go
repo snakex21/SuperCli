@@ -112,8 +112,8 @@ func resolveWorkspace(f cliFlags) workspaceResolution {
 		workingDirNote = "Working directory: " + r.Home +
 			"\nFull filesystem access is ON (--allow-all). You can read and write files anywhere on the filesystem. Prefer absolute paths."
 	} else {
-		workingDirNote = "Working directory (file sandbox root): " + r.Home +
-			"\nUse this exact path for file and directory operations. Relative paths resolve here; paths must stay inside it."
+		workingDirNote = "Working directory: " + r.Home +
+			"\nRelative paths resolve here. File tools may also use absolute paths outside it; deleting system folders, home folders or the whole project stays blocked."
 	}
 	return r
 }

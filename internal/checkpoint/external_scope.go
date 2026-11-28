@@ -23,7 +23,7 @@ func (t *Turn) ensureExternalBeforeLocked(ctx context.Context, paths []string) e
 	if len(paths) == 0 {
 		return nil
 	}
-	if !sandbox.IsUnsandboxed() {
+	if !sandbox.FilesAnywhere() && !sandbox.IsUnsandboxed() {
 		return sandbox.ErrEscape
 	}
 	for _, path := range paths {

@@ -83,6 +83,10 @@ func TestFullAccessExternalEditsHaveSeparatePortableCheckpoint(t *testing.T) {
 		t.Fatal("external after bytes not restorable")
 	}
 	sandbox.SetUnsandboxed(false)
+	// The files-anywhere default lets edits outside the workspace through
+	// (recorded above); with the old boundary restored they are refused.
+	sandbox.SetFilesAnywhere(false)
+	t.Cleanup(func() { sandbox.SetFilesAnywhere(true) })
 	blockedTurn := m.NewTurn("blocked", "no permission")
 	t.Cleanup(func() {
 		if _, err := blockedTurn.Complete(context.Background()); err != nil {
@@ -135,5 +139,57 @@ func TestExternalCaptureFailureStopsActualTool(t *testing.T) {
 	r, _ := wrapped.Fn(context.Background(), raw)
 	if r.Err != nil || !called || !strings.Contains(r.Text, NoRestorePointNotice) {
 		t.Fatalf("external capture failure: called=%v result=%+v", called, r)
+	}
+}
+
+// Files anywhere (the default, allow-all off): an edit outside the workspace
+// runs without a prompt and still gets its own restore point.
+func TestExternalEditByDefaultIsRecordedForUndo(t *testing.T) {
+	old := sandbox.IsUnsandboxed()
+	sandbox.SetUnsandboxed(false)
+	defer sandbox.SetUnsandboxed(old)
+	root, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	workspace, outside := filepath.Join(root, "project"), filepath.Join(root, "sibling")
+	for _, dir := range []string{workspace, outside} {
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	data := filepath.Join(root, "app-data")
+	m, err := Open(workspace, data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(outside, "x.txt")
+	if err := os.WriteFile(path, []byte("before"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	turn := m.NewTurn("session", "sibling edit")
+	wrapped := turn.Wrap(tools.Tool{UncheckedArgs: true, Name: "patch_file", Fn: func(context.Context, json.RawMessage) (tools.Result, error) {
+		return tools.Result{Text: "Patched"}, os.WriteFile(path, []byte("after"), 0o600)
+	}})
+	raw, _ := json.Marshal(map[string]string{"path": path})
+	if r, err := wrapped.Fn(context.Background(), raw); err != nil || r.Err != nil {
+		t.Fatalf("edit outside the workspace refused: %+v %v", r, err)
+	}
+	if _, err := turn.Complete(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	external, err := Open(outside, data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	record := external.Latest("session")
+	if record == nil {
+		t.Fatal("no restore point for the edit outside the workspace")
+	}
+	if _, err := external.Undo(context.Background(), record.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := os.ReadFile(path); string(got) != "before" {
+		t.Fatalf("undo outside the workspace: %q", got)
 	}
 }

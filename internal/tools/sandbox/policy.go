@@ -73,6 +73,11 @@ func AllowDestructive(home string, op Op, path string) (Decision, error) {
 			Reason:  fmt.Sprintf("sensitive system path: %s", resolved),
 		}, ErrDenied
 	}
+	if op == OpFileDelete {
+		if reason := CatastrophicTarget(home, resolved); reason != "" {
+			return Decision{Allowed: false, Reason: "refused: deleting " + reason}, ErrDenied
+		}
+	}
 	if IsUnsandboxed() {
 		return Decision{Allowed: true, Reason: "unsandboxed"}, nil
 	}

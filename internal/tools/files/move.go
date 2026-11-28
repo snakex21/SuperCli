@@ -65,11 +65,14 @@ func (t *Move) execute(ctx context.Context, args json.RawMessage) (Result, error
 	if a.Src == "" || a.Dest == "" {
 		return Result{Err: fmt.Errorf("move: src and dest are required")}, nil
 	}
-	srcFull, err := sandbox.ResolveSafe(t.BaseDir, a.Src)
+	srcFull, err := sandbox.ResolveFile(t.BaseDir, a.Src)
 	if err != nil {
 		return Result{Err: fmt.Errorf("move: src: %w", err)}, nil
 	}
-	dstFull, err := sandbox.ResolveSafe(t.BaseDir, a.Dest)
+	if reason := sandbox.CatastrophicTarget(t.BaseDir, srcFull); reason != "" {
+		return Result{Err: fmt.Errorf("move: refused: %s is %s", srcFull, reason)}, nil
+	}
+	dstFull, err := sandbox.ResolveFile(t.BaseDir, a.Dest)
 	if err != nil {
 		return Result{Err: fmt.Errorf("move: dest: %w", err)}, nil
 	}

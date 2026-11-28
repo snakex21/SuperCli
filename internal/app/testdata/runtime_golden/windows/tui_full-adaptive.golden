@@ -223,7 +223,7 @@ max_steps.default: true
 live_context.err: <nil>
 live_context[memory]: "[memory_briefing]\nRemembered context from previous sessions. When the user asks about themselves (their name, what they like, their preferences), answer from the facts below (or the recall tool) — do not claim you have no memory.\nProject: home (<HOME>) — active, last session <DATE>\n[/memory_briefing]"
 live_context[goal_state]: ""
-live_context[runtime]: "Working directory (file sandbox root): <HOME>\nUse this exact path for file and directory operations. Relative paths resolve here; paths must stay inside it."
+live_context[runtime]: "Working directory: <HOME>\nRelative paths resolve here. File tools may also use absolute paths outside it; deleting system folders, home folders or the whole project stays blocked."
 user_instructions_for_run: "User instructions (enabled preset: Golden). Apply these preferences unless the current user request conflicts; the current request, safety rules, and tool rules take priority:\nGolden user preset: reply in English." err=<nil>
 ##### approval gate
 fallback: true
@@ -302,8 +302,8 @@ Remembered context from previous sessions. When the user asks about themselves (
 Project: home (<HOME>) — active, last session <DATE>
 [/memory_briefing]
 
-Working directory (file sandbox root): <HOME>
-Use this exact path for file and directory operations. Relative paths resolve here; paths must stay inside it.
+Working directory: <HOME>
+Relative paths resolve here. File tools may also use absolute paths outside it; deleting system folders, home folders or the whole project stays blocked.
 
 Current local date/time: <WEEKDAY>, <DATE> <TZ>. It is <YEAR> — verify that libraries, APIs, and patterns you recommend are still current before advising.
 
@@ -372,8 +372,8 @@ Remembered context from previous sessions. When the user asks about themselves (
 Project: home (<HOME>) — active, last session <DATE>
 [/memory_briefing]
 
-Working directory (file sandbox root): <HOME>
-Use this exact path for file and directory operations. Relative paths resolve here; paths must stay inside it.
+Working directory: <HOME>
+Relative paths resolve here. File tools may also use absolute paths outside it; deleting system folders, home folders or the whole project stays blocked.
 
 Current local date/time: <WEEKDAY>, <DATE> <TZ>. It is <YEAR> — verify that libraries, APIs, and patterns you recommend are still current before advising.
 
@@ -413,8 +413,8 @@ Remembered context from previous sessions. When the user asks about themselves (
 Project: home (<HOME>) — active, last session <DATE>
 [/memory_briefing]
 
-Working directory (file sandbox root): <HOME>
-Use this exact path for file and directory operations. Relative paths resolve here; paths must stay inside it.
+Working directory: <HOME>
+Relative paths resolve here. File tools may also use absolute paths outside it; deleting system folders, home folders or the whole project stays blocked.
 
 Current local date/time: <WEEKDAY>, <DATE> <TZ>. It is <YEAR> — verify that libraries, APIs, and patterns you recommend are still current before advising.
 

@@ -157,7 +157,7 @@ func (t *EditFiles) plan(ctx context.Context, a *editFilesArgs) (*editFilesPlan,
 	if strings.TrimSpace(rootRel) == "" {
 		rootRel = "."
 	}
-	root, err := sandbox.ResolveSafe(t.BaseDir, rootRel)
+	root, err := sandbox.ResolveFile(t.BaseDir, rootRel)
 	if err != nil {
 		return nil, err
 	}
@@ -363,13 +363,9 @@ func (t *EditFiles) approval(ctx context.Context, args json.RawMessage) (*core.A
 	if strings.TrimSpace(rootRel) == "" {
 		rootRel = "."
 	}
+	// Editing outside the workspace never asks (files anywhere); only a mass
+	// edit does.
 	outside := false
-	if _, err := sandbox.ResolveWithin(t.BaseDir, rootRel); err != nil {
-		if _, err := sandbox.ResolveSafe(t.BaseDir, rootRel); err != nil {
-			return nil, nil // execute reports the sandbox refusal
-		}
-		outside = true
-	}
 	threshold := t.ApprovalThreshold
 	if threshold <= 0 {
 		threshold = editFilesApprovalThreshold

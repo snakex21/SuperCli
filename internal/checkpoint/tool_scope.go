@@ -283,11 +283,11 @@ func (m *Manager) toolScopeDetailed(ctx context.Context, name string, args json.
 		if strings.TrimSpace(a.Src) == "" || strings.TrimSpace(a.Dest) == "" {
 			return nil, false, fmt.Errorf("checkpoint: %s requires src and dest", name)
 		}
-		source, err := sandbox.ResolveSafe(m.home, a.Src)
+		source, err := sandbox.ResolveFile(m.home, a.Src)
 		if err != nil {
 			return nil, false, err
 		}
-		destination, err := sandbox.ResolveSafe(m.home, a.Dest)
+		destination, err := sandbox.ResolveFile(m.home, a.Dest)
 		if err != nil {
 			return nil, false, err
 		}
@@ -304,13 +304,13 @@ func (m *Manager) toolScopeDetailed(ctx context.Context, name string, args json.
 	}
 	roots := make([]string, 0, len(paths))
 	for index, p := range paths {
-		full, err := sandbox.ResolveSafe(m.home, p)
+		full, err := sandbox.ResolveFile(m.home, p)
 		if err != nil {
 			return nil, false, fmt.Errorf("checkpoint path: %w", err)
 		}
 		rel, err := filepath.Rel(canonicalHome, full)
 		if err != nil || !within(canonicalHome, full) {
-			if sandbox.IsUnsandboxed() {
+			if sandbox.FilesAnywhere() || sandbox.IsUnsandboxed() {
 				if external != nil && !(name == "copy" && index == 0) {
 					*external = append(*external, full)
 				}
