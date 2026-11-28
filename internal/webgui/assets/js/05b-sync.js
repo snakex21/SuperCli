@@ -105,7 +105,20 @@ function renderSessionBackground() {
       qchip.title = t("question.waiting");
     } else if (qchip) qchip.remove();
     var n = syncBackgroundCounts[item.dataset.sessionId] || 0;
-    item.classList.toggle("background", n > 0);
+    // Reports waiting (automatic wake-ups held): the conversation is not
+    // idle either, and says how many wait.
+    var heldInfo = syncWakeHeld[item.dataset.sessionId], waiting = heldInfo && heldInfo.n || 0;
+    var rchip = item.querySelector(".side-reports");
+    if (waiting > 0) {
+      var rtext = tn("background.reportsWaiting", waiting);
+      if (!rchip) {
+        rchip = el("span", "side-reports");
+        var rmeta = item.querySelector(".s");
+        if (rmeta) rmeta.appendChild(rchip); else item.appendChild(rchip);
+      }
+      if (rchip.textContent !== rtext) rchip.textContent = rtext;
+    } else if (rchip) rchip.remove();
+    item.classList.toggle("background", n > 0 || waiting > 0);
     var chip = item.querySelector(".side-bg");
     if (n > 0) {
       var text = t("background.agents").replace("{n}", String(n));
@@ -359,6 +372,8 @@ function syncHandleFrame(frame) {
     if (frame.count > 0) syncWakeHeld[frame.session_id] = {n: frame.count, limit: frame.limit || 0};
     else delete syncWakeHeld[frame.session_id];
     renderWakeHeld();
+    renderSessionBackground();
+    syncLoadProjects(); // projects show their conversations' waiting reports
     return;
   }
   if (frame.type === "background_questions") {
@@ -368,9 +383,12 @@ function syncHandleFrame(frame) {
     return;
   }
   if (frame.type === "background_agents") {
+    var hadAgents = !!syncBackgroundCounts[frame.session_id];
     if (frame.count > 0) syncBackgroundCounts[frame.session_id] = frame.count;
     else delete syncBackgroundCounts[frame.session_id];
     renderBackgroundAgents();
+    // A project turns active or idle with its conversations' workers.
+    if (hadAgents !== frame.count > 0) syncLoadProjects();
     return;
   }
   if (frame.type === "background_event") {

@@ -86,14 +86,24 @@ async function loadProjects() {
     projects.forEach(function (p) {
       // running: a conversation of this project is still working, possibly
       // left going after switching here from that project.
-      var b = el("div", "side-item project-item" + (p.cwd ? " active" : "") + (p.running > 0 ? " running" : ""));
+      // workers/reports: background workers of its conversations still run,
+      // or their reports wait for the user.
+      var busy = p.running > 0 || p.workers > 0 || p.reports > 0;
+      var b = el("div", "side-item project-item" + (p.cwd ? " active" : "") + (busy ? " running" : ""));
       var select = el("button", "project-select");
       select.type = "button";
       var tspan = el("span", "t");
       if (p.cwd) tspan.appendChild(el("span", "dot", "●"));
       tspan.appendChild(document.createTextNode(p.name || p.path));
       select.appendChild(tspan);
-      select.appendChild(el("span", "s", p.path));
+      var pmeta = el("span", "s", p.path);
+      if (p.workers > 0) {
+        var wchip = el("span", "side-bg", t("background.agents").replace("{n}", String(p.workers)));
+        wchip.title = t("background.agentsHint");
+        pmeta.appendChild(wchip);
+      }
+      if (p.reports > 0) pmeta.appendChild(el("span", "side-reports", tn("background.reportsWaiting", p.reports)));
+      select.appendChild(pmeta);
       select.title = p.path;
       b.appendChild(select);
       var actions = el("span", "session-actions project-actions");

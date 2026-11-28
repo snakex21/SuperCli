@@ -1241,6 +1241,7 @@
   "model.level.max": "massimo",
   "background.agents": "{n} in background",
   "background.agentsHint": "Gli agenti in background di questa conversazione stanno ancora lavorando; i loro risultati avvieranno un turno automatico.",
+  "background.reportsWaiting": "one {# rapporto in attesa} other {# rapporti in attesa}",
   "background.wake": "Turno automatico — agenti in background terminati (non è un tuo messaggio)",
   "background.held": "Risultati in background trattenuti: {n} report attendono il tuo prossimo messaggio (raggiunto il limite di risvegli automatici).",
   "prov.rename": "Rinomina",

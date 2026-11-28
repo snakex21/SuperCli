@@ -1241,6 +1241,7 @@
   "model.level.max": "max",
   "background.agents": "{n} na pozadí",
   "background.agentsHint": "Agenti na pozadí této konverzace stále pracují; jejich výsledky spustí automatický tah.",
+  "background.reportsWaiting": "one {# zpráva čeká} few {# zprávy čekají} many {# zprávy čeká} other {# zpráv čeká}",
   "background.wake": "Automatický tah — agenti na pozadí dokončili (není to vaše zpráva)",
   "background.held": "Výsledky na pozadí pozdrženy: {n} zpráv čeká na vaši další zprávu (dosažen limit automatických probuzení).",
   "prov.rename": "Přejmenovat",

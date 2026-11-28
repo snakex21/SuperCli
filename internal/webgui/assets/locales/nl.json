@@ -1241,6 +1241,7 @@
   "model.level.max": "maximaal",
   "background.agents": "{n} op de achtergrond",
   "background.agentsHint": "Achtergrondagenten van dit gesprek werken nog; hun resultaten starten een automatische beurt.",
+  "background.reportsWaiting": "one {# rapport wacht} other {# rapporten wachten}",
   "background.wake": "Automatische beurt — achtergrondagenten klaar (niet uw bericht)",
   "background.held": "Achtergrondresultaten vastgehouden: {n} rapport(en) wachten op uw volgende bericht (limiet voor automatische activeringen bereikt).",
   "prov.rename": "Hernoemen",

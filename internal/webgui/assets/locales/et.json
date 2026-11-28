@@ -1241,6 +1241,7 @@
   "model.level.max": "max",
   "background.agents": "{n} taustal",
   "background.agentsHint": "Selle vestluse taustaagendid töötavad veel; nende tulemused käivitavad automaatse käigu.",
+  "background.reportsWaiting": "one {# aruanne ootab} other {# aruannet ootab}",
   "background.wake": "Automaatne käik — taustaagendid valmis (mitte sinu sõnum)",
   "background.held": "Taustatulemused peatatud: {n} aruannet ootab sinu järgmist sõnumit (automaatsete äratuste piir on täis).",
   "prov.rename": "Nimeta ümber",

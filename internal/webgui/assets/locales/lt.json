@@ -1241,6 +1241,7 @@
   "model.level.max": "maks",
   "background.agents": "{n} fone",
   "background.agentsHint": "Šio pokalbio foniniai agentai vis dar dirba; jų rezultatai paleis automatinį ėjimą.",
+  "background.reportsWaiting": "one {# ataskaita laukia} few {# ataskaitos laukia} many {# ataskaitos laukia} other {# ataskaitų laukia}",
   "background.wake": "Automatinis ėjimas — foniniai agentai baigė (ne jūsų žinutė)",
   "background.held": "Foniniai rezultatai sulaikyti: {n} ataskaitų laukia jūsų kitos žinutės (pasiektas automatinių pažadinimų limitas).",
   "prov.rename": "Pervadinti",

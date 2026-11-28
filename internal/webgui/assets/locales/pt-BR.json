@@ -1241,6 +1241,7 @@
   "model.level.max": "máx.",
   "background.agents": "{n} em segundo plano",
   "background.agentsHint": "Agentes em segundo plano desta conversa ainda estão trabalhando; seus resultados iniciarão um turno automático.",
+  "background.reportsWaiting": "one {# relatório aguardando} other {# relatórios aguardando}",
   "background.wake": "Turno automático — agentes em segundo plano concluídos (não é sua mensagem)",
   "background.held": "Resultados em segundo plano retidos: {n} relatório(s) aguardam sua próxima mensagem (limite de despertares automáticos atingido).",
   "prov.rename": "Renomear",

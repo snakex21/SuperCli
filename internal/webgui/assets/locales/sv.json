@@ -1241,6 +1241,7 @@
   "model.level.max": "max",
   "background.agents": "{n} i bakgrunden",
   "background.agentsHint": "Bakgrundsagenter i den här konversationen arbetar fortfarande; deras resultat startar en automatisk tur.",
+  "background.reportsWaiting": "one {# rapport väntar} other {# rapporter väntar}",
   "background.wake": "Automatisk tur — bakgrundsagenter klara (inte ditt meddelande)",
   "background.held": "Bakgrundsresultat vilande: {n} rapport(er) väntar på ditt nästa meddelande (gränsen för automatiska väckningar är nådd).",
   "prov.rename": "Byt namn",

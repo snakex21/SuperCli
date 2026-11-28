@@ -124,6 +124,21 @@ check(bar.hidden,'revoke did not hide the grant');
 		t.Fatal("revoke in the panel left the grant on")
 	}
 
+	run("waiting reports in the session list", `
+await loadSessions();
+var item=null;
+for(var i=0;i<100&&!item;i++){item=document.querySelector('#session-list .side-item[data-session-id="'+SID+'"]');if(!item)await new Promise(r=>setTimeout(r,20));}
+check(item,'session not listed');
+syncWakeHeld[SID]={n:3,limit:20};
+renderSessionBackground();
+var chip=item.querySelector('.side-reports');
+check(chip&&/3/.test(chip.textContent),'no waiting-reports chip: '+(chip&&chip.textContent));
+check(item.classList.contains('background'),'session not shown as active');
+delete syncWakeHeld[SID];
+renderSessionBackground();
+check(!item.querySelector('.side-reports')&&!item.classList.contains('background'),'chip stayed after the reports were read');
+`)
+
 	run("long journal pages", `
 var calls=[];for(var i=0;i<450;i++)calls.push({id:'k'+i,tool:'ctx_execute',args:'{"command":["zig","build"]}',completed:true,output:'ok '+i});
 var log=validWorkerActivity({version:1,id:'worker-901',run:1,calls:calls},'worker-901');

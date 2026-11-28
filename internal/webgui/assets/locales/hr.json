@@ -1241,6 +1241,7 @@
   "model.level.max": "max",
   "background.agents": "{n} u pozadini",
   "background.agentsHint": "Pozadinski agenti ovog razgovora još rade; njihovi rezultati pokrenut će automatski potez.",
+  "background.reportsWaiting": "one {# izvještaj čeka} few {# izvještaja čeka} other {# izvještaja čeka}",
   "background.wake": "Automatski potez — pozadinski agenti su završili (nije vaša poruka)",
   "background.held": "Pozadinski rezultati zadržani: {n} izvješća čeka vašu sljedeću poruku (dosegnuto ograničenje automatskih buđenja).",
   "prov.rename": "Preimenuj",

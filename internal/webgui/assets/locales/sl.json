@@ -1241,6 +1241,7 @@
   "model.level.max": "maks",
   "background.agents": "{n} v ozadju",
   "background.agentsHint": "Agenti v ozadju tega pogovora še delajo; njihovi rezultati bodo sprožili samodejno potezo.",
+  "background.reportsWaiting": "one {# poročilo čaka} two {# poročili čakata} few {# poročila čakajo} other {# poročil čaka}",
   "background.wake": "Samodejna poteza — agenti v ozadju so končali (ni vaše sporočilo)",
   "background.held": "Rezultati v ozadju zadržani: {n} poročil čaka na vaše naslednje sporočilo (dosežena omejitev samodejnih prebujanj).",
   "prov.rename": "Preimenuj",

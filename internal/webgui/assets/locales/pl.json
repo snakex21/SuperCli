@@ -1241,6 +1241,7 @@
   "model.level.max": "maksymalne (max)",
   "background.agents": "{n} w tle",
   "background.agentsHint": "Agenci w tle tej rozmowy wciąż pracują; ich wyniki uruchomią automatyczną turę.",
+  "background.reportsWaiting": "one {# raport czeka} few {# raporty czekają} many {# raportów czeka} other {# raportu czeka}",
   "background.wake": "Automatyczna tura — agenci w tle skończyli (to nie Twoja wiadomość)",
   "background.held": "Wyniki w tle wstrzymane: {n} raport(ów) czeka na Twoją następną wiadomość (osiągnięto limit automatycznych wybudzeń).",
   "prov.rename": "Zmień nazwę",

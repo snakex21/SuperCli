@@ -307,6 +307,21 @@ func (h *syncHub) backgroundAgents(session string, count int) {
 	h.publishLocked(syncFrame{Type: "background_agents", SessionID: session, Count: count})
 }
 
+// backgroundState copies the running background-agent and held-report
+// counts per conversation.
+func (h *syncHub) backgroundState() (running, held map[string]int) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	running, held = map[string]int{}, map[string]int{}
+	for id, n := range h.backgroundCounts {
+		running[id] = n
+	}
+	for id, n := range h.backgroundHeld {
+		held[id] = n
+	}
+	return running, held
+}
+
 // backgroundWakeHeld publishes that a conversation's automatic wake-ups are
 // paused at the cap (unseen > 0: reports waiting) or resumed (unseen == 0).
 func (h *syncHub) backgroundWakeHeld(session string, unseen, limit int) {

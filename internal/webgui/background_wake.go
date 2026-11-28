@@ -282,6 +282,29 @@ func (e *Engine) runHome(ctx context.Context) string {
 	return e.Home()
 }
 
+type workspaceBackground struct {
+	home             string
+	workers, reports int
+}
+
+// backgroundByWorkspace lists each conversation's running background
+// workers and held reports with the conversation's workspace.
+func (e *Engine) backgroundByWorkspace() []workspaceBackground {
+	running, held := e.syncHub.backgroundState()
+	if len(running) == 0 && len(held) == 0 {
+		return nil
+	}
+	e.bgMu.Lock()
+	defer e.bgMu.Unlock()
+	var out []workspaceBackground
+	for sid, bg := range e.bg {
+		if w, r := running[sid], held[sid]; (w > 0 || r > 0) && bg.home != "" {
+			out = append(out, workspaceBackground{home: bg.home, workers: w, reports: r})
+		}
+	}
+	return out
+}
+
 // BackgroundAgentCounts reports running background workers per conversation.
 func (e *Engine) BackgroundAgentCounts() map[string]int {
 	e.bgMu.Lock()

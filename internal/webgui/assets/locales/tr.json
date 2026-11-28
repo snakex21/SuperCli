@@ -1241,6 +1241,7 @@
   "model.level.max": "maksimum",
   "background.agents": "arka planda {n}",
   "background.agentsHint": "Bu konuşmanın arka plan ajanları hâlâ çalışıyor; sonuçları otomatik bir tur başlatacak.",
+  "background.reportsWaiting": "other {# rapor bekliyor}",
   "background.wake": "Otomatik tur — arka plan ajanları bitti (sizin mesajınız değil)",
   "background.held": "Arka plan sonuçları bekletiliyor: {n} rapor bir sonraki mesajınızı bekliyor (otomatik uyandırma sınırına ulaşıldı).",
   "prov.rename": "Yeniden adlandır",

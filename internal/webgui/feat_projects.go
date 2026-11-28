@@ -29,6 +29,11 @@ type projectView struct {
 	// Running counts conversations with a run in progress in this project,
 	// including runs left going after switching to another project.
 	Running int `json:"running,omitempty"`
+	// Workers: background workers running in this project's conversations;
+	// Reports: finished reports waiting there for the user (automatic
+	// wake-ups held). The list shows such a project as active.
+	Workers int `json:"workers,omitempty"`
+	Reports int `json:"reports,omitempty"`
 }
 
 var errProjectWorkActive = errors.New("stop the active task before changing projects or clearing checkpoints")
@@ -71,6 +76,7 @@ func (e *Engine) listProjects() []projectView {
 	ws := e.loadWorkspaceMerged()
 	home := e.Home()
 	running := e.runningSessionCwds()
+	background := e.backgroundByWorkspace()
 	out := make([]projectView, 0, len(ws.Projects))
 	for _, p := range ws.Projects {
 		count := 0
@@ -79,7 +85,7 @@ func (e *Engine) listProjects() []projectView {
 				count++
 			}
 		}
-		out = append(out, projectView{
+		view := projectView{
 			Name:    p.Name,
 			Path:    p.Path,
 			Key:     memory.ProjectStorageKey(e.dataDir, p.Path),
@@ -87,7 +93,14 @@ func (e *Engine) listProjects() []projectView {
 			Active:  p.Path == ws.Active,
 			Cwd:     p.Path == home,
 			Running: count,
-		})
+		}
+		for _, b := range background {
+			if sameSessionWorkspace(b.home, p.Path) {
+				view.Workers += b.workers
+				view.Reports += b.reports
+			}
+		}
+		out = append(out, view)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
 	return out

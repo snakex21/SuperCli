@@ -1241,6 +1241,7 @@
   "model.level.max": "maximum",
   "background.agents": "{n} en arrière-plan",
   "background.agentsHint": "Des agents en arrière-plan de cette conversation travaillent encore ; leurs résultats lanceront un tour automatique.",
+  "background.reportsWaiting": "one {# rapport en attente} other {# rapports en attente}",
   "background.wake": "Tour automatique — agents en arrière-plan terminés (pas votre message)",
   "background.held": "Résultats en arrière-plan retenus : {n} rapport(s) attendent votre prochain message (limite de réveils automatiques atteinte).",
   "prov.rename": "Renommer",

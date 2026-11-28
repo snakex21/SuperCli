@@ -1241,6 +1241,7 @@
   "model.level.max": "max",
   "background.agents": "{n} în fundal",
   "background.agentsHint": "Agenții din fundal ai acestei conversații încă lucrează; rezultatele lor vor porni un tur automat.",
+  "background.reportsWaiting": "one {# raport așteaptă} few {# rapoarte așteaptă} other {# de rapoarte așteaptă}",
   "background.wake": "Tur automat — agenții din fundal au terminat (nu este mesajul tău)",
   "background.held": "Rezultate din fundal reținute: {n} raport(e) așteaptă următorul tău mesaj (s-a atins limita de treziri automate).",
   "prov.rename": "Redenumește",

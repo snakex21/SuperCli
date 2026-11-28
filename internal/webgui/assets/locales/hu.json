@@ -1241,6 +1241,7 @@
   "model.level.max": "max",
   "background.agents": "{n} a háttérben",
   "background.agentsHint": "A beszélgetés háttérügynökei még dolgoznak; eredményeik automatikus kört indítanak.",
+  "background.reportsWaiting": "other {# jelentés vár}",
   "background.wake": "Automatikus kör — a háttérügynökök végeztek (nem az Ön üzenete)",
   "background.held": "Háttéreredmények visszatartva: {n} jelentés várja a következő üzenetét (elérte az automatikus ébresztések korlátját).",
   "prov.rename": "Átnevezés",

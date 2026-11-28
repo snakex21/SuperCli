@@ -1241,6 +1241,7 @@
   "model.level.max": "max",
   "background.agents": "{n} taustalla",
   "background.agentsHint": "Tämän keskustelun taustaagentit työskentelevät yhä; niiden tulokset käynnistävät automaattisen vuoron.",
+  "background.reportsWaiting": "one {# raportti odottaa} other {# raporttia odottaa}",
   "background.wake": "Automaattinen vuoro — taustaagentit valmiit (ei sinun viestisi)",
   "background.held": "Taustatulokset pidätetty: {n} raporttia odottaa seuraavaa viestiäsi (automaattisten herätysten raja saavutettu).",
   "prov.rename": "Nimeä uudelleen",

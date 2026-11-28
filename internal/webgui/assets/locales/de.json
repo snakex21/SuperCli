@@ -1241,6 +1241,7 @@
   "model.level.max": "max",
   "background.agents": "{n} im Hintergrund",
   "background.agentsHint": "Hintergrund-Agenten dieser Unterhaltung arbeiten noch; ihre Ergebnisse starten einen automatischen Zug.",
+  "background.reportsWaiting": "one {# Bericht wartet} other {# Berichte warten}",
   "background.wake": "Automatischer Zug — Hintergrund-Agenten fertig (nicht Ihre Nachricht)",
   "background.held": "Hintergrundergebnisse zurückgehalten: {n} Bericht(e) warten auf Ihre nächste Nachricht (Limit automatischer Weckvorgänge erreicht).",
   "prov.rename": "Umbenennen",

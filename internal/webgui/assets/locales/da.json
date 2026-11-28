@@ -1241,6 +1241,7 @@
   "model.level.max": "max",
   "background.agents": "{n} i baggrunden",
   "background.agentsHint": "Baggrundsagenter i denne samtale arbejder stadig; deres resultater starter en automatisk tur.",
+  "background.reportsWaiting": "one {# rapport venter} other {# rapporter venter}",
   "background.wake": "Automatisk tur — baggrundsagenter færdige (ikke din besked)",
   "background.held": "Baggrundsresultater tilbageholdt: {n} rapport(er) venter på din næste besked (grænsen for automatiske opvågninger er nået).",
   "prov.rename": "Omdøb",
