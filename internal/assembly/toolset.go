@@ -129,6 +129,7 @@ var catalog = map[string]builder{
 	"edit_docx":       one(func(d *Deps) tools.Tool { return tools.NewEditDocx(d.Home).Spec() }),
 	"edit_xlsx":       one(func(d *Deps) tools.Tool { return tools.NewEditXlsx(d.Home).Spec() }),
 	"list_dir":        one(func(d *Deps) tools.Tool { return tools.NewListDir(d.Home).Spec() }),
+	"dir_size":        one(func(d *Deps) tools.Tool { return tools.NewDirSize(d.Home).Spec() }),
 	"read_lines":      one(func(d *Deps) tools.Tool { return tools.NewReadLines(d.Home).Spec() }),
 	"read_context":    one(func(d *Deps) tools.Tool { return tools.NewReadContext(d.Home).Spec() }),
 	"read_many":       one(func(d *Deps) tools.Tool { return tools.NewReadMany(d.Home).Spec() }),

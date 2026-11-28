@@ -3,9 +3,11 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"supercli/internal/llm"
 	"supercli/internal/tools"
@@ -144,5 +146,40 @@ func TestCommandCapCountsWorkersOfEarlierRuns(t *testing.T) {
 	newRun.backgroundActive.Store(1)
 	if newRun.ConversationActiveWorkers() != 1 {
 		t.Fatal("this loop's own workers must count even when the host reports none")
+	}
+}
+
+// Audit: a failed or timed-out background command kept only the error text;
+// the output tail (what says why) was lost. Handles stay unique across app
+// restarts (the counter restarts at 1).
+func TestBackgroundCommandReportKeepsOutputTailOnFailure(t *testing.T) {
+	text := `{"exit_code":2,"output":"compiling...\nerror: undefined symbol zig_main"}`
+	report := backgroundCommandReport("bgcmd-1-abc", "zig build", tools.Result{Text: text}, errors.New("exit status 2"), time.Minute)
+	for _, want := range []string{"<status>failed</status>", "<exit-code>2</exit-code>", "undefined symbol zig_main", "error: exit status 2"} {
+		if !strings.Contains(report, want) {
+			t.Fatalf("report lacks %q:\n%s", want, report)
+		}
+	}
+	report = backgroundCommandReport("bgcmd-2-abc", "zig build", tools.Result{Text: "step 41/90"}, context.DeadlineExceeded, time.Hour)
+	if !strings.Contains(report, "<status>timeout</status>") || !strings.Contains(report, "step 41/90") {
+		t.Fatalf("timeout report:\n%s", report)
+	}
+	long := strings.Repeat("ż", 3000) + "END"
+	report = backgroundCommandReport("bgcmd-3-abc", "x", tools.Result{Text: long}, errors.New("boom"), time.Second)
+	if !utf8.ValidString(report) || !strings.Contains(report, "END") {
+		t.Fatal("tail cut broke UTF-8 or lost the end")
+	}
+	seen := map[string]bool{}
+	backgroundCommandSeq.Store(0)
+	for i := 0; i < 50; i++ {
+		h := backgroundCommandHandle()
+		if seen[h] {
+			t.Fatal("duplicate handle", h)
+		}
+		seen[h] = true
+	}
+	backgroundCommandSeq.Store(0) // an app restart
+	if seen[backgroundCommandHandle()] {
+		t.Fatal("a restarted counter reused a handle")
 	}
 }

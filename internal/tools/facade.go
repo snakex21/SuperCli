@@ -120,6 +120,7 @@ var (
 	NewCopy        = files.NewCopy
 	NewCreateFile  = files.NewCreateFile
 	NewListDir     = files.NewListDir
+	NewDirSize     = files.NewDirSize
 	NewMakeDir     = files.NewMakeDir
 	NewMove        = files.NewMove
 	NewPatchFile   = files.NewPatchFile

@@ -47,6 +47,7 @@ web_search [ro] desc=0c533126ac36 schema=fc56ec9599d1 fn=supercli/internal/tools
 web_lookup [on ro] desc=efe870122b33 schema=8acf7a96a129 fn=supercli/internal/tools/web.(*WebSearch).lookup-fm
 outlook_mail [approval arg=confirm] desc=90919146c32c schema=37d4866eb922 fn=supercli/internal/tools/mail.(*OutlookMail).execute-fm
 thunderbird_mail [approval arg=confirm] desc=3d0f8f503164 schema=b185f9386e20 fn=supercli/internal/tools/mail.(*ThunderbirdMail).execute-fm
+dir_size [ro] desc=f6eab7b8c193 schema=36393aba6f50 fn=supercli/internal/tools/files.(*DirSizeTool).Execute-fm
 tool_search [on] desc=adb46caef9d4 schema=bec7ffe0edef fn=supercli/internal/tools/search.(*ToolSearcher).execute-fm
 read_output [on ro] desc=8cb657cdcc97 schema=0b5132aaf325 fn=supercli/internal/tools/core.(*Registry).EnsureReadOutput.(*OutputStore).ReadOutputTool.func1
 ##### loop visible tools
@@ -166,7 +167,7 @@ NameCheck: true
 ComputeHint: true
 Review: nil
 provider.name: golden-model
-registry.len: 47
+registry.len: 48
 max_steps.default: true
 live_context.err: <nil>
 live_context[memory]: ""

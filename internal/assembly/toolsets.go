@@ -64,6 +64,7 @@ var MCPBridge = []Entry{{Tool: "mcp_bridge", AlwaysOn: true}}
 // and these tools never invalidated code-intel after an edit.)
 var TUILate = []Entry{
 	{Tool: "check_library_alternatives"},
+	{Tool: "dir_size"},
 	{Tool: "read_lines"},
 	{Tool: "read_context"},
 	{Tool: "read_many"},
@@ -118,6 +119,8 @@ var Batch = []Entry{
 	{Tool: "web_download", Wrap: WrapMutation},
 	{Tool: "web_search"},
 	{Tool: "web_lookup", AlwaysOn: true},
+	// Folder disk usage (native walk), discoverable.
+	{Tool: "dir_size"},
 	{Tool: "tool_search", AlwaysOn: true},
 }
 
@@ -178,6 +181,8 @@ var Web = []Entry{
 	{Tool: "mcp_bridge", AlwaysOn: true},
 	{Tool: "outlook_mail"},
 	{Tool: "thunderbird_mail"},
+	// Folder disk usage (native walk), discoverable.
+	{Tool: "dir_size"},
 	{Tool: "tool_search", AlwaysOn: true},
 	{Tool: "darwin"}, // provided unless NestCafe or darwin = false
 }

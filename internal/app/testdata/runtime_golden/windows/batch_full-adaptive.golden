@@ -26,6 +26,7 @@ browser [] desc=7e016870a3b9 schema=224185d89b23 fn=supercli/internal/tools/brow
 web_download [] desc=b91e03154353 schema=ce4cdf1b4fcc fn=supercli/internal/tools/web.(*WebDownload).execute-fm
 web_search [ro] desc=0c533126ac36 schema=fc56ec9599d1 fn=supercli/internal/tools/web.(*WebSearch).execute-fm
 web_lookup [on ro] desc=efe870122b33 schema=8acf7a96a129 fn=supercli/internal/tools/web.(*WebSearch).lookup-fm
+dir_size [ro] desc=f6eab7b8c193 schema=36393aba6f50 fn=supercli/internal/tools/files.(*DirSizeTool).Execute-fm
 tool_search [on] desc=adb46caef9d4 schema=bec7ffe0edef fn=supercli/internal/tools/search.(*ToolSearcher).execute-fm
 read_output [on ro] desc=8cb657cdcc97 schema=0b5132aaf325 fn=supercli/internal/tools/core.(*Registry).EnsureReadOutput.(*OutputStore).ReadOutputTool.func1
 task [] desc=f89e722eadce schema=aa956606d38f fn=supercli/internal/agent.(*AgentTool).execute-fm
@@ -145,7 +146,7 @@ NameCheck: true
 ComputeHint: true
 Review: nil
 provider.name: golden-model
-registry.len: 30
+registry.len: 31
 max_steps.default: true
 live_context.err: <nil>
 live_context[runtime]: "Working directory: <HOME>\nRelative paths resolve here. File tools may also use absolute paths outside it; deleting system folders, home folders or the whole project stays blocked."

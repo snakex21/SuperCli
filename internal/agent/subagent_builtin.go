@@ -70,9 +70,9 @@ func BuiltinSubAgents() []SubAgent {
 				"search_code", "read_image", "read_lines", "read_many", "read_context", "list_dir",
 				"patch_file", "create_file", "edit_files",
 				"write_file", "make_dir", "move", "copy", "trash", "read_docx", "read_xlsx", "read_pdf",
-				"read_zip", "edit_docx", "edit_xlsx", "ctx_execute", "process_session", "scratchpad",
+				"read_zip", "edit_docx", "edit_xlsx", "ctx_execute", "process_session", "scratchpad", "dir_size",
 			),
-			DeferredTools: allowedTools("read_docx", "edit_docx", "read_xlsx", "edit_xlsx", "read_pdf", "read_zip", "process_session"),
+			DeferredTools: allowedTools("read_docx", "edit_docx", "read_xlsx", "edit_xlsx", "read_pdf", "read_zip", "process_session", "dir_size"),
 		},
 	}
 	// Every worker can recall details of its conversation (its parent

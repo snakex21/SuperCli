@@ -2,11 +2,15 @@ package agent
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"sync/atomic"
 	"time"
+	"unicode/utf8"
 
 	"supercli/internal/tools"
 )
@@ -29,6 +33,16 @@ const (
 var coordinatorForeground = time.Duration(coordinatorForegroundMS) * time.Millisecond
 
 var backgroundCommandSeq atomic.Int64
+
+// backgroundCommandHandle names one background command. The counter restarts
+// with the app, so a random suffix keeps a handle from naming an earlier
+// command still quoted in the conversation (audit: bgcmd-1 came back after a
+// restart).
+func backgroundCommandHandle() string {
+	var b [3]byte
+	_, _ = rand.Read(b[:])
+	return fmt.Sprintf("bgcmd-%d-%s", backgroundCommandSeq.Add(1), hex.EncodeToString(b[:]))
+}
 
 // SetConversationWorkers lets the host report the conversation's running
 // workers, including those started by earlier runs (their loops are not this
@@ -112,7 +126,7 @@ func (l *Loop) executeWithBackgroundFallback(ctx context.Context, command string
 		return o.res, o.err
 	case <-timer.C:
 	}
-	handle := fmt.Sprintf("bgcmd-%d", backgroundCommandSeq.Add(1))
+	handle := backgroundCommandHandle()
 	l.backgroundActive.Add(1)
 	go func() {
 		defer cancel()
@@ -143,12 +157,24 @@ func backgroundCommandReport(handle, command string, res tools.Result, err error
 			exit = fmt.Sprint(*parsed.ExitCode)
 		}
 	}
-	output := res.Text
-	if err != nil {
-		output = err.Error()
+	if err != nil && (errors.Is(err, context.DeadlineExceeded) || strings.Contains(err.Error(), "timed out")) {
+		status = "timeout"
 	}
+	// The output tail stays on failure and timeout: it is what says why
+	// (the error text alone replaced it before).
+	output := strings.TrimSpace(res.Text)
 	if len(output) > 4000 {
-		output = "..." + output[len(output)-4000:]
+		cut := len(output) - 4000
+		for cut < len(output) && !utf8.RuneStart(output[cut]) {
+			cut++
+		}
+		output = "..." + output[cut:]
+	}
+	if err != nil && !strings.Contains(output, err.Error()) {
+		if output != "" {
+			output += "\n"
+		}
+		output += "error: " + err.Error()
 	}
 	return fmt.Sprintf("<background-command-notification>\n<id>%s</id>\n<status>%s</status>\n<exit-code>%s</exit-code>\n<duration>%s</duration>\n<command>%s</command>\n<output>%s</output>\n</background-command-notification>",
 		handle, status, exit, took.Round(time.Second), command, strings.TrimSpace(output))
