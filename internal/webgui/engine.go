@@ -63,6 +63,7 @@ type Engine struct {
 	bgClosed     bool
 	chatLifetime chatLifetime
 	subUsage     llm.SubscriptionUsageRefresher
+	resetCredits resetCreditsService // banked ChatGPT resets (reset_credits.go)
 	mu           sync.RWMutex
 	cfg          config.Config
 	dataDir      string
@@ -273,6 +274,8 @@ func NewEngine(cfg config.Config, home, dataDir string) (*Engine, error) {
 	// A broken optional package must not prevent the application from
 	// opening. Discovery diagnostics remain visible in the MCP panel.
 	_ = eng.reloadMCP()
+	// A usage-limit error may redeem a banked reset (only when enabled).
+	agent.SetUsageLimitHook(func(string, time.Time) { go eng.autoResetCredits(context.Background(), true) })
 	return eng, nil
 }
 

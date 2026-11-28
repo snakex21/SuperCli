@@ -97,6 +97,12 @@ type TomlConfig struct {
 	// provider endpoint without its own [[providers]].requests_per_minute.
 	// 0 (default) = off.
 	RequestsPerMinute int `toml:"requests_per_minute,omitzero"`
+	// AutoResetCredits redeems a banked ChatGPT rate-limit reset by itself
+	// when an account's limit is nearly used (below AutoResetThreshold %
+	// remaining, 1-79, default 10) or a usage-limit error arrives. nil/false
+	// = off: resets are then used only with the panel button.
+	AutoResetCredits   *bool `toml:"auto_reset_credits,omitempty"`
+	AutoResetThreshold int   `toml:"auto_reset_threshold,omitzero"`
 	// NetworkWaitMinutes: how long a model call waits for a lost network
 	// connection to return before a resumable network stop. 0 = 10 minutes.
 	NetworkWaitMinutes int `toml:"network_wait_minutes,omitzero"`

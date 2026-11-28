@@ -3371,6 +3371,10 @@ function renderTaskOutcome(row, note, err) {
   }
   box.title = clip(text, 2000);
   row._body.insertBefore(box, row._body.firstChild);
+  // A worker stopped by a usage limit: use a banked reset here, then resume it.
+  if (failed && typeof isUsageLimitText === "function" && isUsageLimitText(text) && typeof addResetCreditButton === "function") {
+    addResetCreditButton(box, function () { if (row._taskID) resumeWorkerFromCard(row._taskID); });
+  }
 }
 
 // humanWorkerError turns a provider error ("http 400: {\"error\":{...}}",

@@ -59,7 +59,7 @@ func TestConfigKnobs_DefaultsMirrorTUI(t *testing.T) {
 		"context_policy", "context_window", "prune_protect_tokens", "memory", "memory_briefing_tokens", "task_max_steps", "task_max_tokens",
 		"max_parallel_agents", "background_wake_delegate", "background_wake_max_auto", "max_parallel_agents_per_provider", // background_wake_*: GUI-only (1.0.38)
 		"task_model", "task_reasoning_effort", "advisor_reasoning_effort", "review_reasoning_effort", "darwin_reasoning_effort", "advisor_model", "review_model", "orchestrator_model", "compact_model", "fallback_models", "fallback_cooldown_seconds",
-		"max_retries", "retry_unknown_errors", "requests_per_minute",
+		"max_retries", "retry_unknown_errors", "requests_per_minute", "auto_reset_credits", "auto_reset_threshold", // auto_reset_*: GUI-only
 		"noop_gate", "preflight_repo", "draft_verify",
 		"draft_verify_max_rounds", "verify_commands",
 		"default_model", "default_provider",
@@ -75,6 +75,9 @@ func TestConfigKnobs_DefaultsMirrorTUI(t *testing.T) {
 
 	if k := findKnob(t, knobs, "orchestrator"); k.Value != "auto" || k.Source != "default" || k.Default != "auto" {
 		t.Errorf("orchestrator default: %+v", k)
+	}
+	if k := findKnob(t, knobs, "auto_reset_credits"); k.Value != "off" || k.Source != "default" || k.Default != "off" {
+		t.Errorf("auto_reset_credits must default to off: %+v", k)
 	}
 	if k := findKnob(t, knobs, "allow_all"); k.Value != "off" || k.Source != "default" {
 		t.Errorf("allow_all default: %+v", k)

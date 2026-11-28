@@ -28,6 +28,9 @@ type statsView struct {
 	SubscriptionUsage []subscriptionUsageView `json:"subscription_usage"`
 	// UsageLimits: worker models blocked by a usage limit until a reset.
 	UsageLimits []agent.UsageLimit `json:"usage_limits,omitempty"`
+	// AutoReset: the latest automatic banked-reset redeem (the GUI shows a
+	// notice once per At).
+	AutoReset *autoResetNotice `json:"auto_reset,omitempty"`
 	// Pricing is the current editable USD quote for this session's model.
 	// Cost keeps the immutable historical amounts and rates.
 	Pricing         statsCostView            `json:"pricing"`
@@ -212,6 +215,7 @@ func (e *Engine) statsWithTelemetry(ctx context.Context, sessionID string, withT
 	sv := statsView{
 		SubscriptionUsage: e.subscriptionUsage(),
 		UsageLimits:       agent.UsageLimits(time.Now()),
+		AutoReset:         e.resetCredits.lastAuto(),
 		Model:             cfg.Model,
 		Context:           contextFromUsage(session.UsageRecord{ContextWindow: preview.ContextWindow}),
 		ActiveContext:     e.statsActiveContext(cfg),

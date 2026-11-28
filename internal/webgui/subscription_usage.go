@@ -26,6 +26,8 @@ type subscriptionUsageView struct {
 	// last saved snapshot).
 	Plan  string `json:"plan,omitempty"`
 	Error string `json:"error,omitempty"`
+	// ResetCredits: banked rate-limit resets available (nil unknown).
+	ResetCredits *int64 `json:"reset_credits,omitempty"`
 	CapturedAt   *time.Time           `json:"captured_at"`
 	Windows      []subscriptionWindow `json:"windows"`
 }
@@ -51,6 +53,7 @@ func (e *Engine) subscriptionUsage() []subscriptionUsageView {
 		if account.Usage != nil {
 			snapshot := account.Usage.At(time.Now())
 			view.CapturedAt = snapshot.CapturedAt
+			view.ResetCredits = snapshot.ResetCredits
 			for _, limit := range snapshot.RateLimits {
 				if limit.ID != "codex" {
 					continue

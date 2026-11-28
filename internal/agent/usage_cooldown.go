@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -57,7 +58,31 @@ func noteUsageLimit(model string, err error, now time.Time) {
 	}
 	if until, ok := usageLimitReset(err.Error(), now); ok {
 		usageCooldowns.Store(strings.ToLower(model), until)
+		if hook := usageLimitHook.Load(); hook != nil {
+			(*hook)(model, until)
+		}
 	}
+}
+
+var usageLimitHook atomic.Pointer[func(model string, until time.Time)]
+
+// SetUsageLimitHook is called when a model hits its usage limit (the host
+// may then redeem a banked reset when the user enabled that).
+func SetUsageLimitHook(hook func(model string, until time.Time)) {
+	if hook == nil {
+		usageLimitHook.Store(nil)
+		return
+	}
+	usageLimitHook.Store(&hook)
+}
+
+// ClearUsageLimits ends every usage-limit cooldown (after a banked reset was
+// redeemed): blocked worker models can be used again at once.
+func ClearUsageLimits() {
+	usageCooldowns.Range(func(k, _ any) bool {
+		usageCooldowns.Delete(k)
+		return true
+	})
 }
 
 // usageCooldown reports whether model is blocked by a usage limit at now.
@@ -150,4 +175,9 @@ func UsageLimits(now time.Time) []UsageLimit {
 	})
 	sort.Slice(out, func(i, j int) bool { return out[i].Model < out[j].Model })
 	return out
+}
+
+// NoteUsageLimitForTest blocks model until until (tests of hosts).
+func NoteUsageLimitForTest(model string, until time.Time) {
+	usageCooldowns.Store(strings.ToLower(model), until)
 }

@@ -168,6 +168,7 @@ func (p *CodexProvider) setRateLimits(accountID string, rl CodexRateLimits) {
 			prior := p.rl.Snapshot
 			snapshot.PlanType = prior.PlanType
 			snapshot.Credits = prior.Credits
+			snapshot.ResetCredits = prior.ResetCredits
 			for _, limit := range prior.RateLimits {
 				if limit.ID != "codex" {
 					snapshot.RateLimits = append(snapshot.RateLimits, limit)

@@ -1944,6 +1944,9 @@ function handleEvent(ev, current) {
       // A cancelled run was the user's choice; any other error ended the turn
       // without an answer, so offer to continue it.
       if (!/cancel/i.test(String(ev.err || "")) && typeof addContinueButton === "function") addContinueButton(errorLine);
+      // Stopped on a usage limit: a banked reset can be used right here;
+      // after it, the Continue button above goes on with the turn.
+      if (typeof isUsageLimitText === "function" && isUsageLimitText(ev.err) && typeof addResetCreditButton === "function") addResetCreditButton(errorLine, null);
       setRunState("idle", t("common.error"));
       return null;
     default:

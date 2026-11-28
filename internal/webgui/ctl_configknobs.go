@@ -99,6 +99,8 @@ func knobDefs() []knobDef {
 		{"max_retries", "retries after a temporary provider error (503, 429, overloaded, dropped connection); 0 = none, -1 or inf = until it works or you press Stop; default 5", knobText, false},
 		{"retry_unknown_errors", "also retry provider errors that are not recognized; auth, invalid request, unknown model and context overflow are never retried", knobTri, false},
 		{"requests_per_minute", "client-side limit of requests per minute to each provider endpoint, shared by all parallel workers; 0 = off", knobInt, false},
+		{"auto_reset_credits", "redeem a banked ChatGPT rate-limit reset automatically when an account's limit is nearly used up", knobTri, false},
+		{"auto_reset_threshold", "auto reset when less than this % of the limit remains (1-79, default 10)", knobInt, false},
 		{"noop_gate", "skip a batch (-p) run with zero LLM calls when nothing changed since the last identical run", knobTri, false},
 		{"preflight_repo", "append a compact repo-state block to the first message and worker briefings (git optional)", knobTri, true},
 		{"draft_verify", "worker drafts file changes; objective sieve + big-model verdict gate them", knobTri, true},
@@ -290,6 +292,11 @@ func knobValue(c *config.TomlConfig, key string) (value, source, raw string) {
 		return v, s, ""
 	case "requests_per_minute":
 		return intKnob(c.RequestsPerMinute, "off")
+	case "auto_reset_credits":
+		v, s := triKnob(c.AutoResetCredits, "off")
+		return v, s, ""
+	case "auto_reset_threshold":
+		return intKnob(c.AutoResetThreshold, "10")
 	case "noop_gate":
 		v, s := triKnob(c.NoopGate, "off")
 		return v, s, ""
@@ -401,6 +408,8 @@ func knobState(c *config.TomlConfig, key string) string {
 		return tri(c.NoopGate)
 	case "retry_unknown_errors":
 		return tri(c.RetryUnknownErrors)
+	case "auto_reset_credits":
+		return tri(c.AutoResetCredits)
 	case "preflight_repo":
 		return tri(c.PreflightRepo)
 	case "draft_verify":
@@ -422,8 +431,10 @@ func knobDefault(key string) string {
 		return "auto"
 	case "thinking", "stable_toolset", "preflight_repo", "show_generation_speed", "update_notify", "memory", "background_wake_delegate":
 		return "on"
-	case "allow_all", "noop_gate", "draft_verify", "discard_previous_reasoning", "darwin", "assistant_edit", "assistant_edit_model_sees", "retry_unknown_errors", "requests_per_minute":
+	case "allow_all", "noop_gate", "draft_verify", "discard_previous_reasoning", "darwin", "assistant_edit", "assistant_edit_model_sees", "retry_unknown_errors", "requests_per_minute", "auto_reset_credits":
 		return "off"
+	case "auto_reset_threshold":
+		return "10"
 	case "max_retries":
 		return "5"
 	case "max_parallel_agents":

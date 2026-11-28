@@ -71,6 +71,147 @@ function requestSubscriptionUsageRefresh(force) {
   }).catch(function () { return false; }).finally(function () { subscriptionAutoRefresh.inflight = null; });
   return subscriptionAutoRefresh.inflight;
 }
+/* Banked ChatGPT rate-limit resets. Shown per account in the statistics
+   (count, nearest expiry, "use reset"), and as a button on the chat's
+   usage-limit error and a blocked worker card. Redeeming always needs the
+   user's click and one confirmation; the browser keeps one redeem id per
+   account until a definitive answer, so a retry never redeems twice. */
+var resetCreditAccounts = [];
+var resetCreditDetails = Object.create(null);
+var resetCreditRedeemIDs = Object.create(null);
+var resetCreditLastAuto = "";
+function resetCreditCount(account) {
+  var n = account && account.reset_credits;
+  return typeof n === "number" && n > 0 ? n : 0;
+}
+// A reset only works while a covered window has less than 80% left.
+function resetCreditUsable(account) {
+  return (account.windows || []).some(function (w) {
+    return subscriptionWindowInformative(w) && subscriptionWindowUsable(w) && typeof w.remaining_percent === "number" && w.remaining_percent < 80;
+  });
+}
+function resetCreditBestAccount() {
+  var best = null;
+  resetCreditAccounts.forEach(function (a) {
+    if (!resetCreditCount(a)) return;
+    if (!best || (resetCreditUsable(a) && !resetCreditUsable(best))) best = a;
+  });
+  return best;
+}
+function newResetRedeemID() {
+  if (typeof crypto === "object" && crypto && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  return "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); });
+}
+function resetCreditMessage(res) {
+  switch (res && res.code) {
+    case "reset": return t("reset.done").replace("{n}", String(res.windows_reset || 0)).replace("{left}", String(res.left || 0));
+    case "nothing_to_reset": return t("reset.nothing");
+    case "no_credit": return t("reset.noCredit");
+    case "already_redeemed": return t("reset.already");
+  }
+  return t("reset.failed").replace("{error}", String(res && res.code || "?"));
+}
+// The user's click: one confirmation, then the redeem. Resolves the reply
+// code ("" when cancelled or failed).
+async function redeemResetCreditFlow(account) {
+  var n = resetCreditCount(account);
+  if (!n) return "";
+  var ok = await appConfirm(t("reset.confirm").replace("{n}", String(n)), {danger: true, confirmLabel: t("reset.use")});
+  if (!ok) return "";
+  var label = account.account || "default";
+  var id = resetCreditRedeemIDs[label] || (resetCreditRedeemIDs[label] = newResetRedeemID());
+  try {
+    var res = await jpost("/api/subscription/reset-credits/redeem", {account: label, redeem_request_id: id});
+    delete resetCreditRedeemIDs[label]; // a definitive answer: the next redeem is a new one
+    delete resetCreditDetails[label];
+    toast(resetCreditMessage(res));
+    if (typeof requestSubscriptionUsageRefresh === "function") requestSubscriptionUsageRefresh(true);
+    if (typeof renderStats === "function") renderStats();
+    return res && res.code || "";
+  } catch (e) {
+    // Kept: a retry sends the same redeem id.
+    toast(t("reset.failed").replace("{error}", e.message));
+    return "";
+  }
+}
+// The nearest expiry, fetched lazily for an account with credits.
+function loadResetCreditDetails(account, node) {
+  var label = account.account || "default";
+  var cached = resetCreditDetails[label];
+  if (cached && Date.now() - cached.at < 300000) { fillResetCreditExpiry(node, cached.next); return; }
+  j("/api/subscription/reset-credits?account=" + encodeURIComponent(label)).then(function (d) {
+    resetCreditDetails[label] = {at: Date.now(), next: d && d.next_expires_at || ""};
+    fillResetCreditExpiry(node, resetCreditDetails[label].next);
+  }).catch(function () {});
+}
+function fillResetCreditExpiry(node, next) {
+  if (!node || !next) return;
+  var at = new Date(next);
+  if (isNaN(at.getTime())) return;
+  var when = at.toLocaleDateString(typeof ui === "object" && ui && ui.lang || undefined, {day: "numeric", month: "numeric"});
+  node.textContent = node._base + " · " + t("reset.nextExpiry").replace("{date}", when);
+}
+function renderResetCredits(account) {
+  var n = resetCreditCount(account);
+  if (!n) return null;
+  var row = el("span", "subscription-window-meta reset-credits");
+  row.setAttribute("data-patch-key", "reset|" + (account.account || ""));
+  var text = el("span", "reset-credits-text");
+  text._base = t("reset.count").replace("{n}", String(n));
+  text.textContent = text._base;
+  row.appendChild(text);
+  var button = el("button", "btn reset-credit-use", t("reset.use"));
+  button.type = "button";
+  button.setAttribute("data-reset-account", account.account || "default");
+  if (!resetCreditUsable(account)) { button.disabled = true; button.title = t("reset.tooEarly"); }
+  row.appendChild(button);
+  loadResetCreditDetails(account, text);
+  return row;
+}
+// One delegated listener: panel rebuilds never keep stale closures.
+if (typeof document === "object" && document && typeof document.addEventListener === "function") {
+  document.addEventListener("click", function (event) {
+    var button = event.target && event.target.closest && event.target.closest("[data-reset-account]");
+    if (!button || button.disabled) return;
+    var label = button.getAttribute("data-reset-account");
+    var account = resetCreditAccounts.find(function (a) { return (a.account || "default") === label; });
+    if (!account) return;
+    button.disabled = true;
+    redeemResetCreditFlow(account).then(function (code) {
+      if (button._onReset && code === "reset") button._onReset();
+      else button.disabled = false;
+    });
+  });
+}
+function isUsageLimitText(text) {
+  return /usage[ _]limit|limit użycia|subscription limit|usage_limit_reached/i.test(String(text || ""));
+}
+// "Use reset (2 left)" where the limit stopped a turn or a worker; hidden
+// without credits. onReset runs after a successful reset.
+function addResetCreditButton(host, onReset) {
+  var account = resetCreditBestAccount();
+  if (!host || !account || host.querySelector(".reset-credit-inline")) return null;
+  var button = el("button", "btn reset-credit-inline", t("reset.useCount").replace("{n}", String(resetCreditCount(account))));
+  button.type = "button";
+  button.setAttribute("data-reset-account", account.account || "default");
+  if (!resetCreditUsable(account)) { button.disabled = true; button.title = t("reset.tooEarly"); }
+  button._onReset = function () {
+    button.textContent = t("reset.doneShort");
+    if (onReset) onReset();
+  };
+  host.appendChild(button);
+  return button;
+}
+// Statistics carry the accounts (for the buttons) and the latest automatic
+// reset (a notice once).
+function noteResetCreditsStats(accounts, autoReset) {
+  resetCreditAccounts = (accounts || []).filter(function (a) { return a.provider_type === "codex"; });
+  if (autoReset && autoReset.at && autoReset.at !== resetCreditLastAuto) {
+    if (resetCreditLastAuto) toast(t("reset.auto").replace("{n}", String(autoReset.left || 0)));
+    resetCreditLastAuto = autoReset.at;
+  }
+}
+
 function startSubscriptionUsageAutoRefresh() {
   requestSubscriptionUsageRefresh(false);
   setInterval(function () { requestSubscriptionUsageRefresh(false); }, 5 * 60000);
@@ -136,6 +277,8 @@ function renderSubscriptionSummary(accounts, compact) {
     });
     if (!windows.length) card.appendChild(el("span", "subscription-window-meta", t("acct.usage.noSnapshot")));
     windows.forEach(function (w) { card.appendChild(renderSubscriptionWindow(w, compact)); });
+    var resets = renderResetCredits(account);
+    if (resets) card.appendChild(resets);
     // The last background refresh failed: say so (the bars show the last saved snapshot).
     if (account.error) card.appendChild(el("span", "subscription-window-meta subscription-error", t("subscription.fetchError").replace("{error}", String(account.error).slice(0, 160))));
     root.appendChild(card);

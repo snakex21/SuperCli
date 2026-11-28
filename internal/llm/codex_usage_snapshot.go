@@ -20,6 +20,9 @@ type CodexUsageSnapshot struct {
 	PlanType     string             `json:"plan_type,omitempty"`
 	RateLimits   []CodexUsageLimit  `json:"rate_limits"`
 	Credits      *CodexUsageCredits `json:"credits"`
+	// ResetCredits: banked rate-limit resets available to the account
+	// (wham/usage rate_limit_reset_credits.available_count); nil unknown.
+	ResetCredits *int64 `json:"reset_credits,omitempty"`
 }
 
 type CodexUsageLimit struct {
@@ -217,10 +220,13 @@ func (s *CodexUsageSummary) add(snapshot *CodexUsageSnapshot, now time.Time) {
 }
 
 type codexUsagePayload struct {
-	PlanType             string                     `json:"plan_type"`
-	RateLimit            *codexUsageRateLimit       `json:"rate_limit"`
-	AdditionalRateLimits []codexAdditionalRateLimit `json:"additional_rate_limits"`
-	Credits              *CodexUsageCredits         `json:"credits"`
+	PlanType              string                     `json:"plan_type"`
+	RateLimit             *codexUsageRateLimit       `json:"rate_limit"`
+	AdditionalRateLimits  []codexAdditionalRateLimit `json:"additional_rate_limits"`
+	Credits               *CodexUsageCredits         `json:"credits"`
+	RateLimitResetCredits *struct {
+		AvailableCount int64 `json:"available_count"`
+	} `json:"rate_limit_reset_credits"`
 }
 
 type codexAdditionalRateLimit struct {
@@ -274,6 +280,10 @@ func parseCodexUsageSnapshot(body []byte, now time.Time) (CodexUsageSnapshot, bo
 		return CodexUsageSnapshot{}, false
 	}
 	s := CodexUsageSnapshot{CapturedAt: codexPtr(now), Source: "usage", PlanType: p.PlanType, Credits: p.Credits, RateLimits: []CodexUsageLimit{}}
+	if p.RateLimitResetCredits != nil {
+		n := p.RateLimitResetCredits.AvailableCount
+		s.ResetCredits = &n
+	}
 	if s.Credits != nil {
 		s.Credits.CapturedAt = codexPtr(now)
 	}

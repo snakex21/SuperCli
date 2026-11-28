@@ -79,7 +79,7 @@ var settingGroups = [
   ["set.group.context", ["thinking", "discard_previous_reasoning", "context_policy", "context_window", "prune_protect_tokens",
     "memory_briefing_tokens", "compact_model", "stable_toolset", "cache_prompt", "preflight_repo"]],
   ["set.group.darwin", ["darwin", "darwin_parallel", "darwin_models", "darwin_judge_model", "darwin_pool_size", "darwin_reasoning_effort", "darwin_auto_merge"]],
-  ["set.group.safety", ["allow_all", "draft_verify", "draft_verify_max_rounds", "verify_commands", "fallback_models", "fallback_cooldown_seconds", "max_retries", "retry_unknown_errors", "requests_per_minute", "noop_gate"]],
+  ["set.group.safety", ["allow_all", "draft_verify", "draft_verify_max_rounds", "verify_commands", "fallback_models", "fallback_cooldown_seconds", "max_retries", "retry_unknown_errors", "requests_per_minute", "auto_reset_credits", "auto_reset_threshold", "noop_gate"]],
   ["set.group.startup", ["default_model", "default_provider"]]
 ];
 

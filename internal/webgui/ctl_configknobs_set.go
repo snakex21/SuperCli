@@ -227,6 +227,17 @@ func knobSet(c *config.TomlConfig, key, val string) error {
 		return setTri(&c.RetryUnknownErrors)
 	case "requests_per_minute":
 		return setInt(&c.RequestsPerMinute)
+	case "auto_reset_credits":
+		return setTri(&c.AutoResetCredits)
+	case "auto_reset_threshold":
+		if err := setInt(&c.AutoResetThreshold); err != nil {
+			return err
+		}
+		if c.AutoResetThreshold < 0 || c.AutoResetThreshold > 79 {
+			c.AutoResetThreshold = 0
+			return fmt.Errorf("bad value %q (want 1-79: a reset works only below 80%% remaining)", val)
+		}
+		return nil
 	case "noop_gate":
 		return setTri(&c.NoopGate)
 	case "preflight_repo":

@@ -16,7 +16,10 @@ func (e *Engine) autoRefreshSubscriptionUsage(ctx context.Context, force bool) (
 		forceProvider = e.cfg.Provider
 		e.mu.RUnlock()
 	}
-	return e.subUsage.RefreshDue(ctx, e.dataDir, e.providerManager().CodexAuthOptions(), forceProvider)
+	refreshed, busy = e.subUsage.RefreshDue(ctx, e.dataDir, e.providerManager().CodexAuthOptions(), forceProvider)
+	// A nearly used-up limit may redeem a banked reset (only when enabled).
+	e.autoResetCredits(ctx, false)
+	return refreshed, busy
 }
 
 // handleSubscriptionUsageAuto is the browser's background quota refresh. It

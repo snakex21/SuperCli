@@ -131,3 +131,60 @@ test('reset text: minutes, hours and days', () => {
   assert.match(w.subscriptionResetText(new Date(now + 134 * 60000).toISOString(), now), /^reset in 2 h 14 min · /);
   assert.match(w.subscriptionResetText(new Date(now + (2 * 1440 + 60) * 60000).toISOString(), now), /^reset in 2 d 1 h · /);
 });
+
+// Banked resets: count and nearest expiry, button enabled only below 80% left.
+test('reset credits: count, expiry and the 80% rule', async () => {
+  const {w} = fixture();
+  w.j = async () => ({available_count: 2, next_expires_at: '2026-12-03T00:00:00Z'});
+  const at = (remaining) => ({provider: 'ChatGPT', provider_type: 'codex', account: 'work', reset_credits: 2, windows: [
+    {id: 'primary', window_seconds: 18000, used_percent: 100 - remaining, remaining_percent: remaining, resets_at: future(3600), stale: false}]});
+  const high = w.renderSubscriptionSummary([at(85)], false);
+  const button = high.querySelector('.reset-credit-use');
+  assert.ok(button && button.disabled, 'enabled with 85% left');
+  assert.equal(button.title, catalog['reset.tooEarly']);
+  assert.match(high.textContent, /Resets: 2/);
+  const low = w.renderSubscriptionSummary([at(30)], false);
+  assert.equal(low.querySelector('.reset-credit-use').disabled, false);
+  await new Promise(r => setTimeout(r, 0));
+  assert.match(low.querySelector('.reset-credits-text').textContent, /next expires/);
+  const none = w.renderSubscriptionSummary([{...at(30), reset_credits: 0}], false);
+  assert.equal(none.querySelector('.reset-credit-use'), null, 'a button without credits');
+});
+
+// The limit plaque offers "Use reset (2 left)"; one confirmation, the same
+// redeem id on a retry, and after a reset the plaque's follow-up (resume)
+// runs. Nothing is redeemed without the click.
+test('limit plaque: reset button with count, confirmation, retry id, then resume', async () => {
+  const {w, document} = fixture();
+  const posts = [];
+  let fail = true;
+  w.jpost = async (url, body) => {
+    posts.push({url, body});
+    if (fail) { fail = false; throw new Error('offline'); }
+    return {code: 'reset', windows_reset: 2, left: 1};
+  };
+  let confirms = 0;
+  w.appConfirm = async () => { confirms++; return true; };
+  w.toast = () => {};
+  w.requestSubscriptionUsageRefresh = () => Promise.resolve(false);
+  w.renderStats = () => {};
+  w.noteResetCreditsStats([{provider: 'ChatGPT', provider_type: 'codex', account: 'work', reset_credits: 2, windows: [
+    {id: 'primary', window_seconds: 18000, used_percent: 100, remaining_percent: 0, resets_at: future(3600), stale: false}]}], null);
+  assert.equal(posts.length, 0, 'redeemed without a click');
+  const plaque = document.createElement('div');
+  document.body.appendChild(plaque);
+  let resumed = 0;
+  const button = w.addResetCreditButton(plaque, () => { resumed++; });
+  assert.ok(button);
+  assert.match(button.textContent, /Use reset \(2 left\)/);
+  const click = () => new Promise(r => { button.dispatchEvent(new w.window.MouseEvent ? new w.window.MouseEvent('click', {bubbles: true}) : new Event('click', {bubbles: true})); setTimeout(r, 20); });
+  await w.redeemResetCreditFlow(w.resetCreditBestAccount()); // first try fails (offline)
+  const code = await w.redeemResetCreditFlow(w.resetCreditBestAccount());
+  assert.equal(code, 'reset');
+  assert.equal(confirms, 2);
+  assert.equal(posts.length, 2);
+  assert.equal(posts[0].body.redeem_request_id, posts[1].body.redeem_request_id, 'a retry must reuse the redeem id');
+  button._onReset();
+  assert.equal(resumed, 1, 'no resume after the reset');
+  void click;
+});
