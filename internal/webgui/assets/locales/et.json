@@ -335,6 +335,7 @@
   "task.activityUnavailable": "Selle käivituse tööriistategevust ei salvestatud. Mudeli sammud ei ole tööriistakutsed.",
   "task.activitySummaryOnly": "Salvestati ainult tööriistade nimed. Argumendid ja tulemused pole saadaval.",
   "task.activityPartial": "Säilitatud on ainult viimane tegevus. Varasemad kutsed jäeti välja.",
+  "task.activityEarlier": "one {Näita # varasemat kutset} other {Näita # varasemat kutset}",
   "task.activity": "Tegevus",
   "task.report": "Alamagendi aruanne",
   "task.step": "samm",

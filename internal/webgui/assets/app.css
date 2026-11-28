@@ -1109,6 +1109,11 @@ button[data-sec="about"].has-update::after {
 .task-activity-item .activity-result > .activity-summary:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
 .task-activity-item .activity-payload { padding: 4px 0 2px 16px; }
 .task-activity-note[hidden] { display: none; }
+.task-activity-earlier {
+  align-self: flex-start; margin: 2px 0 4px; padding: 2px 8px; border: 1px solid var(--line-soft); border-radius: 6px;
+  background: transparent; color: var(--muted); font-size: var(--fs-xs); cursor: pointer;
+}
+.task-activity-earlier:hover { color: inherit; }
 .worker-observations { border-top: 1px solid var(--line-soft); margin-top: 6px; }
 .worker-observations > summary { display: block; padding: 5px 0; font: var(--fs-xs) var(--mono); color: var(--muted); }
 .task-row .worker-observations > summary::before { content: "›"; margin-right: 8px; }

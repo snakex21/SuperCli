@@ -37,8 +37,11 @@ type workerUIToolCall struct {
 	Images []string `json:"images,omitempty"`
 }
 
-const workerUICallLimit = 256
-const workerUIByteLimit = 512 * 1024
+// A long worker run (a build loop of hours) makes thousands of calls; the
+// card pages them ("show earlier"), so the journal keeps far more than one
+// screen. Keep in step with validWorkerActivity in 04-transcript.js.
+const workerUICallLimit = 2000
+const workerUIByteLimit = 2 * 1024 * 1024
 
 func (a *workerUIActivity) call(e ToolCallEvent, detail ...string) {
 	if len(a.Calls) == workerUICallLimit {
@@ -89,19 +92,30 @@ func (a *workerUIActivity) encode() json.RawMessage {
 		if len(a.Calls) == 0 {
 			return nil
 		}
-		// Keep every call visible: shed the oldest previews before whole calls.
-		trimmed := false
+		// Keep every call visible: shed the oldest previews before whole
+		// calls, a batch per pass (one at a time re-encoded megabytes
+		// thousands of times).
+		batch := max(1, len(a.Calls)/16)
+		trimmed := 0
 		for i := range a.Calls {
-			c := &a.Calls[i]
-			if c.Output != "" || len(c.Args) > 160 {
-				c.Output, c.Args, c.Partial = "", core.HeadTail(c.Args, 120, 40), true
-				trimmed = true
+			if trimmed == batch {
 				break
 			}
+			c := &a.Calls[i]
+			// Only a real cut counts: a preview cut once stays above 160
+			// bytes (the omission marker), and cutting it again forever
+			// never shrank the journal.
+			args := core.HeadTail(c.Args, 120, 40)
+			if c.Output == "" && len(args)+32 >= len(c.Args) {
+				continue
+			}
+			c.Output, c.Args, c.Partial = "", args, true
+			trimmed++
 		}
-		if !trimmed {
-			a.Calls = a.Calls[1:]
-			a.Omitted++
+		if trimmed == 0 {
+			n := min(batch, len(a.Calls))
+			a.Calls = a.Calls[n:]
+			a.Omitted += n
 		}
 	}
 }

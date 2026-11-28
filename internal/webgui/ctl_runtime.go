@@ -91,13 +91,19 @@ func (s *Server) handleWorkerActivity(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "session and id are required", http.StatusBadRequest)
 		return
 	}
+	var data json.RawMessage
 	worker, ok := s.eng.workers.Get(id)
-	if !ok || worker.Snapshot().SessionID != sid {
-		http.NotFound(w, r)
-		return
+	if ok && worker.Snapshot().SessionID == sid {
+		data, _ = worker.LiveActivity()
 	}
-	data, live := worker.LiveActivity()
-	if !live || len(data) == 0 {
+	if len(data) == 0 && r.URL.Query().Get("saved") == "1" {
+		// A run cut short (app restart) reported nothing: the journal saved
+		// during the run is all its card can show.
+		if store, err := s.eng.sessionStore(); err == nil {
+			data = agent.SavedWorkerActivity(r.Context(), store, sid, id)
+		}
+	}
+	if len(data) == 0 {
 		http.NotFound(w, r)
 		return
 	}

@@ -335,6 +335,7 @@
   "task.activityUnavailable": "Brak zapisu aktywności narzędzi dla tego przebiegu. Kroki modelu nie oznaczają wywołań narzędzi.",
   "task.activitySummaryOnly": "Zapisano tylko nazwy narzędzi. Brak szczegółów argumentów i wyników.",
   "task.activityPartial": "Zachowano końcową część aktywności. Starsze wywołania pominięto.",
+  "task.activityEarlier": "one {Pokaż # wcześniejsze wywołanie} few {Pokaż # wcześniejsze wywołania} many {Pokaż # wcześniejszych wywołań} other {Pokaż # wcześniejszych wywołań}",
   "task.activity": "Aktywność",
   "task.report": "Raport agenta pomocniczego",
   "task.step": "krok",

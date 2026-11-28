@@ -335,6 +335,7 @@
   "task.activityUnavailable": "Nessuna attività degli strumenti registrata per questa esecuzione. I passaggi del modello non sono chiamate agli strumenti.",
   "task.activitySummaryOnly": "Sono stati registrati solo i nomi degli strumenti. Argomenti e risultati non sono disponibili.",
   "task.activityPartial": "È conservata solo l’attività più recente. Le chiamate precedenti sono state omesse.",
+  "task.activityEarlier": "one {Mostra # chiamata precedente} other {Mostra # chiamate precedenti}",
   "task.activity": "Attività",
   "task.report": "Resoconto del sottoagente",
   "task.step": "passaggio",

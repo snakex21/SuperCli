@@ -335,6 +335,7 @@
   "task.activityUnavailable": "Za ta zagon ni zapisa dejavnosti orodij. Koraki modela niso klici orodij.",
   "task.activitySummaryOnly": "Zapisana so samo imena orodij. Argumenti in rezultati niso na voljo.",
   "task.activityPartial": "Ohranjena je samo najnovejša dejavnost. Prejšnji klici so izpuščeni.",
+  "task.activityEarlier": "other {Prikaži prejšnje klice: #}",
   "task.activity": "dejavnost",
   "task.report": "Poročilo pomožnega agenta",
   "task.step": "korak",

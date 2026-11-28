@@ -335,6 +335,7 @@
   "task.activityUnavailable": "Nu s-a înregistrat activitate a instrumentelor pentru această execuție. Pașii modelului nu sunt apeluri de instrumente.",
   "task.activitySummaryOnly": "Au fost înregistrate doar numele instrumentelor. Argumentele și rezultatele nu sunt disponibile.",
   "task.activityPartial": "Este păstrată doar activitatea cea mai recentă. Apelurile anterioare au fost omise.",
+  "task.activityEarlier": "other {Afișează apelurile anterioare: #}",
   "task.activity": "Activitate",
   "task.report": "Raportul subagentului",
   "task.step": "pas",

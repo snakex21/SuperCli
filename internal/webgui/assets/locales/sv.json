@@ -335,6 +335,7 @@
   "task.activityUnavailable": "Ingen verktygsaktivitet registrerades för denna körning. Modellsteg är inte verktygsanrop.",
   "task.activitySummaryOnly": "Endast verktygsnamn registrerades. Argument och resultat är inte tillgängliga.",
   "task.activityPartial": "Endast den senaste aktiviteten sparas. Tidigare anrop har utelämnats.",
+  "task.activityEarlier": "one {Visa # tidigare anrop} other {Visa # tidigare anrop}",
   "task.activity": "Aktivitet",
   "task.report": "Hjälpagentsrapport",
   "task.step": "steg",

@@ -687,22 +687,56 @@ function transcriptRowForSeq(seq, nth) {
   }
   return best;
 }
+// Cards of running workers keep their live DOM across a rebuild of the same
+// conversation. Their saved snapshot lags the live activity, so rebuilding them
+// from it wiped the tool history on every live refresh while a worker ran.
+function collectLiveTaskCards(nodes) {
+  var cards = null, callIDs = Object.keys(toolRows);
+  Object.keys(workerRows).forEach(function (id) {
+    var row = workerRows[id];
+    if (!row || row._taskStatus !== "running") return;
+    var inside = nodes.some(function (n) { return n === row || (n && typeof n.contains === "function" && n.contains(row)); });
+    if (!inside) return;
+    cards = cards || Object.create(null);
+    cards[id] = {row: row, callIDs: callIDs.filter(function (k) { return toolRows[k] === row; })};
+  });
+  return cards;
+}
+// restoreLiveTaskCards puts each preserved live card in place of its rebuilt
+// copy (the newest card of that worker in the fragment), unless saved history
+// already holds the worker's end.
+function restoreLiveTaskCards(fragment, cards) {
+  if (!cards || !fragment || typeof fragment.querySelectorAll !== "function") return;
+  var rebuilt = Object.create(null);
+  fragment.querySelectorAll("details.task-row").forEach(function (r) { if (r._taskID && cards[r._taskID]) rebuilt[r._taskID] = r; });
+  Object.keys(rebuilt).forEach(function (id) {
+    var copy = rebuilt[id], live = cards[id].row;
+    if (!copy.parentNode || workerStatusTerminal(copy._taskStatus)) return;
+    copy.parentNode.replaceChild(live, copy);
+    workerRows[id] = live;
+    cards[id].callIDs.forEach(function (k) { toolRows[k] = live; });
+  });
+}
+
 // keepTop keeps the reader where they are: a rebuild of the same conversation
 // (live sync refresh) while they read older history.
 function renderLoadedTranscript(keepTop) {
   cancelInitialTranscriptTail();
-  stream.innerHTML = "";
-  toolRows = {}; workerRows = {}; openToolOrder = [];
   // Same conversation: the worker panel stays and is re-bound below.
   var keepOverview = typeof workerOverviewSession === "string" && !!workerOverviewSession &&
     workerOverviewSession === transcriptSessionID && Object.keys(workerOverview).length > 0;
+  var liveCards = keepOverview ? collectLiveTaskCards([stream]) : null;
+  stream.innerHTML = "";
+  toolRows = {}; workerRows = {}; openToolOrder = [];
   if (keepOverview) pauseWorkerStatusSync();
   else resetWorkerOverview();
   lastTurn = null; workersSeen = [];
   hideWelcome();
   var older = transcriptHasMore ? historyPager() : null;
   if (older) stream.appendChild(older);
-  stream.appendChild(buildHistoryFragment(loadedTranscriptMessages, older));
+  var fragment = buildHistoryFragment(loadedTranscriptMessages, older);
+  restoreLiveTaskCards(fragment, liveCards);
+  stream.appendChild(fragment);
   if (keepOverview) rebindWorkerOverview();
   // Rows own their complete lazy payloads and unresolved boundary messages.
   // The raw page wrappers are no longer read after this successful render.
@@ -841,13 +875,16 @@ async function refreshTranscriptTail(id, controller, keepTop, stale) {
   // Drop the newest turn and everything after it (its live replay, notices).
   var removed = [];
   for (var node = start; node; node = node.nextSibling) removed.push(node);
+  var liveCards = collectLiveTaskCards(removed);
   removed.forEach(function (node) { node.remove(); });
   [toolRows, workerRows].forEach(function (rowsByID) {
     Object.keys(rowsByID).forEach(function (key) { if (rowsByID[key] && !rowsByID[key].isConnected) delete rowsByID[key]; });
   });
   openToolOrder = [];
   lastTurn = null; workersSeen = [];
-  stream.appendChild(buildHistoryFragment(msgs, null, false));
+  var fragment = buildHistoryFragment(msgs, null, false);
+  restoreLiveTaskCards(fragment, liveCards);
+  stream.appendChild(fragment);
   if (typeof rebindWorkerOverview === "function") rebindWorkerOverview();
   if (liveRun) reattachDetachedRun(id);
   else showFailedRun(id);

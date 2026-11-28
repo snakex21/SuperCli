@@ -335,6 +335,7 @@
   "task.activityUnavailable": "Bu çalıştırma için araç etkinliği kaydedilmedi. Model adımları araç çağrıları değildir.",
   "task.activitySummaryOnly": "Yalnızca araç adları kaydedildi. Bağımsız değişkenler ve sonuçlar mevcut değil.",
   "task.activityPartial": "Yalnızca en son etkinlik saklanır. Önceki çağrılar atlandı.",
+  "task.activityEarlier": "other {# önceki çağrıyı göster}",
   "task.activity": "Etkinlik",
   "task.report": "Alt ajan raporu",
   "task.step": "adım",

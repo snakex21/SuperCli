@@ -335,6 +335,7 @@
   "task.activityUnavailable": "Tälle ajolle ei tallennettu työkalutoimintaa. Mallin vaiheet eivät ole työkalukutsuja.",
   "task.activitySummaryOnly": "Vain työkalujen nimet tallennettiin. Argumentteja ja tuloksia ei ole saatavilla.",
   "task.activityPartial": "Vain viimeisin toiminta säilytetään. Aiemmat kutsut on jätetty pois.",
+  "task.activityEarlier": "one {Näytä # aiempi kutsu} other {Näytä # aiempaa kutsua}",
   "task.activity": "Toiminta",
   "task.report": "Aliagentin raportti",
   "task.step": "vaihe",

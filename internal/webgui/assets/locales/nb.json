@@ -335,6 +335,7 @@
   "task.activityUnavailable": "Ingen verktøyaktivitet ble registrert for denne kjøringen. Modellsteg er ikke verktøykall.",
   "task.activitySummaryOnly": "Bare verktøynavn ble registrert. Argumenter og resultater er ikke tilgjengelige.",
   "task.activityPartial": "Bare den nyeste aktiviteten er beholdt. Tidligere kall er utelatt.",
+  "task.activityEarlier": "one {Vis # tidligere kall} other {Vis # tidligere kall}",
   "task.activity": "Aktivitet",
   "task.report": "Underagentrapport",
   "task.step": "skritt",

@@ -335,6 +335,7 @@
   "task.activityUnavailable": "Za ovo izvršavanje nije zabeležena aktivnost alata. Koraci modela nisu pozivi alata.",
   "task.activitySummaryOnly": "Zabeleženi su samo nazivi alata. Argumenti i rezultati nisu dostupni.",
   "task.activityPartial": "Sačuvana je samo najnovija aktivnost. Raniji pozivi su izostavljeni.",
+  "task.activityEarlier": "other {Prikaži ranije pozive: #}",
   "task.activity": "Aktivnost",
   "task.report": "Izveštaj pomoćnog agenta",
   "task.step": "korak",

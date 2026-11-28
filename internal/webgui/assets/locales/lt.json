@@ -335,6 +335,7 @@
   "task.activityUnavailable": "Šiam vykdymui įrankių veikla neįrašyta. Modelio žingsniai nėra įrankių iškvietimai.",
   "task.activitySummaryOnly": "Įrašyti tik įrankių pavadinimai. Argumentai ir rezultatai nepasiekiami.",
   "task.activityPartial": "Išsaugota tik naujausia veikla. Ankstesni iškvietimai praleisti.",
+  "task.activityEarlier": "other {Rodyti ankstesnius iškvietimus: #}",
   "task.activity": "Veikla",
   "task.report": "Subagento ataskaita",
   "task.step": "žingsnis",

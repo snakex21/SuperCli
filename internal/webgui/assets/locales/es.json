@@ -335,6 +335,7 @@
   "task.activityUnavailable": "No se registró actividad de herramientas para esta ejecución. Los pasos del modelo no son llamadas a herramientas.",
   "task.activitySummaryOnly": "Solo se registraron los nombres de las herramientas. Los argumentos y resultados no están disponibles.",
   "task.activityPartial": "Solo se conserva la actividad más reciente. Se omitieron las llamadas anteriores.",
+  "task.activityEarlier": "one {Mostrar # llamada anterior} other {Mostrar # llamadas anteriores}",
   "task.activity": "Actividad",
   "task.report": "Informe del trabajador",
   "task.step": "paso",

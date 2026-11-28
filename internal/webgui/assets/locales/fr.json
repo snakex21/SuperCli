@@ -335,6 +335,7 @@
   "task.activityUnavailable": "Aucune activité d’outil n’a été enregistrée pour cette exécution. Les étapes du modèle ne sont pas des appels d’outils.",
   "task.activitySummaryOnly": "Seuls les noms des outils ont été enregistrés. Les arguments et les résultats ne sont pas disponibles.",
   "task.activityPartial": "Seule l’activité la plus récente est conservée. Les appels précédents ont été omis.",
+  "task.activityEarlier": "one {Afficher # appel précédent} other {Afficher # appels précédents}",
   "task.activity": "Activité",
   "task.report": "Rapport du travailleur",
   "task.step": "étape",

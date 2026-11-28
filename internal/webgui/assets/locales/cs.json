@@ -335,6 +335,7 @@
   "task.activityUnavailable": "Pro tento běh není zaznamenána aktivita nástrojů. Kroky modelu nejsou volání nástrojů.",
   "task.activitySummaryOnly": "Zaznamenány jsou pouze názvy nástrojů. Argumenty a výsledky nejsou k dispozici.",
   "task.activityPartial": "Uchována je pouze poslední aktivita. Starší volání byla vynechána.",
+  "task.activityEarlier": "one {Zobrazit # dřívější volání} other {Zobrazit # dřívějších volání}",
   "task.activity": "Aktivita",
   "task.report": "Zpráva pomocného agenta",
   "task.step": "krok",

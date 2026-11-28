@@ -14,6 +14,16 @@ const (
 	maxSavedOutputs     = 256
 )
 
+var (
+	// Worker tool details (worker_ui_*) open from a card's activity rows. They
+	// live as long as the conversation's snapshots can name them: a budget
+	// per conversation, and over all conversations the least recently used
+	// ones lose theirs first (never the conversation being written).
+	maxWorkerDetailsPerSession     = 5000
+	maxWorkerDetailBytesPerSession = int64(256 * 1024 * 1024)
+	maxWorkerDetailBytesTotal      = int64(1024 * 1024 * 1024)
+)
+
 // SaveToolOutput retains one immutable output in the existing portable database.
 // This is a bounded cache, not part of the model projection or full-text index.
 // New results evict the oldest rows using only their small size metadata.
@@ -45,18 +55,44 @@ func (w *Writer) SaveToolOutput(ctx context.Context, handle, text string) error 
 	if _, err := tx.ExecContext(ctx, query, handle, w.sessionID, content, len(text)); err != nil {
 		return err
 	}
-	// Human-only detail blobs have an independent retention budget. Opening
-	// complete tool results must not evict the model's read_output handles.
-	if _, err := tx.ExecContext(ctx, `DELETE FROM tool_outputs WHERE id IN (
-  SELECT id FROM (
-   SELECT id, ROW_NUMBER() OVER (PARTITION BY substr(handle,1,10) = 'worker_ui_' ORDER BY id DESC) AS position,
-    SUM(bytes) OVER (PARTITION BY substr(handle,1,10) = 'worker_ui_' ORDER BY id DESC) AS total_bytes FROM tool_outputs
-    WHERE substr(handle,1,11) != 'worker_act_'
-  ) WHERE position > ? OR total_bytes > ?
- )`, maxSavedOutputs, maxSavedOutputBytes); err != nil {
+	if err := evictToolOutputs(ctx, tx, w.sessionID, strings.HasPrefix(handle, workerDetailHandlePrefix)); err != nil {
 		return err
 	}
 	return tx.Commit()
+}
+
+const workerDetailHandlePrefix = "worker_ui_"
+
+// evictToolOutputs applies the retention budgets after one save. Human-only
+// worker details have their own budget: opening complete tool results must
+// not evict the model's read_output handles, and the reverse.
+func evictToolOutputs(ctx context.Context, tx *sql.Tx, sessionID string, workerDetail bool) error {
+	if !workerDetail {
+		_, err := tx.ExecContext(ctx, `DELETE FROM tool_outputs WHERE id IN (
+  SELECT id FROM (
+   SELECT id, ROW_NUMBER() OVER (ORDER BY id DESC) AS position, SUM(bytes) OVER (ORDER BY id DESC) AS total_bytes
+   FROM tool_outputs WHERE substr(handle,1,10) != 'worker_ui_' AND substr(handle,1,11) != 'worker_act_'
+  ) WHERE position > ? OR total_bytes > ?
+ )`, maxSavedOutputs, maxSavedOutputBytes)
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM tool_outputs WHERE id IN (
+  SELECT id FROM (
+   SELECT id, ROW_NUMBER() OVER (ORDER BY id DESC) AS position, SUM(bytes) OVER (ORDER BY id DESC) AS total_bytes
+   FROM tool_outputs WHERE session_id = ? AND substr(handle,1,10) = 'worker_ui_'
+  ) WHERE position > ? OR total_bytes > ?
+ )`, sessionID, maxWorkerDetailsPerSession, maxWorkerDetailBytesPerSession); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, `DELETE FROM tool_outputs WHERE substr(handle,1,10) = 'worker_ui_' AND session_id IN (
+  SELECT session_id FROM (
+   SELECT session_id, SUM(total) OVER (ORDER BY last_id DESC) AS running FROM (
+    SELECT session_id, MAX(id) AS last_id, SUM(bytes) AS total FROM tool_outputs
+    WHERE substr(handle,1,10) = 'worker_ui_' GROUP BY session_id
+   )
+  ) WHERE running > ? AND session_id != ?
+ )`, maxWorkerDetailBytesTotal, sessionID)
+	return err
 }
 
 // ReadToolOutput resolves an opaque reference carried by conversation history.

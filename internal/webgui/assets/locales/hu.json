@@ -335,6 +335,7 @@
   "task.activityUnavailable": "Ehhez a futáshoz nincs rögzített eszköztevékenység. A modell lépései nem eszközhívások.",
   "task.activitySummaryOnly": "Csak az eszköznevek lettek rögzítve. Az argumentumok és az eredmények nem érhetők el.",
   "task.activityPartial": "Csak a legutóbbi tevékenység maradt meg. A korábbi hívások kimaradtak.",
+  "task.activityEarlier": "other {# korábbi hívás megjelenítése}",
   "task.activity": "Tevékenység",
   "task.report": "Alügynöki jelentés",
   "task.step": "lépés",

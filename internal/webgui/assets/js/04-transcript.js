@@ -1753,6 +1753,7 @@ function applyWorkerStatusSnapshot(workers, bindings, serverNow, livenessOnly) {
       if (row._needsLiveJournal) loadLiveWorkerActivity(row);
     }
     if (workerStatusTerminal(status)) {
+      if (status === "interrupted") loadSavedWorkerJournal(row);
       row._liveness = null;
       renderWorkerLiveness(row);
       clearInterval(row._clock);
@@ -2051,7 +2052,7 @@ function workerToolNameNode(name) {
 
 function validWorkerActivity(log, id) {
   return log && log.version === 1 && log.id === id && Number.isInteger(log.run) && log.run > 0 &&
-    Array.isArray(log.calls) && log.calls.length <= 256 ? log : null;
+    Array.isArray(log.calls) && log.calls.length <= 2000 ? log : null;
 }
 function recordedWorkerActivity(row, note) {
   return validWorkerActivity(row._savedWorkerActivity, note.id);
@@ -2059,11 +2060,12 @@ function recordedWorkerActivity(row, note) {
 
 function workerActivityNeedsRecovery(row, log) {
   if (!row._activity || row._activitySummary) return true;
-  var seen = Object.create(null);
+  var seen = Object.create(null), hidden = row._activity._hiddenCallIDs || null;
   row._activity.querySelectorAll('.task-activity-item').forEach(function (item) {
     if (item.dataset.workerCallId) seen[item.dataset.workerCallId] = item;
   });
   return log.calls.some(function (call) {
+    if (hidden && hidden[call.id]) return false; // on an earlier page, not shown yet
     var item = seen[call.id];
     return !item || (call.completed === true && !item.classList.contains(call.error ? "failed" : "done")) ||
       ((call.output || call.error) && !item.querySelector('.activity-result'));
@@ -2168,10 +2170,10 @@ function setWorkerActivityDetail(item, args, output, error, handle, partial, ima
   if (detail.open) detail._loadWorkerDetail();
 }
 
-function fillRecordedWorkerActivity(activity, log, expanded) {
-  activity.innerHTML = "";
-  log.calls.forEach(function (call) {
-    if (!call || typeof call.tool !== "string") return;
+// A long run's journal holds up to 2000 calls; a card shows the newest page
+// and a "show earlier" button for the rest (one page per click).
+var workerActivityPage = 200;
+function recordedWorkerActivityItem(call, expanded) {
     var item = el("div", "task-activity-item");
     item.dataset.workerCallId = call.id || "";
     applyActivityToolKind(item, call.tool);
@@ -2184,8 +2186,37 @@ function fillRecordedWorkerActivity(activity, log, expanded) {
     setWorkerActivityDetail(item, call.args, call.output, call.error, call.detail_handle, call.partial, call.images);
     var detail = item.querySelector(".activity-result");
     if (detail) detail.open = !!(expanded && expanded[call.id]);
-    activity.appendChild(item);
-  });
+    return item;
+}
+function fillRecordedWorkerActivity(activity, log, expanded) {
+  activity.innerHTML = "";
+  var calls = log.calls.filter(function (call) { return call && typeof call.tool === "string"; });
+  var shown = Math.max(0, calls.length - workerActivityPage);
+  // Calls of an expanded detail stay on screen.
+  if (expanded) for (var i = 0; i < shown; i++) if (expanded[calls[i].id]) { shown = i; break; }
+  activity._hiddenCallIDs = null;
+  if (shown > 0) {
+    var hidden = activity._hiddenCallIDs = Object.create(null);
+    calls.slice(0, shown).forEach(function (call) { if (call.id) hidden[call.id] = true; });
+    var more = el("button", "task-activity-earlier");
+    more.type = "button";
+    var label = function () { more.textContent = tn("task.activityEarlier", shown); };
+    label();
+    more.addEventListener("click", function (ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      var from = Math.max(0, shown - workerActivityPage), page = document.createDocumentFragment();
+      calls.slice(from, shown).forEach(function (call) {
+        page.appendChild(recordedWorkerActivityItem(call, expanded));
+        if (activity._hiddenCallIDs) delete activity._hiddenCallIDs[call.id];
+      });
+      more.after(page);
+      shown = from;
+      if (shown > 0) label();
+      else { more.remove(); activity._hiddenCallIDs = null; }
+    });
+    activity.appendChild(more);
+  }
+  calls.slice(shown).forEach(function (call) { activity.appendChild(recordedWorkerActivityItem(call, expanded)); });
   if (!log.calls.length) activity.appendChild(i18nEl("div", "task-activity-empty", "task.activityUnavailable"));
   if (log.omitted > 0) activity.appendChild(i18nEl("div", "task-activity-note", "task.activityPartial"));
 }
@@ -2730,6 +2761,22 @@ function loadLiveWorkerActivity(row) {
   }).finally(function () { if (row._liveJournalRequest === request) row._liveJournalRequest = null; });
   return request;
 }
+// A run cut short by an app restart reported nothing; its card shows the
+// journal saved during the run instead (once).
+function loadSavedWorkerJournal(row) {
+  var id = row && row._taskID, session = transcriptSessionID || activeSessionID;
+  if (!id || !session || typeof j !== "function" || row._savedJournalTried || !row._activity || row._savedWorkerActivity) return null;
+  if (typeof row._activity.querySelector === "function" && row._activity.querySelector(".task-activity-item") && !row._activitySummary) return null;
+  row._savedJournalTried = true;
+  var url = "/api/workers/activity?session=" + encodeURIComponent(session) + "&id=" + encodeURIComponent(id) + "&saved=1";
+  return Promise.resolve().then(function () { return j(url); }).then(function (log) {
+    log = validWorkerActivity(log, id);
+    if (!log || !row.isConnected || row._savedWorkerActivity) return;
+    row._savedWorkerActivity = log;
+    row._activitySummary = false;
+    fillRecordedWorkerActivity(row._activity, log, null);
+  }).catch(function () {});
+}
 function applyLiveWorkerJournal(row, log) {
   var previous = row._activity, live = row._workerCalls || {};
   var activity = el("div", "task-activity");
@@ -2757,9 +2804,10 @@ function applyLiveWorkerJournal(row, log) {
     }
     calls[callID] = item;
   });
+  var hiddenCalls = activity._hiddenCallIDs || null;
   Object.keys(live).forEach(function (key) {
     var node = live[key];
-    if (calls[key] || !node || !node.isConnected) return;
+    if (calls[key] || !node || !node.isConnected || (hiddenCalls && hiddenCalls[key])) return;
     // Live-only calls (and steering receipts) newer than the journal stay.
     activity.appendChild(node);
     calls[key] = node;

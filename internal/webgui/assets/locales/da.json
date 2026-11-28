@@ -335,6 +335,7 @@
   "task.activityUnavailable": "Ingen værktøjsaktivitet blev registreret for denne kørsel. Modeltrin er ikke værktøjskald.",
   "task.activitySummaryOnly": "Kun værktøjsnavne blev registreret. Argumenter og resultater er ikke tilgængelige.",
   "task.activityPartial": "Kun den seneste aktivitet er gemt. Tidligere kald er udeladt.",
+  "task.activityEarlier": "one {Vis # tidligere kald} other {Vis # tidligere kald}",
   "task.activity": "Aktivitet",
   "task.report": "Underagentrapport",
   "task.step": "trin",

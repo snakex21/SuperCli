@@ -335,6 +335,7 @@
   "task.activityUnavailable": "Nenhuma atividade de ferramenta foi registrada nesta execução. Etapas do modelo não são chamadas de ferramentas.",
   "task.activitySummaryOnly": "Somente os nomes das ferramentas foram registrados. Argumentos e resultados não estão disponíveis.",
   "task.activityPartial": "Apenas a atividade mais recente foi mantida. As chamadas anteriores foram omitidas.",
+  "task.activityEarlier": "one {Mostrar # chamada anterior} other {Mostrar # chamadas anteriores}",
   "task.activity": "Atividade",
   "task.report": "Relatório do subagente",
   "task.step": "etapa",

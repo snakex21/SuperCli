@@ -335,6 +335,7 @@
   "task.activityUnavailable": "Voor deze uitvoering is geen gereedschapsactiviteit vastgelegd. Modelstappen zijn geen gereedschapsaanroepen.",
   "task.activitySummaryOnly": "Alleen gereedschapsnamen zijn vastgelegd. Argumenten en resultaten zijn niet beschikbaar.",
   "task.activityPartial": "Alleen de meest recente activiteit is bewaard. Eerdere aanroepen zijn weggelaten.",
+  "task.activityEarlier": "one {# eerdere aanroep tonen} other {# eerdere aanroepen tonen}",
   "task.activity": "Activiteit",
   "task.report": "Rapport van de subagent",
   "task.step": "stap",

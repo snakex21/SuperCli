@@ -335,6 +335,7 @@
   "task.activityUnavailable": "Für diesen Durchlauf wurde keine Werkzeugaktivität aufgezeichnet. Modellschritte sind keine Werkzeugaufrufe.",
   "task.activitySummaryOnly": "Nur Werkzeugnamen wurden aufgezeichnet. Argumente und Ergebnisse sind nicht verfügbar.",
   "task.activityPartial": "Nur die neueste Aktivität wurde gespeichert. Frühere Aufrufe wurden ausgelassen.",
+  "task.activityEarlier": "one {# früheren Aufruf anzeigen} other {# frühere Aufrufe anzeigen}",
   "task.activity": "Aktivität",
   "task.report": "Bericht des Unteragenten",
   "task.step": "Schritt",

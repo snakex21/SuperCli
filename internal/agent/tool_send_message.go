@@ -386,11 +386,13 @@ func runWorkerLoopLocked(ctx context.Context, w *Worker, prompt string, workers 
 	ui := &workerUIActivity{Version: 1, ID: w.ID, Run: w.Snapshot().Runs, ParentCallID: invocation.callID, Calls: []workerUIToolCall{}}
 	// The journal is shared with LiveActivity readers: mutate it only under stateMu.
 	w.setState(func(w *Worker) { w.liveUI = ui })
+	liveSaver := newWorkerLiveSaver(w, ui)
 	defer func() {
 		w.setState(func(w *Worker) {
 			w.uiActivity = ui.encode()
 			w.liveRunEnded()
 		})
+		liveSaver.finish(w.Snapshot().Status)
 	}()
 	defer func() { w.setState(func(w *Worker) { w.lastEvidence = evidence.text() }) }()
 	for ev := range events {
@@ -416,6 +418,7 @@ func runWorkerLoopLocked(ctx context.Context, w *Worker, prompt string, workers 
 		case ToolCallEvent:
 			handle, partial := retainWorkerToolDetail(runCtx, w.Loop.toolOutputs, e, ToolResultEvent{})
 			w.setState(func(*Worker) { ui.call(e, handle) })
+			liveSaver.note(now)
 			// Commentary before a tool call is not the worker's final report.
 			// Keep only the final assistant turn; reasoning stays in its own loop.
 			text.Reset()
@@ -440,6 +443,7 @@ func runWorkerLoopLocked(ctx context.Context, w *Worker, prompt string, workers 
 		case ToolResultEvent:
 			handle, partial := retainWorkerToolDetail(runCtx, w.Loop.toolOutputs, toolCalls[e.ID], e)
 			w.setState(func(*Worker) { ui.result(e, handle) })
+			liveSaver.note(now)
 			activity := observedWorkerActivity("tool_result", e.ID, toolCalls[e.ID])
 			w.setState(func(w *Worker) { w.activity = activity })
 			evidence.add(toolCalls[e.ID], e)

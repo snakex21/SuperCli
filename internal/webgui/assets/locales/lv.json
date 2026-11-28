@@ -335,6 +335,7 @@
   "task.activityUnavailable": "Šai izpildei nav ierakstīta rīku darbība. Modeļa soļi nav rīku izsaukumi.",
   "task.activitySummaryOnly": "Ierakstīti tikai rīku nosaukumi. Argumenti un rezultāti nav pieejami.",
   "task.activityPartial": "Saglabātas tikai jaunākās darbības. Agrākie izsaukumi ir izlaisti.",
+  "task.activityEarlier": "other {Rādīt agrākos izsaukumus: #}",
   "task.activity": "Aktivitāte",
   "task.report": "Apakšaģenta pārskats",
   "task.step": "solis",

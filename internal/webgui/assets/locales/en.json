@@ -335,6 +335,7 @@
   "task.activityUnavailable": "No tool activity was recorded for this run. Model steps are not tool calls.",
   "task.activitySummaryOnly": "Only tool names were recorded. Arguments and outcomes are unavailable.",
   "task.activityPartial": "Only the latest activity is retained. Earlier calls were omitted.",
+  "task.activityEarlier": "one {Show # earlier call} other {Show # earlier calls}",
   "task.activity": "Activity",
   "task.report": "Worker report",
   "task.step": "step",

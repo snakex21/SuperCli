@@ -335,6 +335,7 @@
   "task.activityUnavailable": "Pre tento beh nebola zaznamenaná aktivita nástrojov. Kroky modelu nie sú volania nástrojov.",
   "task.activitySummaryOnly": "Zaznamenané sú iba názvy nástrojov. Argumenty a výsledky nie sú k dispozícii.",
   "task.activityPartial": "Uchováva sa iba najnovšia aktivita. Staršie volania boli vynechané.",
+  "task.activityEarlier": "one {Zobraziť # skoršie volanie} other {Zobraziť # skorších volaní}",
   "task.activity": "Aktivita",
   "task.report": "Správa pomocného agenta",
   "task.step": "krok",
