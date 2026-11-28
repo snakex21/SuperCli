@@ -974,6 +974,51 @@ function saveStatsConfig(control, key, value) {
   state.tail = task.catch(function () {});
   return task;
 }
+// Last shown subscription view per conversation (flicker fix): a refresh that
+// lacks an account or a window (a source not answered yet), or carries an
+// older snapshot, keeps what was shown; accounts and windows keep their order
+// and the block never gets shorter while the conversation stays open.
+var statsSubscriptionMemo = {session: null, accounts: Object.create(null), order: [], types: [], height: 0};
+function statsSubscriptionMemoFor(session) {
+  var memo = statsSubscriptionMemo;
+  if (memo.session !== session) {
+    memo.session = session; memo.accounts = Object.create(null); memo.order = []; memo.types = []; memo.height = 0;
+  }
+  return memo;
+}
+function subscriptionWindowRank(w) {
+  var rank = {five_hour: 0, primary: 1, seven_day: 2, secondary: 3}[w && w.id];
+  return rank == null ? 4 : rank;
+}
+function stableSubscriptionAccounts(session, accounts) {
+  var memo = statsSubscriptionMemoFor(session);
+  (accounts || []).forEach(function (a) {
+    var key = (a.provider_type || a.provider || "") + "|" + (a.account || "");
+    var prev = memo.accounts[key];
+    // An older snapshot never replaces a newer one (bars never go back).
+    if (prev && prev.captured_at && a.captured_at && Date.parse(a.captured_at) < Date.parse(prev.captured_at)) return;
+    var merged = Object.assign({}, a), seen = Object.create(null);
+    merged.windows = (a.windows || []).slice();
+    merged.windows.forEach(function (w) { seen[w.id] = true; });
+    if (prev) {
+      (prev.windows || []).forEach(function (w) {
+        var expired = typeof subscriptionWindowExpired === "function" && subscriptionWindowExpired(w);
+        if (!seen[w.id] && !expired) merged.windows.push(w);
+      });
+      if (merged.reset_credits == null && prev.reset_credits != null) merged.reset_credits = prev.reset_credits;
+    }
+    merged.windows.sort(function (x, y) { return subscriptionWindowRank(x) - subscriptionWindowRank(y); });
+    if (!prev) memo.order.push(key);
+    memo.accounts[key] = merged;
+  });
+  return memo.order.map(function (key) { return memo.accounts[key]; });
+}
+function stableProviderTypes(session, types) {
+  var memo = statsSubscriptionMemoFor(session);
+  (types || []).forEach(function (type) { if (type && memo.types.indexOf(type) < 0) memo.types.push(type); });
+  return memo.types.slice();
+}
+
 async function renderStats() {
   var targetBox = $("#stats-block");
   if (!targetBox || ui.sidebarHidden) return;
@@ -1030,7 +1075,9 @@ async function renderStats() {
     if (stats.dailyTokens > 0) box.appendChild(statRow(t("stats.daily"), fmtCompactNumber(stats.dailyTokens)));
     appendCompactContext(box, stats.context);
     appendActiveContext(box, stats.activeContext, stats.context, stats.session);
-    appendSidebarCost(box, stats.cost, [stats.session.providerType, stats.activeContext ? stats.activeContext.providerType : ""].concat(stats.providerTypesUsed || []));
+    stats.cost.subscriptionUsage = stableSubscriptionAccounts(requestSession, stats.cost.subscriptionUsage);
+    appendSidebarCost(box, stats.cost, stableProviderTypes(requestSession,
+      [stats.session.providerType, stats.activeContext ? stats.activeContext.providerType : ""].concat(stats.providerTypesUsed || [])));
     if (typeof noteResetCreditsStats === "function") noteResetCreditsStats(stats.cost.subscriptionUsage, stats.autoReset);
     appendUsageLimits(box, stats.usageLimits);
     costSnapshot = stats.cost;
@@ -1040,6 +1087,13 @@ async function renderStats() {
       requestSubscriptionUsageRefresh(false);
   } catch (e) {
     if (!current()) return;
+    // A failed refresh keeps the panel already shown for this conversation
+    // (it used to collapse to an error line until the next refresh).
+    if (targetBox.querySelector && targetBox.querySelector('[data-patch-key="side-cost"]')) {
+      await cfgPromise;
+      if (current()) targetBox.setAttribute("aria-busy", "false");
+      return;
+    }
     var liveTurn = statsLiveTurnForSession(requestSession);
     appendLastTurnStats(box, liveTurn);
     appendSessionGenerationSpeed(box, speedState.persisted, speedState.live, liveTurn);
@@ -1066,6 +1120,14 @@ async function renderStats() {
     var costOpen = newCost && newCost.costOpen;
     reconcileChildren(targetBox, Array.from(box.childNodes).concat([configBox]));
     if (oldCost && oldCost.isConnected && costOpen) oldCost.costOpen = costOpen;
+    // The usage block never gets shorter during refreshes of one conversation.
+    var shownCost = Array.from(targetBox.children).find(function (node) { return node.getAttribute("data-patch-key") === "side-cost"; });
+    if (shownCost && typeof shownCost.getBoundingClientRect === "function") {
+      var memo = statsSubscriptionMemoFor(requestSession);
+      shownCost.style.minHeight = "";
+      memo.height = Math.max(memo.height, Math.ceil(shownCost.getBoundingClientRect().height));
+      if (memo.height) shownCost.style.minHeight = memo.height + "px";
+    }
   } else {
     Array.from(targetBox.childNodes).forEach(function (node) { if (node !== configBox) node.remove(); });
     Array.from(box.childNodes).forEach(function (node) { targetBox.insertBefore(node, configBox); });
