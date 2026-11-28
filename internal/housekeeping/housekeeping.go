@@ -13,11 +13,45 @@ import (
 	"supercli/internal/system/config"
 )
 
+// Scheduling (idle-CPU audit: every launch walked all checkpoint stores and
+// scanned the 700 MB session database ~80 s after start, at 8% CPU and
+// 20 MB/s disk while the user did nothing). A pass now runs at most once a
+// day across restarts (the time is saved in housekeeping_meta), only after
+// the app has been idle (no chat or worker run) for idleBeforePass, never
+// in the first startupGrace, and an unfinished pass is retried at most
+// hourly. A chat or worker run still cancels a pass at once.
+var (
+	startupGrace     = 10 * time.Minute
+	checkEvery       = 5 * time.Minute
+	idleBeforePass   = 10 * time.Minute
+	passInterval     = 24 * time.Hour
+	retryInterval    = time.Hour
+	processStartedAt = time.Now()
+)
+
+const (
+	stampCompleted = "housekeeping_completed"
+	stampAttempted = "housekeeping_attempted"
+)
+
+// due reports whether a pass may start now.
+func due(ctx context.Context, s *session.Store, now time.Time) bool {
+	if maintenance.IdleFor(processStartedAt) < idleBeforePass {
+		return false
+	}
+	completed, err := s.HousekeepingStamp(ctx, stampCompleted)
+	if err != nil || now.Sub(completed) < passInterval {
+		return false
+	}
+	attempted, err := s.HousekeepingStamp(ctx, stampAttempted)
+	return err == nil && now.Sub(attempted) >= retryInterval
+}
+
 // Start only a timer at open: no census, Git, hashing or VACUUM on startup.
 // The store owns the task and cancels/joins it before closing SQLite.
 func Start(s *session.Store) {
 	s.StartBackgroundTask(func(ctx context.Context) {
-		timer := time.NewTimer(30 * time.Second)
+		timer := time.NewTimer(startupGrace)
 		defer timer.Stop()
 		for {
 			select {
@@ -25,7 +59,11 @@ func Start(s *session.Store) {
 				return
 			case <-timer.C:
 			}
-			completed := false
+			timer.Reset(checkEvery)
+			if !due(ctx, s, time.Now()) {
+				continue
+			}
+			_ = s.SetHousekeepingStamp(ctx, stampAttempted, time.Now())
 			maintenance.WhilePortableIdle(ctx, s.Root(), func(idle context.Context) {
 				bounded, stop := context.WithTimeout(idle, 2*time.Minute)
 				defer stop()
@@ -38,19 +76,16 @@ func Start(s *session.Store) {
 				if c.Enabled != nil && !*c.Enabled {
 					return
 				}
+				// Low CPU and disk priority for the whole pass.
+				defer maintenance.Background()()
 				if err := Run(bounded, s, c, time.Now()); err != nil {
 					if !errors.Is(err, context.Canceled) {
 						log.Printf("housekeeping: %v", err)
 					}
 					return
 				}
-				completed = true
+				_ = s.SetHousekeepingStamp(ctx, stampCompleted, time.Now())
 			})
-			delay := time.Hour
-			if completed {
-				delay = 24 * time.Hour
-			}
-			timer.Reset(delay)
 		}
 	})
 }

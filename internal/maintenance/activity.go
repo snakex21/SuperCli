@@ -4,6 +4,7 @@ package maintenance
 import (
 	"context"
 	"sync"
+	"time"
 )
 
 var activity struct {
@@ -11,6 +12,24 @@ var activity struct {
 	runs   int
 	cancel context.CancelFunc
 	done   chan struct{}
+	// last: when foreground work (a chat or worker run) last started or
+	// ended; zero = none since the process started.
+	last time.Time
+}
+
+// IdleFor reports how long no chat or worker run has been active (since the
+// process started when none ran yet); zero while one runs.
+func IdleFor(processStart time.Time) time.Duration {
+	activity.Lock()
+	defer activity.Unlock()
+	if activity.runs > 0 {
+		return 0
+	}
+	since := activity.last
+	if since.IsZero() {
+		since = processStart
+	}
+	return time.Since(since)
 }
 
 // BeginRun gives foreground work priority. Cancellation interrupts SQLite and
@@ -18,6 +37,7 @@ var activity struct {
 func BeginRun() func() {
 	activity.Lock()
 	activity.runs++
+	activity.last = time.Now()
 	done := activity.done
 	if activity.cancel != nil {
 		activity.cancel()
@@ -27,7 +47,9 @@ func BeginRun() func() {
 		<-done
 	}
 	var once sync.Once
-	return func() { once.Do(func() { activity.Lock(); activity.runs--; activity.Unlock() }) }
+	return func() {
+		once.Do(func() { activity.Lock(); activity.runs--; activity.last = time.Now(); activity.Unlock() })
+	}
 }
 
 // WhileIdle never waits for a chat or another housekeeping task.
