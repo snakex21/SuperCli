@@ -134,6 +134,7 @@ func Run(eng *Engine, opts RunOptions) error {
 		if nativeErr := runNativeAppWindow(nativeWindowOptions{
 			URL: url, AppName: appName, DataDir: eng.DataDir(), IconPath: opts.IconPath,
 			HasActiveWork: eng.HasActiveWork, NeedsAttention: eng.hasPendingQuestion, ShowEvent: opts.ShowEvent,
+			Background: uiThemeBackground(eng.DataDir()),
 		}); nativeErr == nil {
 			log.Printf("native app window closed; shutting down…")
 			return shutdownAfterWindowClose(srv)

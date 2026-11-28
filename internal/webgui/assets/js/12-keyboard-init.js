@@ -75,6 +75,11 @@ document.addEventListener("keydown", function (e) {
 	loadPromptQueue();
 	loadWorkers();
   renderStats();
+  // The desktop window stays hidden until this first frame is painted
+  // (no black or white frame before the page).
+  requestAnimationFrame(function () { requestAnimationFrame(function () {
+    if (window.supercliWindowReady) window.supercliWindowReady().catch(function () {});
+  }); });
   if (typeof initMemoryIndicator === "function") initMemoryIndicator();
   if (typeof startSubscriptionUsageAutoRefresh === "function") startSubscriptionUsageAutoRefresh();
   setInterval(checkHealth, 30000);

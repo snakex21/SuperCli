@@ -18,6 +18,9 @@ type nativeWindowOptions struct {
 	// ShowEvent is the named event a second launch signals to reveal this
 	// window instead of reporting that the application is already running.
 	ShowEvent string
+	// Background ("#rrggbb") is shown by the window and the WebView before
+	// the page's first frame; empty keeps the defaults.
+	Background string
 }
 
 // backgroundRunner keeps the application alive after its window is closed

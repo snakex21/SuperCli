@@ -174,6 +174,10 @@ async function loadUI() {
   var settingsSnapshot;
   var legacyUI = {};
   try { legacyUI = JSON.parse(localStorage.getItem("supercli-ui") || "{}"); Object.assign(ui, legacyUI); } catch (e) {}
+  // The server already painted the saved theme (data-theme on <html>):
+  // keep it on the first apply instead of the default or a stale copy.
+  var servedTheme = document.documentElement && document.documentElement.dataset && document.documentElement.dataset.theme;
+  if (servedTheme) ui.theme = servedTheme;
   applyUI();
   try {
     var got = await j("/api/settings");

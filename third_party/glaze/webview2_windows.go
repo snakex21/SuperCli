@@ -624,6 +624,7 @@ func (w *webview) embed(debug bool) error {
 	w.msgH = newHandler(w.id, kindMessage, &iidMessageReceived)
 	w.scriptH = newHandler(w.id, kindScript, &iidScriptAdded)
 
+	applyDefaultBackgroundEnv()
 	dbg("embed: requesting environment (userDataFolder=%s)", userDataFolder())
 	err = createEnvironment(userDataFolder(), w.envH)
 	if err != nil {
@@ -658,6 +659,7 @@ func (w *webview) embed(debug bool) error {
 
 	w.addUserScript(createInitScript(bridgePostFn))
 
+	w.applyDefaultBackground()
 	w.resizeWebView()
 	asController(w.controller).PutIsVisible(true)
 	showWindow(w.window, swShow)

@@ -150,6 +150,16 @@ func (a *staticAssets) serveIndex(w http.ResponseWriter, r *http.Request, s *Ser
 		return strings.TrimSuffix(m, `"`) + "?v=" + a.version + `"`
 	})
 	state := bootState(r, api)
+	// The saved theme on the first paint: data-theme on <html> and its
+	// background inline, before any stylesheet loads.
+	var st struct {
+		Settings map[string]any `json:"settings"`
+	}
+	_ = json.Unmarshal(state["/api/settings"], &st)
+	theme, _ := st.Settings["ui.theme"].(string)
+	theme = themeName(theme)
+	html = strings.Replace(html, "<html ", `<html data-theme="`+theme+`" `, 1)
+	html = strings.Replace(html, "<head>", "<head>\n  "+themeHeadStyle(theme), 1)
 	if len(state) > 0 {
 		if data, err := json.Marshal(state); err == nil {
 			// "</" never ends the script element early.

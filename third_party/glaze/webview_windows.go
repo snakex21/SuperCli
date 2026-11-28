@@ -85,7 +85,7 @@ type wndClassExW struct {
 	hInstance     uintptr
 	_             uintptr // hIcon
 	_             uintptr // hCursor
-	_             uintptr // hbrBackground
+	hbrBackground uintptr
 	_             *uint16 // lpszMenuName
 	lpszClassName *uint16
 	_             uintptr // hIconSm
@@ -376,6 +376,7 @@ func NewWindow(debug bool, window unsafe.Pointer) (WebView, error) {
 			lpfnWndProc:   wndProcCB,
 			hInstance:     w.hinst,
 			lpszClassName: classNamePtr,
+			hbrBackground: defaultBackgroundBrush(),
 		}
 		wc.cbSize = uint32(unsafe.Sizeof(wc))
 		registerClassExW(&wc) // idempotent across instances (same class name)
@@ -388,6 +389,9 @@ func NewWindow(debug bool, window unsafe.Pointer) (WebView, error) {
 		if w.window == 0 {
 			unregisterEngine(w.id)
 			return nil, errNoWindow
+		}
+		if shouldStartCloaked() {
+			_ = SetWindowCloaked(w.window, true)
 		}
 		atomic.AddInt32(&windowCount, 1)
 	} else {

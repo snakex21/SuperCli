@@ -108,6 +108,16 @@ func runNativeAppWindow(opts nativeWindowOptions) error {
 	// diagnostyczne" is saved in webgui-settings.json.
 	devtoolsEnv := strings.TrimSpace(strings.ToLower(os.Getenv("SUPERCLI_DEVTOOLS")))
 	devtools := devtoolsEnv == "1" || devtoolsEnv == "true" || devtoolsEnv == "yes" || devtoolsEnv == "on"
+	// No black or white frame before the page: the window and WebView2
+	// start with the theme's background, and the window stays cloaked (DWM:
+	// rendered but not displayed) until the page reports its first frame.
+	startCloaked := false
+	if r, g, b, ok := parseHexColor(opts.Background); ok {
+		glaze.SetDefaultBackground(r, g, b)
+		startCloaked = true
+	}
+	glaze.SetStartCloaked(startCloaked)
+	defer glaze.SetStartCloaked(false)
 	var w glaze.WebView
 	StartupTimingf("window: creating WebView2")
 	err := withPortableWebViewProfile(dataDir, func() error {
@@ -233,6 +243,22 @@ func runNativeAppWindow(opts nativeWindowOptions) error {
 	// compact laptop screen keeps a useful conversation area instead of a
 	// permanently docked inspector consuming half of the client width.
 	w.SetSize(720, 520, glaze.HintMin)
+	if startCloaked {
+		var revealOnce sync.Once
+		reveal := func(reason string) {
+			revealOnce.Do(func() {
+				w.Dispatch(func() {
+					if err := glaze.SetWindowCloaked(hwnd, false); err != nil {
+						log.Printf("window uncloak: %v", err)
+					}
+					StartupTimingf("window: shown (" + reason + ")")
+				})
+			})
+		}
+		_ = w.Bind("supercliWindowReady", func() { reveal("first frame") })
+		// Never leave the window invisible: show it anyway after 3 s.
+		time.AfterFunc(3*time.Second, func() { reveal("timeout") })
+	}
 	w.Navigate(url)
 	StartupTimingf("window: navigate")
 	if windowState.Maximized {

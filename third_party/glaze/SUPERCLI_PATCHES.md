@@ -24,3 +24,10 @@ When updating glaze, compare this copy against the new release, preserve this
 extension or use an equivalent upstream API, and rerun its COM tests and the
 real GUI minimize/restore measurement. Do not infer native COM pointers from
 private Go struct offsets or edit the Go module cache.
+
+Local extension: `background_windows.go` adds `SetDefaultBackground(r, g, b)`
+(window class brush, `WEBVIEW2_DEFAULT_BACKGROUND_COLOR`, and
+`ICoreWebView2Controller2.put_DefaultBackgroundColor`, IID
+C979903E-D4CA-4228-92EB-47EE3FA96EAB, slots 26/27), `SetStartCloaked(bool)`
+(the next window is created DWM-cloaked) and `SetWindowCloaked(hwnd, bool)`.
+Preserve them when updating glaze.

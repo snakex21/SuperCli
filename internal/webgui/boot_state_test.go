@@ -5,6 +5,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -54,5 +56,50 @@ func TestBootStateAndAssetHeaders(t *testing.T) {
 	resp, _ = get("/" + strings.SplitN(m[1], "?", 2)[0])
 	if resp.Header.Get("Cache-Control") != "no-cache" {
 		t.Fatalf("unversioned asset cache: %v", resp.Header.Get("Cache-Control"))
+	}
+}
+
+// The Go theme backgrounds (window, WebView2, inline head style) match the
+// --bg of each theme in app.css.
+func TestThemeBackgroundsMatchCSS(t *testing.T) {
+	css, err := assetsFS.ReadFile("assets/app.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for theme, want := range themeBackgrounds {
+		sel := `:root[data-theme="` + theme + `"] {`
+		if theme == "dark" {
+			sel = ":root {"
+		}
+		i := strings.Index(string(css), sel)
+		if i < 0 {
+			t.Fatalf("%s: selector %q missing", theme, sel)
+		}
+		m := regexp.MustCompile(`--bg:\s*(#[0-9a-fA-F]{6})`).FindStringSubmatch(string(css[i:]))
+		if m == nil || !strings.EqualFold(m[1], want) {
+			t.Fatalf("%s: app.css --bg %v, Go %s", theme, m, want)
+		}
+	}
+}
+
+func TestServedIndexHasThemeBackground(t *testing.T) {
+	for _, theme := range []string{"dark", "light", "midnight"} {
+		srv := newTestServer(t, false)
+		if err := os.WriteFile(filepath.Join(srv.eng.DataDir(), uiSettingsFile), []byte(`{"ui.theme":"`+theme+`"}`), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		api := httptest.NewServer(srv.Handler())
+		resp, err := http.Get(api.URL + "/")
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		api.Close()
+		html := string(b)
+		head := html[:strings.Index(html, "<link")]
+		if !strings.Contains(html, `<html data-theme="`+theme+`"`) || !strings.Contains(head, "background:"+themeBackgrounds[theme]) {
+			t.Fatalf("%s: first paint not themed:\n%s", theme, head)
+		}
 	}
 }
