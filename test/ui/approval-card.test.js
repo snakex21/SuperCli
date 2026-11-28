@@ -53,7 +53,7 @@ test('approval card shows operation, account name, folder, count, samples and re
   assert.match(text, /Shop <shop@example.test>/);
   assert.equal(card.querySelectorAll('img').length, 0, 'subjects are text, never markup');
   assert.match(text, new RegExp(english['approval.reversible.yes']));
-  assert.equal(card.querySelector('.approval-row dd').textContent, 'thunderbird_mail · copy');
+  assert.equal(card.querySelector('.approval-row dd').textContent, english['tool.thunderbird_mail'] + ' (thunderbird_mail)');
   assert.equal(h.document.activeElement, h.button('approval-deny'), 'the safe choice has focus first');
   assert.match(h.button('approval-similar').textContent, /30 min/);
 });

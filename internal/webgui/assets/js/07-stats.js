@@ -1503,7 +1503,12 @@ function appendUsageLimits(box, limits) {
         { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })));
     row.classList.add("usage-limit-row");
     row.title = t("stats.usageLimitTip");
-    if (typeof addResetCreditButton === "function") addResetCreditButton(row, null);
     box.appendChild(row);
+    // The reset button gets its own right-aligned line under the row; the
+    // row keeps the ordinary label/value layout and font.
+    if (typeof addResetCreditButton === "function") {
+      var actions = el("div", "usage-limit-actions");
+      if (addResetCreditButton(actions, null)) box.appendChild(actions);
+    }
   });
 }

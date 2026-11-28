@@ -58,12 +58,12 @@ test('side panel tab labels never overlap or overflow in any locale', () => {
   }
 });
 
-test('a tab row that does not fit scrolls inside the panel with a faded edge', () => {
+test('a tab row that does not fit wraps inside the panel instead of clipping', () => {
   const document = render('de', 200, 'Georgia, serif');
   const nav = document.querySelector('#side-tabs');
-  assert.ok(nav.scrollWidth > nav.clientWidth, 'fixture should overflow');
-  assert.equal(document.defaultView.getComputedStyle(nav).overflowX, 'auto');
-  nav.classList.add('fade-r');
-  const mask = document.defaultView.getComputedStyle(nav).maskImage || document.defaultView.getComputedStyle(nav).webkitMaskImage;
-  assert.ok(String(mask).includes('gradient'), 'fade edge mask: ' + mask);
+  assert.ok(nav.scrollWidth <= nav.clientWidth + 1, 'the row overflows instead of wrapping');
+  assert.equal(document.defaultView.getComputedStyle(nav).flexWrap, 'wrap');
+  const tabs = Array.from(nav.querySelectorAll('button'));
+  assert.ok(new Set(tabs.map(tab => Math.round(tab.getBoundingClientRect().top))).size > 1, 'labels did not wrap to a second row');
+  tabs.forEach(tab => assert.ok(tab.scrollWidth <= tab.clientWidth + 1, `"${tab.textContent}" is clipped`));
 });

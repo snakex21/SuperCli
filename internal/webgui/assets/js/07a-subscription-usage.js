@@ -160,7 +160,8 @@ function renderResetCredits(account) {
   text._base = t("reset.count").replace("{n}", String(n));
   text.textContent = text._base;
   row.appendChild(text);
-  var button = el("button", "btn reset-credit-use", t("reset.use"));
+  // One wording everywhere: "Use reset (2 left)".
+  var button = el("button", "btn reset-credit-use", t("reset.useCount").replace("{n}", String(n)));
   button.type = "button";
   button.setAttribute("data-reset-account", account.account || "default");
   button._resetAccount = account; // places without loaded statistics (Accounts panel)

@@ -333,7 +333,9 @@ function createDoctorRow(check) {
   registerLanguageRefresh(label, function () { label.textContent = doctorCheckLabel(check); });
   row.appendChild(label);
   var detail = check.Detail || check.detail || "";
-  var value = el("span", "note", detail);
+  // Values wrap (paths included) and known server texts read in the UI
+  // language; the raw text stays as the tooltip.
+  var value = el("span", "note", typeof localizeSystemText === "function" ? localizeSystemText(detail) : detail);
   value.title = detail;
   row.appendChild(value);
   return row;
@@ -352,7 +354,7 @@ sections.about = async function () {
   [["about.workspace", h ? h.home : "—"], ["about.model", h ? h.model : "—"]].forEach(function (pair) {
     var row = el("div", "toggle-row");
     row.appendChild(i18nEl("span", "", pair[0]));
-    var v = el("span", "note", pair[0] === "about.model" ? modelDisplayName(pair[1]) : pair[1]);
+    var v = el("span", "note about-value", pair[0] === "about.model" ? modelDisplayName(pair[1]) : pair[1]);
     if (pair[0] === "about.model") registerLanguageRefresh(v, function () { v.textContent = modelDisplayName(pair[1]); });
     v.style.fontFamily = "var(--mono)";
     row.appendChild(v);

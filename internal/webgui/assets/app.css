@@ -295,8 +295,10 @@ a:hover { text-decoration: underline; }
    labels do not fit (long words, narrow panel) the row scrolls horizontally
    with faded edges instead of letting labels run into each other. */
 .side-tabs {
-  display: flex; flex: 1; min-width: 0;
-  overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  /* Visual QA: a scrolled row cut "CEL"/"STATYSTYKI" at 1280 px. Tabs now
+     wrap to a second row when they do not fit; nothing is ever clipped. */
+  display: flex; flex: 1; min-width: 0; flex-wrap: wrap;
+  overflow: visible; scrollbar-width: none;
   overscroll-behavior-x: contain;
   /* The row overlaps the head's bottom border so the active underline, which
      the scroll container would otherwise clip, sits on that line. */
@@ -307,8 +309,8 @@ a:hover { text-decoration: underline; }
 .side-tabs.fade-l { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 22px), transparent); }
 .side-tabs.fade-l.fade-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent); }
 .side-tabs button {
-  flex: 1 0 auto; padding: 9px 7px 8px;
-  white-space: nowrap; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase;
+  flex: 1 0 auto; padding: 9px 5px 8px;
+  white-space: nowrap; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.01em; text-transform: uppercase;
   color: var(--faint);
   border-bottom: 1px solid transparent;
 }
@@ -1182,9 +1184,10 @@ button[data-sec="about"].has-update::after {
 .event-line .event-detail { display: inline-block; margin-left: 8px; color: var(--muted); }
 .event-line .event-detail summary { cursor: pointer; }
 .event-line .event-detail code { display: block; margin-top: 4px; white-space: pre-wrap; word-break: break-all; }
-.event-line .event-continue { margin-left: 8px; padding: 1px 10px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; cursor: pointer; }
-.event-line .event-continue:hover { border-color: var(--accent); }
-.event-line .event-continue:disabled { opacity: .5; cursor: default; }
+.event-line .event-actions { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 6px; }
+.event-line .event-actions .btn { padding: 3px 12px; font: var(--fs-xs) var(--sans); line-height: 1.5; color: var(--text); white-space: nowrap; }
+.event-line .event-actions .btn:disabled { opacity: .5; cursor: default; }
+.event-line .event-actions .btn.reset-credit-inline { margin: 0; }
 
 /* Telemetry — the quiet line under a finished answer */
 .turn-meta {
@@ -1594,6 +1597,11 @@ button[data-sec="about"].has-update::after {
 .mode-row > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .mode-row .orch-pick, .mode-row .orch-btn, .mode-row > .seg { width: 100%; box-sizing: border-box; }
 .mode-row .orch-btn { max-width: none; min-height: 24px; }
+/* Visual QA: picker values were cut ("model agenta pomocnic…"); the value
+   wraps to a second line instead of being cut. */
+.mode-row .orch-btn, .stat-row .orch-btn { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.35; }
+.stat-row .orch-pick { flex: 0 1 auto; max-width: 55%; }
+.stat-row .orch-btn { max-width: 100%; }
 .mode-row > .seg { display: flex; }
 .mode-row > .seg button { flex: 1; }
 .effort-pick .orch-pop { padding: 4px; }
@@ -1648,6 +1656,7 @@ button[data-sec="about"].has-update::after {
   text-transform: uppercase; color: var(--faint); margin-bottom: 8px;
   display: flex; align-items: center; gap: 8px;
 }
+.settings-intro { margin-bottom: 14px; }
 .group > .g-label .g-act { margin-left: auto; font-size: var(--fs-xs); color: var(--faint); text-transform: none; letter-spacing: 0; }
 .group > .g-label .g-act:hover { color: var(--text); }
 .field-input, .field-select, textarea.field-input {
@@ -1681,7 +1690,9 @@ button[data-sec="about"].has-update::after {
 .seg button + button { border-left: 1px solid var(--line); }
 .seg button.on { background: var(--accent-soft); color: var(--text); }
 .knob-row input.k-edit {
-  width: 200px; flex: none;
+  /* Wide enough for the localized default shown as placeholder; never
+     wider than the row. */
+  width: min(19em, 100%); flex: none;
   background: var(--surface); border: 1px solid var(--line-strong);
   border-radius: var(--radius); padding: 3px 8px; font: var(--fs-sm) var(--mono); outline: none;
 }
@@ -2384,9 +2395,9 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
 :root.ui-scale-mobile .topbar { gap:4px; padding-left:10px; padding-right:8px; }
 :root.ui-scale-mobile .brand .name { display:none; }
 :root.ui-scale-mobile .sidebar { width:var(--app-viewport-width); }
-:root.ui-scale-mobile .model-btn { min-width:0; max-width:46vw; padding:0 7px; gap:5px; }
+:root.ui-scale-mobile .model-btn { min-width:0; max-width:40vw; padding:0 7px; gap:5px; }
 :root.ui-scale-mobile .model-btn .m-prov { display:none; }
-:root.ui-scale-mobile .think-btn { padding:0 7px; }
+:root.ui-scale-mobile .think-btn { padding:0 10px; white-space:nowrap; flex:none; }
 :root.ui-scale-mobile .think-btn .think-level,
 :root.ui-scale-mobile .think-btn .chev { display:none; }
 :root.ui-scale-mobile .overlay { align-items:stretch; }
@@ -2457,7 +2468,7 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
   .runtime-limits { grid-template-columns:minmax(0,1fr); gap:4px; }
 	.compare-col + .compare-col { border-left:0; border-top:1px solid var(--line); }
 }
-.task-worker-label{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}.worker-state{font-size:var(--fs-xs)}.worker-state.running,.worker-state.created{color:var(--accent)}.doctor-report{display:grid;gap:2px}.doctor-row .note{max-width:68%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.doctor-row.fail>span:first-child{color:var(--danger)}.doctor-row.warn>span:first-child{color:var(--accent)}
+.task-worker-label{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}.worker-state{font-size:var(--fs-xs)}.worker-state.running,.worker-state.created{color:var(--accent)}.doctor-report{display:grid;gap:2px}.doctor-row{align-items:flex-start}.doctor-row>span:first-child{flex:0 0 auto;max-width:40%}.doctor-row .note,.about-value{flex:1 1 auto;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:right}.doctor-row.fail>span:first-child{color:var(--danger)}.doctor-row.warn>span:first-child{color:var(--accent)}
 
 /* Keep long worker runs readable without growing a screen-sized activity wall. */
 .task-activity { max-height: 18rem; overflow-y: auto; overscroll-behavior: contain; }
@@ -2626,6 +2637,7 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
 .claude-auth .claude-usage { margin-top: 28px; padding-top: 23px; border-top: 1px solid var(--line); }
 .subscription-summary { display: grid; gap: 20px; width: 100%; }
 .subscription-summary-account { display: block; min-width: 0; }
+.subscription-summary-account + .subscription-summary-account { margin-top: 14px; }
 .subscription-account-name { display: block; font-size: var(--fs-sm); color: var(--text); margin-bottom: 12px; }
 .subscription-window { display: block; margin-top: 14px; }
 .subscription-window-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: var(--fs-sm); color: var(--muted); }
@@ -2645,7 +2657,9 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
 .btn.reset-credit-use:disabled, .btn.reset-credit-inline:disabled { opacity: .55; cursor: default; }
 .btn.reset-credit-inline { margin: 6px 0 0 10px; vertical-align: middle; }
 .stat-row .btn.reset-credit-inline, .task-row .task-outcome .btn.reset-credit-inline { margin: 0 0 0 auto; align-self: center; }
-.stat-row.usage-limit-row { flex-wrap: wrap; align-items: center; }
+.stat-row.usage-limit-row .v { font: var(--fs-xs) var(--sans); color: var(--muted); white-space: normal; max-width: none; text-align: right; }
+.usage-limit-actions { display: flex; justify-content: flex-end; padding: 4px 0 6px; border-bottom: 1px solid var(--line-soft); }
+.usage-limit-actions .btn.reset-credit-inline { margin: 0; }
 .task-row .task-outcome { flex-wrap: wrap; }
 .subscription-meter { display: block; height: 5px; width: 100%; margin-top: 9px; background: var(--line); border-radius: 3px; overflow: hidden; }
 .subscription-meter > span { display: block; height: 100%; background: var(--ok); border-radius: inherit; }

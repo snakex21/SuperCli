@@ -89,6 +89,8 @@ function tn(key, n) {
 var SYSTEM_TEXTS = [
   // Keep in sync with agent.autoResumeRefusal.
   { key: "notice.autoResume", re: /^auto-resume: (worker-\d+) resumed automatically \(stopped by (.+?)\), (\d+)\/(\d+) today$/, args: ["worker", "reason", "n", "max"] },
+  // Keep in sync with doctor.go (provider config check).
+  { key: "doctor.noProviders", re: /^no configured providers · (\d+) known model\(s\)$/, args: ["n"] },
   // Keep in sync with agent.benchWaitText.
   { key: "bench.waiting", re: /^waiting for the bench slot of (worker-\d+) \((\d+:\d\d)\)$/, args: ["worker", "time"] },
   // Keep in sync with agent.SleepPollNotice.

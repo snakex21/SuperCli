@@ -1762,9 +1762,19 @@ function resumeWorkersFromPanel(ids) {
 }
 // A turn that stopped on an error has no answer: the error line offers one
 // "Continue" that sends a short continue message through the normal chat path.
+// The action row under an event line (Continue, Use reset): real buttons on
+// one row that wraps as a whole.
+function eventActions(line) {
+  if (!line) return null;
+  if (!line._actions) {
+    line._actions = el("div", "event-actions");
+    line.appendChild(line._actions);
+  }
+  return line._actions;
+}
 function addContinueButton(line) {
   if (!line || line._continueButton) return;
-  var button = el("button", "event-continue");
+  var button = el("button", "btn event-continue");
   button.type = "button";
   var refresh = function () { button.textContent = t("chat.continue"); };
   refresh();
@@ -1778,7 +1788,7 @@ function addContinueButton(line) {
     if (typeof sendPrompt === "function") return sendPrompt(text, []);
   });
   line._continueButton = button;
-  line.appendChild(button);
+  eventActions(line).appendChild(button);
 }
 // The coordinator resumes the worker with send_message; its saved
 // transcript is restored, so no context is lost.
@@ -2140,7 +2150,8 @@ function watchMarquee(viewport, text) {
 var openToolOrder = []; // ids without results yet
 
 // Tools without their own label reuse the closest existing translation.
-var TOOL_NAME_ALIASES = { load_session_image: "read_image" };
+// Names models use for our tools (run_command is a hallucinated ctx_execute).
+var TOOL_NAME_ALIASES = { load_session_image: "read_image", run_command: "ctx_execute" };
 function toolDisplayName(name) {
   var key = "tool." + (TOOL_NAME_ALIASES[name] || name);
   var translated = t(key);
@@ -4125,9 +4136,19 @@ function noteWorkerModelChange(row, ev) {
     .replace("{old}", workerModelInfo(prev.model, prev.effort)).replace("{new}", workerModelInfo(ev.model, ev.reasoning_effort))));
   row._activity.appendChild(item);
 }
+// An open worker card the reader looks at keeps its top in place while its
+// activity grows (visual QA: it jumped up ~21 px per new row at 560 px as
+// the tail-follow scroll chased the growing card).
+function openCardAnchor(row) {
+  if (!row || !row.open || typeof stage === "undefined" || !stage || typeof row.getBoundingClientRect !== "function" ||
+      typeof stage.getBoundingClientRect !== "function") return null;
+  var r = row.getBoundingClientRect(), v = stage.getBoundingClientRect();
+  return r.top >= v.top && r.top < v.bottom ? r.top : null;
+}
 function addWorkerProgress(ev) {
   var row = findTaskRow(ev.id, ev.name, ev.parent_call_id, ev.run || undefined);
   if (!row) return false;
+  var cardAnchor = openCardAnchor(row);
   if (ev.run && row._taskRun && ev.run < row._taskRun) return false;
   // Run-zero callbacks remain compatible when bound to their originating call;
   // an unknown terminal event cannot finish a known live invocation.
@@ -4276,7 +4297,11 @@ function addWorkerProgress(ev) {
     updateWorkerOverview(ev.id, ev.name, "running", null, row);
   }
   row._body.hidden = !row.open;
-  smartScroll();
+  if (cardAnchor === null) smartScroll();
+  else {
+    var moved = row.getBoundingClientRect().top - cardAnchor;
+    if (Math.abs(moved) > 0.5) stage.scrollTop += moved;
+  }
   return true;
 }
 

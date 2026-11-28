@@ -78,6 +78,40 @@ rows.forEach(function(row){
 `)
 		}
 	}
+	// Visual QA: side tabs never clip, stats pickers never cut their value,
+	// the About diagnostics never overflow, at 1280, 900 and 560 px.
+	for _, width := range []int{1280, 900, 560} {
+		if err := page.SetViewport(ctx, width, 900); err != nil {
+			t.Fatal(err)
+		}
+		run(fmt.Sprintf("side tabs and pickers at %d px", width), `
+if(document.querySelector('.overlay:not([hidden])')&&typeof closePanel==='function')closePanel();
+ui.sidebarHidden=false;if(typeof applyUI==='function')applyUI();
+await sleep(100);
+var nav=document.getElementById('side-tabs');
+var tabs=Array.from(nav.querySelectorAll('button')).filter(b=>b.offsetParent!==null);
+if(tabs.length){
+  var nr=nav.getBoundingClientRect();
+  tabs.forEach(function(b){var r=b.getBoundingClientRect();
+    check(b.scrollWidth<=b.clientWidth+1,'tab clipped: '+b.textContent);
+    check(r.left>=nr.left-1&&r.right<=nr.right+1,'tab outside the strip: '+b.textContent+' '+JSON.stringify([r.left,r.right,nr.left,nr.right]));});
+}
+renderStats();await sleep(600);
+document.querySelectorAll('#stats-block .orch-btn').forEach(function(b){
+  if(b.offsetParent===null)return;
+  check(b.scrollWidth<=b.clientWidth+1,'picker value cut: '+b.textContent);
+});
+openPanel('about');
+for(var i=0;i<100&&!document.querySelector('.doctor-row');i++)await sleep(50);
+var content=document.getElementById('panel-content');
+if(content)check(content.scrollWidth<=content.clientWidth+1,'About overflows horizontally: '+content.scrollWidth+' > '+content.clientWidth);
+document.querySelectorAll('.doctor-row .note').forEach(function(n){
+  var r=n.getBoundingClientRect();
+  if(n.textContent)check(r.width>0&&r.right<=content.getBoundingClientRect().right+1,'diagnostic value hidden: '+n.textContent.slice(0,40));
+});
+if(typeof closePanel==='function')closePanel();
+`)
+	}
 	if err := page.SetViewport(ctx, 1280, 900); err != nil {
 		t.Fatal(err)
 	}

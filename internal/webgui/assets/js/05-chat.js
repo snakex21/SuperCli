@@ -926,7 +926,9 @@ async function loadWorkers() {
   var bindings = typeof workerStatusBindings === "function" ? workerStatusBindings() : null;
   var epoch = bindings ? workerStatusEpoch : 0, scope = bindings ? workerStatusScope() : "";
   try {
-    var got = await j("/api/workers");
+    // The conversation's workers, saved ones included (visual QA: the tab
+    // said "no workers in this process" while the chat showed three).
+    var got = await j("/api/workers" + (typeof activeSessionID === "string" && activeSessionID ? "?session=" + encodeURIComponent(activeSessionID) : ""));
     renderWorkers(got && got.workers ? got.workers : []);
     workersListRunning = !!(got && Array.isArray(got.workers) && got.workers.some(function (w) { return w.status === "running" || w.status === "created"; }));
     if (bindings && got && Array.isArray(got.workers) && epoch === workerStatusEpoch && scope === workerStatusScope()) {
@@ -1947,7 +1949,7 @@ function handleEvent(ev, current) {
       if (!/cancel/i.test(String(ev.err || "")) && typeof addContinueButton === "function") addContinueButton(errorLine);
       // Stopped on a usage limit: a banked reset can be used right here;
       // after it, the Continue button above goes on with the turn.
-      if (typeof isUsageLimitText === "function" && isUsageLimitText(ev.err) && typeof addResetCreditButton === "function") addResetCreditButton(errorLine, null);
+      if (typeof isUsageLimitText === "function" && isUsageLimitText(ev.err) && typeof addResetCreditButton === "function") addResetCreditButton(typeof eventActions === "function" ? eventActions(errorLine) : errorLine, null);
       setRunState("idle", t("common.error"));
       return null;
     default:

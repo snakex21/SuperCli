@@ -35,7 +35,8 @@ sections.settings = async function () {
   });
   applyGenerationSpeedVisibility();
   if (typeof applyAssistantEditVisibility === "function") applyAssistantEditVisibility();
-  panelContent.appendChild(i18nEl("div", "note", "set.hint"));
+  // The intro keeps its distance from the first section heading.
+  panelContent.appendChild(i18nEl("div", "note settings-intro", "set.hint"));
   // Run-scoped knobs live only in the Modes tab, so each knob has one home.
   var knobs = (got.knobs || []).filter(function (k) { return modeKeys.indexOf(k.key) < 0; });
   appendKnobGroups(panelContent, knobs, got.cost_currencies);
@@ -244,6 +245,8 @@ function knobRow(k, currencyCodes, section) {
     input.value = k.raw || "";
     input.setAttribute("aria-label", copy[0]);
     input.placeholder = k.source === "default" ? knobDisplayValue(k) : "";
+    // The full default stays readable on hover where the field is narrow.
+    input.title = k.source === "default" ? input.placeholder : (k.raw || "");
     input.addEventListener("keydown", function (e) {
       if (e.key === "Enter") { e.preventDefault(); post(input.value.trim()); }
       if (e.key === "Escape") { input.value = k.raw || ""; input.blur(); }
