@@ -1108,11 +1108,11 @@
   "acct.title": "Codex konti",
   "tui.setting_cost_currency.label": "Izmaksu valūta",
   "tui.setting_cost_currency.desc": "Viena attēlošanas valūta; summām izmanto vēsturiskos kursus.",
-  "tui.usage.purpose.main": "main",
-  "tui.usage.purpose.compact": "compaction",
-  "tui.usage.purpose.task": "workers",
-  "tui.usage.purpose.worker": "workers",
-  "tui.usage.purpose.navigator": "navigator",
-  "tui.usage.purpose.title": "titles",
-  "tui.usage.purpose.advisor": "advisor"
+  "tui.usage.purpose.main": "galvenie",
+  "tui.usage.purpose.compact": "saspiešana",
+  "tui.usage.purpose.task": "darbinieki",
+  "tui.usage.purpose.worker": "darbinieki",
+  "tui.usage.purpose.navigator": "navigators",
+  "tui.usage.purpose.title": "virsraksti",
+  "tui.usage.purpose.advisor": "padomdevējs"
 }

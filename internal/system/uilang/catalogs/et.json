@@ -1108,11 +1108,11 @@
   "acct.title": "Codex kontod",
   "tui.setting_cost_currency.label": "Kulude valuuta",
   "tui.setting_cost_currency.desc": "Üks kuvatav valuuta; summad kasutavad ajaloolisi vahetuskursse.",
-  "tui.usage.purpose.main": "main",
-  "tui.usage.purpose.compact": "compaction",
-  "tui.usage.purpose.task": "workers",
-  "tui.usage.purpose.worker": "workers",
-  "tui.usage.purpose.navigator": "navigator",
-  "tui.usage.purpose.title": "titles",
-  "tui.usage.purpose.advisor": "advisor"
+  "tui.usage.purpose.main": "põhi",
+  "tui.usage.purpose.compact": "tihendamine",
+  "tui.usage.purpose.task": "töötajad",
+  "tui.usage.purpose.worker": "töötajad",
+  "tui.usage.purpose.navigator": "navigaator",
+  "tui.usage.purpose.title": "pealkirjad",
+  "tui.usage.purpose.advisor": "nõustaja"
 }

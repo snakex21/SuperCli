@@ -1108,11 +1108,11 @@
   "acct.title": "Codex-konti",
   "tui.setting_cost_currency.label": "Omkostningsvaluta",
   "tui.setting_cost_currency.desc": "Én visningsvaluta; beløb bruger historiske valutakurser.",
-  "tui.usage.purpose.main": "main",
-  "tui.usage.purpose.compact": "compaction",
+  "tui.usage.purpose.main": "hoved",
+  "tui.usage.purpose.compact": "komprimering",
   "tui.usage.purpose.task": "workers",
   "tui.usage.purpose.worker": "workers",
   "tui.usage.purpose.navigator": "navigator",
-  "tui.usage.purpose.title": "titles",
-  "tui.usage.purpose.advisor": "advisor"
+  "tui.usage.purpose.title": "titler",
+  "tui.usage.purpose.advisor": "rådgiver"
 }

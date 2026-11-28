@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"fmt"
 	"regexp"
 	"strings"
 	"testing"
@@ -67,5 +68,19 @@ func TestVisualQAAtNarrowSizes(t *testing.T) {
 	}
 	if got := truncateHints("Tab działania · Enter wyślij · Ctrl+O pliki · Ctrl+C przerwij", 40); strings.HasSuffix(got, "…") || ansi.StringWidth(got) > 40 {
 		t.Fatalf("hints cut mid-word: %q", got)
+	}
+}
+
+func TestTTFTUsesTheLocaleDecimalSeparator(t *testing.T) {
+	if got := localDecimal("pl", fmt.Sprintf(textFor("pl", "tui.menu_usage.3689bd94c8"), 0.8)); !strings.Contains(got, "0,80 s") {
+		t.Fatalf("pl TTFT = %q", got)
+	}
+	if got := localDecimal("en", fmt.Sprintf(textFor("en", "tui.menu_usage.3689bd94c8"), 0.8)); !strings.Contains(got, "0.80") {
+		t.Fatalf("en TTFT = %q", got)
+	}
+	for _, lang := range []string{"bg", "fi", "tr", "hu", "el"} {
+		if textFor(lang, "tui.usage.purpose.main") == textFor("en", "tui.usage.purpose.main") {
+			t.Errorf("%s: purpose name not translated", lang)
+		}
 	}
 }

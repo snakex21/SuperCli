@@ -1108,11 +1108,11 @@
   "acct.title": "Codex hesapları",
   "tui.setting_cost_currency.label": "Maliyet para birimi",
   "tui.setting_cost_currency.desc": "Tek görüntüleme para birimi; tutarlarda geçmiş döviz kurları kullanılır.",
-  "tui.usage.purpose.main": "main",
-  "tui.usage.purpose.compact": "compaction",
-  "tui.usage.purpose.task": "workers",
-  "tui.usage.purpose.worker": "workers",
-  "tui.usage.purpose.navigator": "navigator",
-  "tui.usage.purpose.title": "titles",
-  "tui.usage.purpose.advisor": "advisor"
+  "tui.usage.purpose.main": "ana",
+  "tui.usage.purpose.compact": "sıkıştırma",
+  "tui.usage.purpose.task": "çalışanlar",
+  "tui.usage.purpose.worker": "çalışanlar",
+  "tui.usage.purpose.navigator": "gezgin",
+  "tui.usage.purpose.title": "başlıklar",
+  "tui.usage.purpose.advisor": "danışman"
 }

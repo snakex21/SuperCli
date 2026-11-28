@@ -1108,11 +1108,11 @@
   "acct.title": "Codex-fiókok",
   "tui.setting_cost_currency.label": "Költségek pénzneme",
   "tui.setting_cost_currency.desc": "Egy megjelenítési pénznem; az összegek korábbi árfolyamokat használnak.",
-  "tui.usage.purpose.main": "main",
-  "tui.usage.purpose.compact": "compaction",
-  "tui.usage.purpose.task": "workers",
-  "tui.usage.purpose.worker": "workers",
-  "tui.usage.purpose.navigator": "navigator",
-  "tui.usage.purpose.title": "titles",
-  "tui.usage.purpose.advisor": "advisor"
+  "tui.usage.purpose.main": "fő",
+  "tui.usage.purpose.compact": "tömörítés",
+  "tui.usage.purpose.task": "workerek",
+  "tui.usage.purpose.worker": "workerek",
+  "tui.usage.purpose.navigator": "navigátor",
+  "tui.usage.purpose.title": "címek",
+  "tui.usage.purpose.advisor": "tanácsadó"
 }

@@ -1108,11 +1108,11 @@
   "acct.title": "Codex-konton",
   "tui.setting_cost_currency.label": "Kostnadsvaluta",
   "tui.setting_cost_currency.desc": "En visningsvaluta; beloppen använder historiska växelkurser.",
-  "tui.usage.purpose.main": "main",
-  "tui.usage.purpose.compact": "compaction",
+  "tui.usage.purpose.main": "huvud",
+  "tui.usage.purpose.compact": "komprimering",
   "tui.usage.purpose.task": "workers",
   "tui.usage.purpose.worker": "workers",
   "tui.usage.purpose.navigator": "navigator",
-  "tui.usage.purpose.title": "titles",
-  "tui.usage.purpose.advisor": "advisor"
+  "tui.usage.purpose.title": "titlar",
+  "tui.usage.purpose.advisor": "rådgivare"
 }

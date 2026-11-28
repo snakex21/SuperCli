@@ -1108,11 +1108,11 @@
   "acct.title": "Акаунти в Codex",
   "tui.setting_cost_currency.label": "Валута на разходите",
   "tui.setting_cost_currency.desc": "Една валута за показване; сумите използват исторически курсове.",
-  "tui.usage.purpose.main": "main",
-  "tui.usage.purpose.compact": "compaction",
-  "tui.usage.purpose.task": "workers",
-  "tui.usage.purpose.worker": "workers",
-  "tui.usage.purpose.navigator": "navigator",
-  "tui.usage.purpose.title": "titles",
-  "tui.usage.purpose.advisor": "advisor"
+  "tui.usage.purpose.main": "основни",
+  "tui.usage.purpose.compact": "компресиране",
+  "tui.usage.purpose.task": "работници",
+  "tui.usage.purpose.worker": "работници",
+  "tui.usage.purpose.navigator": "навигатор",
+  "tui.usage.purpose.title": "заглавия",
+  "tui.usage.purpose.advisor": "съветник"
 }

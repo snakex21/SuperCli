@@ -332,7 +332,7 @@ func (m Model) usageItems() []menuListItem {
 	for _, c := range stats.SumCalls(d.calls) {
 		meta := fmt.Sprintf(m.tr("tui.menu_usage.f176686d37"), c.TokensIn, c.TokensOut, float64(c.TotalUs)/1e6, c.Failed)
 		if c.TTFTCount > 0 {
-			meta += fmt.Sprintf(m.tr("tui.menu_usage.3689bd94c8"), float64(c.TTFTUs)/float64(c.TTFTCount)/1e6)
+			meta += localDecimal(m.language, fmt.Sprintf(m.tr("tui.menu_usage.3689bd94c8"), float64(c.TTFTUs)/float64(c.TTFTCount)/1e6))
 		}
 		rows = append(rows, menuListItem{label: m.tr("tui.menu_usage.4148e8f65d") + m.usagePurposeLabel(c.Purpose), badge: fmt.Sprint(c.Count), meta: meta})
 	}
@@ -416,4 +416,15 @@ func (m Model) usagePurposeLabel(purpose string) string {
 		return text
 	}
 	return purpose
+}
+
+// localDecimal writes the decimal separator of the UI language into a
+// formatted fragment holding one number ("0.80 s" -> "0,80 s" in Polish).
+// English (and an unknown language) keeps the dot.
+func localDecimal(language, s string) string {
+	switch language {
+	case "", "en":
+		return s
+	}
+	return strings.Replace(s, ".", ",", 1)
 }

@@ -1108,11 +1108,11 @@
   "acct.title": "Codex računi",
   "tui.setting_cost_currency.label": "Valuta troškova",
   "tui.setting_cost_currency.desc": "Jedna valuta prikaza; iznosi koriste povijesne tečajeve.",
-  "tui.usage.purpose.main": "main",
-  "tui.usage.purpose.compact": "compaction",
-  "tui.usage.purpose.task": "workers",
-  "tui.usage.purpose.worker": "workers",
+  "tui.usage.purpose.main": "glavni",
+  "tui.usage.purpose.compact": "sažimanje",
+  "tui.usage.purpose.task": "radnici",
+  "tui.usage.purpose.worker": "radnici",
   "tui.usage.purpose.navigator": "navigator",
-  "tui.usage.purpose.title": "titles",
-  "tui.usage.purpose.advisor": "advisor"
+  "tui.usage.purpose.title": "naslovi",
+  "tui.usage.purpose.advisor": "savjetnik"
 }

@@ -1108,11 +1108,11 @@
   "acct.title": "Conturi Codex",
   "tui.setting_cost_currency.label": "Moneda costurilor",
   "tui.setting_cost_currency.desc": "O monedă de afișare; sumele folosesc cursuri valutare istorice.",
-  "tui.usage.purpose.main": "main",
-  "tui.usage.purpose.compact": "compaction",
-  "tui.usage.purpose.task": "workers",
-  "tui.usage.purpose.worker": "workers",
+  "tui.usage.purpose.main": "principal",
+  "tui.usage.purpose.compact": "compactare",
+  "tui.usage.purpose.task": "workeri",
+  "tui.usage.purpose.worker": "workeri",
   "tui.usage.purpose.navigator": "navigator",
-  "tui.usage.purpose.title": "titles",
-  "tui.usage.purpose.advisor": "advisor"
+  "tui.usage.purpose.title": "titluri",
+  "tui.usage.purpose.advisor": "consilier"
 }
