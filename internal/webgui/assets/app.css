@@ -1599,9 +1599,15 @@ button[data-sec="about"].has-update::after {
 .mode-row .orch-btn { max-width: none; min-height: 24px; }
 /* Visual QA: picker values were cut ("model agenta pomocnic…"); the value
    wraps to a second line instead of being cut. */
-.mode-row .orch-btn, .stat-row .orch-btn { white-space: normal; overflow-wrap: anywhere; text-overflow: clip; line-height: 1.35; }
-.stat-row .orch-pick { flex: 0 1 auto; max-width: 55%; }
-.stat-row .orch-btn { max-width: 100%; }
+/* Symmetric controls (user feedback): every control in the Orchestrator and
+   Modes rows sits in one right-aligned column of the same width, values on
+   one line; picker values use a short label (full text in the tooltip). */
+.stats-block .mode-row { grid-template-columns: minmax(0, 1fr) minmax(120px, 58%); }
+.stats-block .mode-row .orch-btn { font: 11px var(--sans); }
+.stats-block .stat-row:not(.mode-row) > .orch-pick { width: 58%; min-width: 120px; flex: none; }
+.stats-block .stat-row:not(.mode-row) > .orch-pick .orch-btn { width: 100%; max-width: none; font: 11px var(--sans); }
+.stats-block .stat-row:not(.mode-row) > .seg { width: 58%; min-width: 120px; flex: none; display: flex; }
+.stats-block .stat-row:not(.mode-row) > .seg button { flex: 1; }
 .mode-row > .seg { display: flex; }
 .mode-row > .seg button { flex: 1; }
 .effort-pick .orch-pop { padding: 4px; }

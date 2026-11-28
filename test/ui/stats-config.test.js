@@ -446,10 +446,14 @@ test('under pl the panel shows reasoning levels and off in Polish, never the sto
   h.w.t = key => pl[key] || key;
   await h.load(config({task_reasoning_effort: 'xhigh', advisor_model: 'off', review_model: 'small',
     review_reasoning_effort: 'max', darwin: 'on', darwin_reasoning_effort: 'minimal'}));
+  // One-line buttons show the short level ("bardzo wysokie"); the full
+  // label ("bardzo wysokie (xhigh)") is the tooltip.
+  const short = text => String(text).replace(/\s*\([^()]*\)\s*$/, '');
   const button = label => h.row(label).querySelector('.orch-btn').textContent;
-  assert.equal(button('stats.taskEffort'), pl['model.level.xhigh']);
-  assert.equal(button('effort.review'), pl['model.level.max']);
-  assert.equal(button('effort.darwin'), pl['model.level.minimal']);
+  assert.equal(button('stats.taskEffort'), short(pl['model.level.xhigh']));
+  assert.equal(h.row('stats.taskEffort').querySelector('.orch-btn').title, pl['model.level.xhigh']);
+  assert.equal(button('effort.review'), short(pl['model.level.max']));
+  assert.equal(button('effort.darwin'), short(pl['model.level.minimal']));
   assert.equal(button('stats.advModel'), pl['set.value.off']);
   const raw = new Set(['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'off', 'on', 'default']);
   for (const node of h.box.querySelectorAll('.orch-btn, .pname, .pid, .seg button')) {

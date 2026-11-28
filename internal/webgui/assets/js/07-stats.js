@@ -1400,6 +1400,15 @@ function appendEffortRow(box, knob, labelKey, tipKey) {
 // A stored enum value in the UI language (reasoning levels as in the main
 // model selector, on/off as states). The stored value never changes; model
 // ids and numbers are shown as they are.
+// The short value for a one-line picker button: "bardzo wysokie" for
+// "bardzo wysokie (xhigh)"; the full label goes into the tooltip.
+function shortKnobValueLabel(raw) {
+  return String(knobValueLabel(raw)).replace(/\s*\([^()]*\)\s*$/, "");
+}
+function setPickerLabel(btn, text, full) {
+  btn.textContent = text;
+  btn.title = full || text;
+}
 function knobValueLabel(raw) {
   var value = String(raw == null ? "" : raw).trim();
   if (!value) return value;
@@ -1415,7 +1424,8 @@ function supercliEffortPicker(container, knob, onSave, values, emptyKey) {
   emptyKey = emptyKey || "stats.effortInherit";
   var current = knob.raw || "";
   var wrap = el("span", "orch-pick effort-pick");
-  var btn = el("button", "orch-btn", current ? knobValueLabel(current) : t(emptyKey));
+  var btn = el("button", "orch-btn", current ? shortKnobValueLabel(current) : t(emptyKey));
+  btn.title = current ? knobValueLabel(current) : t(emptyKey);
   btn.type = "button";
   btn.setAttribute("aria-label", container.firstChild ? container.firstChild.textContent : t(emptyKey));
   btn.setAttribute("aria-haspopup", "listbox");
@@ -1440,7 +1450,7 @@ function supercliEffortPicker(container, knob, onSave, values, emptyKey) {
         .then(function (saved) {
           if (saved === false) return;
           current = effort;
-          btn.textContent = effort ? knobValueLabel(effort) : t(emptyKey);
+          setPickerLabel(btn, effort ? shortKnobValueLabel(effort) : t(emptyKey), effort ? knobValueLabel(effort) : t(emptyKey));
           Array.from(pop.children).forEach(function (item) {
             var active = item === row;
             item.classList.toggle("active", active);
@@ -1479,7 +1489,8 @@ function supercliEffortPicker(container, knob, onSave, values, emptyKey) {
 function supercliOrchPicker(container, knobM, onSave, defKey) {
   defKey = defKey || "stats.orchModelDef";
   var wrap = el("span", "orch-pick");
-  var btn = el("button", "orch-btn", knobM.raw ? knobValueLabel(knobM.raw) : t(defKey));
+  var btn = el("button", "orch-btn", knobM.raw ? shortKnobValueLabel(knobM.raw) : t(defKey));
+  btn.title = knobM.raw ? knobValueLabel(knobM.raw) : t(defKey);
   btn.type = "button";
   var pop = el("div", "orch-pop");
   pop.hidden = true;

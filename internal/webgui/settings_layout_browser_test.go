@@ -112,6 +112,41 @@ document.querySelectorAll('.doctor-row .note').forEach(function(n){
 if(typeof closePanel==='function')closePanel();
 `)
 	}
+	// User feedback: the Orchestrator/Modes controls form one right-aligned
+	// column and every value stays on one line, at panel widths 320-480 px.
+	if err := page.SetViewport(ctx, 1600, 900); err != nil {
+		t.Fatal(err)
+	}
+	for _, panel := range []int{320, 380, 480} {
+		run(fmt.Sprintf("stats controls at a %d px panel", panel), `
+if(document.querySelector('.overlay:not([hidden])')&&typeof closePanel==='function')closePanel();
+ui.sidebarHidden=false;applyUI();
+var sb=document.getElementById('sidebar');sb.style.width='`+fmt.Sprint(panel)+`px';sb.style.flex='none';
+renderStats();await sleep(700);
+var box=document.getElementById('stats-block');
+var controls=[];
+box.querySelectorAll('.stat-row').forEach(function(row){
+  var c=row.querySelector(':scope > .orch-pick, :scope > .seg');
+  if(c&&c.offsetParent!==null)controls.push([row,c]);
+});
+check(controls.length>=3,'too few controls: '+controls.length);
+var rights=controls.map(function(p){return Math.round(p[1].getBoundingClientRect().right);});
+var maxR=Math.max.apply(null,rights),minR=Math.min.apply(null,rights);
+check(maxR-minR<=2,'controls not aligned to one right edge: '+JSON.stringify(rights));
+var lefts=controls.map(function(p){return Math.round(p[1].getBoundingClientRect().left);});
+check(Math.max.apply(null,lefts)-Math.min.apply(null,lefts)<=2,'controls differ in width: '+JSON.stringify(lefts));
+box.querySelectorAll('.orch-btn').forEach(function(b){
+  if(b.offsetParent===null)return;
+  var lh=parseFloat(getComputedStyle(b).lineHeight)||14;
+  check(b.getBoundingClientRect().height<=lh*1.8+8,'value wraps: '+b.textContent+' '+b.getBoundingClientRect().height);
+  check(b.scrollWidth<=b.clientWidth+1,'value cut: '+b.textContent);
+});
+box.querySelectorAll('.stat-row > span:first-child').forEach(function(l){
+  var r=l.getBoundingClientRect();if(r.width&&r.height)check(r.width>r.height,'vertical label: '+l.textContent);
+});
+sb.style.width='';sb.style.flex='';
+`)
+	}
 	if err := page.SetViewport(ctx, 1280, 900); err != nil {
 		t.Fatal(err)
 	}
