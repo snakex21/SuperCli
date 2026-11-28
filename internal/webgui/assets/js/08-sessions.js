@@ -178,7 +178,7 @@ function resumeLastSessionOnStart() {
   if (ui.resumeLastSession !== true || activeSessionID || streaming) return;
   var first = $("#session-list .side-item");
   var id = first && first.dataset.sessionId;
-  if (id) resumeSession(id, sessionByID[id] || null);
+  if (id) return resumeSession(id, sessionByID[id] || null);
 }
 
 // rewindOverlapChoice asks what to do when the files a rewind would restore

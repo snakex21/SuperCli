@@ -62,12 +62,15 @@ document.addEventListener("keydown", function (e) {
   var healthReady = checkHealth();
   var sessionsReady = loadSessions();
   await composerDraftStore.load(settingsSnapshot);
-  sessionsReady.then(resumeLastSessionOnStart);
+  var opened = sessionsReady.then(resumeLastSessionOnStart);
   var h = await healthReady;
   if (h) {
     if (selectedModelID(h.model)) loadReasoning();
     loadModels();
   }
+  // First paint: the shell and the current conversation's latest page. The
+  // side panels load after it (at most 1.5 s later), never competing with it.
+  await Promise.race([Promise.resolve(opened).catch(function () {}), new Promise(function (r) { setTimeout(r, 1500); })]);
   loadProjects();
 	loadPromptQueue();
 	loadWorkers();
