@@ -1047,7 +1047,20 @@ function statsCacheData() {
 function statsCacheWrite(data) {
   try { if (typeof localStorage === "object" && localStorage) localStorage.setItem(STATS_CACHE_KEY, JSON.stringify(data)); } catch (e) {}
 }
-function statsCacheFlush() { if (statsCacheMem) statsCacheWrite(statsCacheMem); }
+// The painted panel itself is saved too: index.html puts it back before any
+// script runs, so the first frame already shows it (even when a loaded CPU
+// delays the scripts by seconds).
+var STATS_HTML_KEY = "supercli.statsHTML.v1";
+function statsCacheFlush() {
+  if (statsCacheMem) statsCacheWrite(statsCacheMem);
+  try {
+    var box = typeof $ === "function" ? $("#stats-block") : null;
+    if (!box || (typeof ui === "object" && ui && ui.sidebarHidden) || !box.dataset.statsSession || box.dataset.statsSession === "__boot__") return;
+    var html = box.innerHTML;
+    if (html && html.length < 300000 && typeof localStorage === "object" && localStorage)
+      localStorage.setItem(STATS_HTML_KEY, JSON.stringify({s: box.dataset.statsSession, h: html}));
+  } catch (e) {}
+}
 if (typeof window === "object" && window && typeof window.addEventListener === "function") {
   window.addEventListener("pagehide", statsCacheFlush);
   if (typeof document === "object" && document && typeof document.addEventListener === "function")
@@ -1078,6 +1091,19 @@ async function renderStats() {
     if (cached) renderStatsFrom(cached);
   }
   return renderStatsFrom(null);
+}
+
+// First paint at startup: the panel of the conversation shown last, from the
+// cache, before any request (the panel used to wait for the transcript and
+// the side-panel deferral, seconds under CPU load).
+function renderStatsFromBootCache() {
+  if (activeSessionID) return;
+  var data = statsCacheData(), id = data.order && data.order[data.order.length - 1];
+  var raw = id && data.sessions[id];
+  if (!raw) return;
+  var saved = activeSessionID;
+  activeSessionID = id;
+  try { renderStatsFrom(raw); } finally { activeSessionID = saved; }
 }
 
 async function renderStatsFrom(cachedRaw) {

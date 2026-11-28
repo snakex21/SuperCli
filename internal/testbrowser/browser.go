@@ -466,6 +466,5 @@ func (b *Browser) Close() error {
 // AddInitScript runs source in every new document of this page before its
 // own scripts (frame-by-frame recorders in layout tests).
 func (p *Page) AddInitScript(ctx context.Context, source string) error {
-	_ = p.browser.cdp.call(ctx, p.session, "Page.enable", map[string]any{}, nil)
 	return p.browser.cdp.call(ctx, p.session, "Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": source}, nil)
 }
