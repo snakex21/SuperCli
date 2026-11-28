@@ -20,9 +20,14 @@ func TestAudit130SideTabsRealLayoutAcrossWidthsAndLanguages(t *testing.T) {
 			var got struct {
 				Failures []string `json:"failures"`
 				Scrolls  bool     `json:"scrolls"`
+				Wraps    bool     `json:"wraps"`
 			}
 			app.eval(audit130SideTabsProbe, &got)
+			// Visual QA: the row wraps instead of scrolling; it never scrolls.
 			if got.Scrolls {
+				failures = append(failures, fmt.Sprintf("%s @%dpx: tab row scrolls (clips labels)", lang, width))
+			}
+			if got.Wraps {
 				scrolled = append(scrolled, fmt.Sprintf("%s@%d", lang, width))
 			}
 			for _, f := range got.Failures {
@@ -36,12 +41,9 @@ func TestAudit130SideTabsRealLayoutAcrossWidthsAndLanguages(t *testing.T) {
 			}
 		}
 	}
-	t.Logf("tab rows that scroll: %v", scrolled)
-	// The narrow German row must exercise the scrolling path, otherwise
-	// the fade and scroll-into-view checks above proved nothing.
-	if len(scrolled) == 0 {
-		failures = append(failures, "no width/language combination made the tab row scroll")
-	}
+	t.Logf("tab rows that wrap: %v", scrolled)
+	// With the tighter tabs every real width fits one row; the wrapping
+	// path is covered at 200 px by test/ui/side-tabs-layout.test.js.
 	if len(failures) > 0 {
 		t.Fatalf("side tab layout problems:\n  %s", audit130Join(failures))
 	}
@@ -92,5 +94,6 @@ const audit130SideTabsProbe = `(async()=>{
  }
  const se=document.scrollingElement;
  if(se.scrollWidth>innerWidth+0.5)fail.push('page scrolls horizontally: scrollWidth '+se.scrollWidth+' > '+innerWidth);
- return {failures:fail,scrolls};
+ const wraps=new Set(tabs.map(t=>Math.round(t.getBoundingClientRect().top))).size>1;
+ return {failures:fail,scrolls,wraps};
 })()`
