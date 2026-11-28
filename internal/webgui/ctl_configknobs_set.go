@@ -163,6 +163,14 @@ func knobSet(c *config.TomlConfig, key, val string) error {
 		}
 		c.BackgroundWakeMaxAuto = n
 		return nil
+	case "worker_idle_minutes":
+		return setInt(&c.WorkerIdleMinutes)
+	case "worker_max_hours":
+		return setInt(&c.WorkerMaxHours)
+	case "auto_resume_workers":
+		return setTri(&c.AutoResumeWorkers)
+	case "auto_resume_per_day":
+		return setInt(&c.AutoResumePerDay)
 	case "max_parallel_agents_per_provider":
 		m, err := config.ParseProviderAgentLimits(val)
 		if err != nil {

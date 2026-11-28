@@ -251,16 +251,17 @@ var catalog = map[string]builder{
 		return userTools, nil
 	},
 	// Tools whose state the surface owns.
-	"remember":       provided("remember"),
-	"recall":         provided("recall"),
-	"search_history": provided("search_history"),
-	"session_recall": provided("session_recall"),
-	"darwin":         provided("darwin"),
-	"task":           provided("task"),
-	"send_message":   provided("send_message"),
-	"task_stop":      provided("task_stop"),
-	"hide_messages":  provided("hide_messages"),
-	"consult":        provided("consult"),
+	"remember":           provided("remember"),
+	"recall":             provided("recall"),
+	"search_history":     provided("search_history"),
+	"session_recall":     provided("session_recall"),
+	"darwin":             provided("darwin"),
+	"task":               provided("task"),
+	"send_message":       provided("send_message"),
+	"task_stop":          provided("task_stop"),
+	"worker_auto_resume": provided("worker_auto_resume"),
+	"hide_messages":      provided("hide_messages"),
+	"consult":            provided("consult"),
 }
 
 // Register adds the rows of set to reg in order. Rows whose dependencies are

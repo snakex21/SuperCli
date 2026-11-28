@@ -104,6 +104,26 @@ check(document.body.textContent.indexOf('live update `+fmt.Sprint(i)+`')>=0,'the
 `)
 	}
 
+	// The conversation's automatic-resume grant shows under the worker panel
+	// with a toggle that revokes it.
+	if err := store.SetAutoResumeGrant(context.Background(), sess.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	run("auto resume grant", `
+autoResumeGrant.checked='';
+updateWorkerOverview('worker-900','code','running','build',workerCardFor('worker-900'));
+var bar=null;
+for(var i=0;i<100&&!(bar&&!bar.hidden);i++){await new Promise(r=>setTimeout(r,20));bar=document.querySelector('.auto-resume-grant');}
+check(bar&&!bar.hidden,'grant not shown');
+check(/automatic|Automatyczne/i.test(bar.textContent),'grant text: '+bar.textContent);
+bar.querySelector('.auto-resume-revoke').click();
+for(var i=0;i<100&&!bar.hidden;i++)await new Promise(r=>setTimeout(r,20));
+check(bar.hidden,'revoke did not hide the grant');
+`)
+	if on, _ := store.AutoResumeGrant(context.Background(), sess.ID); on {
+		t.Fatal("revoke in the panel left the grant on")
+	}
+
 	run("long journal pages", `
 var calls=[];for(var i=0;i<450;i++)calls.push({id:'k'+i,tool:'ctx_execute',args:'{"command":["zig","build"]}',completed:true,output:'ok '+i});
 var log=validWorkerActivity({version:1,id:'worker-901',run:1,calls:calls},'worker-901');

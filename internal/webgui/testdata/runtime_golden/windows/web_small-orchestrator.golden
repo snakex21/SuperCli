@@ -53,6 +53,7 @@ read_output [on ro] desc=8cb657cdcc97 schema=0b5132aaf325 fn=supercli/internal/t
 task [on] desc=f89e722eadce schema=aa956606d38f fn=supercli/internal/checkpoint.(*Turn).Wrap.func1
 send_message [on] desc=43f46f4818e5 schema=9275b6d43277 fn=supercli/internal/checkpoint.(*Turn).Wrap.func1
 task_stop [on] desc=5bf70a6bb1c7 schema=9f0fb0e23dea fn=supercli/internal/agent.(*TaskStopTool).execute-fm
+worker_auto_resume [] desc=f273d25da3df schema=859aa96442d7 fn=supercli/internal/agent.(*AutoResumeTool).execute-fm
 ##### loop visible tools
 task
 send_message
@@ -188,7 +189,7 @@ NameCheck: true
 ComputeHint: true
 Review: nil
 provider.name: golden-model
-registry.len: 51
+registry.len: 52
 max_steps.default: true
 live_context.err: <nil>
 live_context[memory]: ""

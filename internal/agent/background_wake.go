@@ -524,6 +524,9 @@ func (l *Loop) prepareWakeRoute() {
 	if s := l.WakeScheduler(); s != nil && s.Config().Delegate {
 		hint = wakeTurnHint
 	}
+	if l.autoResumeGranted() {
+		hint += autoResumeWakeHint()
+	}
 	l.implementationHintForRun = hint + l.unseenReportsHint() + reportStatusCheckHint + wakeUserGoal(l.Messages)
 	l.statusOnlyForRun = false
 	l.wakeTurnForRun = true

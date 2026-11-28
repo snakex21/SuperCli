@@ -259,19 +259,30 @@ func (l *Loop) wakeResumeRefusal(tc llm.ToolCall) string {
 			target = strings.TrimSpace(args.TaskID)
 		}
 		action = "stop"
+	case "worker_auto_resume":
+		if l.wakeTurnForRun {
+			return "refused: this is an automatic turn without a user message; only the user can grant automatic worker resumes."
+		}
+		return ""
 	default:
 		return ""
 	}
 	if target == "" {
 		return ""
 	}
-	var status string
+	var status, lastError string
 	if action == "resume" {
-		status, _ = l.workerStatusOf(target)
+		status, lastError = l.workerStatusOf(target)
 		switch status {
 		case "failed", "stopped", WorkerStatusInterrupted:
 		default:
 			return "" // continuing a finished worker is ordinary delegation
+		}
+	}
+	if l.wakeTurnForRun && action == "resume" {
+		// The user may have granted automatic resumes (auto_resume.go).
+		if refusal, handled := l.autoResumeRefusal(target, status, lastError); handled {
+			return refusal
 		}
 	}
 	if l.wakeTurnForRun {

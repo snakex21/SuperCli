@@ -934,6 +934,7 @@ async function resumeSession(id, session, fromQueue, fromSync) {
       });
       if (tail !== null) {
         if (tail && typeof syncAfterHistoryRender === "function") syncAfterHistoryRender(id, fetchStartedAt);
+        if (tail && typeof refreshAutoResumeGrant === "function") refreshAutoResumeGrant(id);
         return tail;
       }
     }
@@ -986,6 +987,7 @@ async function resumeSession(id, session, fromQueue, fromSync) {
     }
     // A run that started elsewhere and is not shown yet keeps its message.
     if (typeof syncAfterHistoryRender === "function") syncAfterHistoryRender(id, fetchStartedAt);
+    if (typeof refreshAutoResumeGrant === "function") refreshAutoResumeGrant(id);
     loadSessions();
     renderStats();
     promptEl.focus();

@@ -307,6 +307,7 @@ func run(crashDataDir *string) {
 		// effort, so a configured cache_prompt did nothing until the
 		// user toggled the knob in the UI.
 		config.ApplyLLMGlobals(tomlCfg, cfg.Temperature)
+		webgui.ApplyAgentGlobals(tomlCfg)
 		if err := cfg.Normalize(); err != nil {
 			fatal("normalize config", err)
 		}

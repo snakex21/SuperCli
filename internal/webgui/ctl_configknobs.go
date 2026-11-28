@@ -3,6 +3,7 @@ package webgui
 import (
 	"strconv"
 	"strings"
+	"time"
 
 	"supercli/internal/agent"
 	"supercli/internal/llm"
@@ -84,6 +85,10 @@ func knobDefs() []knobDef {
 		{"max_parallel_agents", "how many delegated workers may run at the same time; empty = default 6, 0 or unlimited = no limit. High values multiply cost and provider rate limits (HTTP 429); a local LM Studio server answers one request at a time", knobText, true},
 		{"background_wake_delegate", "automatically assign next planned tasks when a worker slot frees up; never repeats a failed, interrupted or stopped worker and never resumes a stopped one; default on", knobTri, true},
 		{"background_wake_max_auto", "automatic wake-ups for finished background agents in a row that made no progress (no new worker, file change, command or goal update) before reports wait for you; a turn with progress resets the count; 0 = default 20", knobInt, true},
+		{"worker_idle_minutes", "stop a worker after this many minutes with no model reply, no finished tool call and no output or CPU from its commands; 0 = default 30", knobInt, false},
+		{"worker_max_hours", "absolute cap of one worker run in hours (last safety net); 0 = default 24", knobInt, false},
+		{"auto_resume_workers", "let automatic turns resume workers stopped by a usage limit, network error, watchdog, restart or transient provider error, in conversations where you granted it; never workers you stopped", knobTri, false},
+		{"auto_resume_per_day", "automatic resumes per worker per day; 0 = default 3", knobInt, false},
 		{"max_parallel_agents_per_provider", "optional cap per provider, provider=number separated by ';' (e.g. lmstudio=1; openrouter=4); empty = none", knobText, true},
 		{"task_model", "worker model/host for task delegation (\"model\" or \"provider/model\"; empty = coordinator's model)", knobText, true},
 		{"task_reasoning_effort", "worker thinking level; empty = inherit main model", knobText, true},
@@ -224,6 +229,15 @@ func knobValue(c *config.TomlConfig, key string) (value, source, raw string) {
 		return strconv.Itoa(*c.MaxParallelAgents), "manual", strconv.Itoa(*c.MaxParallelAgents)
 	case "background_wake_max_auto":
 		return intKnob(c.BackgroundWakeMaxAuto, strconv.Itoa(agent.DefaultWakeMaxConsecutive))
+	case "worker_idle_minutes":
+		return intKnob(c.WorkerIdleMinutes, strconv.Itoa(int(agent.DefaultWorkerIdleLimit/time.Minute)))
+	case "worker_max_hours":
+		return intKnob(c.WorkerMaxHours, strconv.Itoa(int(agent.DefaultWorkerAbsoluteLimit/time.Hour)))
+	case "auto_resume_workers":
+		v, s := triKnob(c.AutoResumeWorkers, "off")
+		return v, s, ""
+	case "auto_resume_per_day":
+		return intKnob(c.AutoResumePerDay, strconv.Itoa(agent.DefaultAutoResumePerDay))
 	case "max_parallel_agents_per_provider":
 		if len(c.MaxParallelAgentsPerProvider) == 0 {
 			return "default (none)", "default", ""
@@ -410,6 +424,8 @@ func knobState(c *config.TomlConfig, key string) string {
 		return tri(c.RetryUnknownErrors)
 	case "auto_reset_credits":
 		return tri(c.AutoResetCredits)
+	case "auto_resume_workers":
+		return tri(c.AutoResumeWorkers)
 	case "preflight_repo":
 		return tri(c.PreflightRepo)
 	case "draft_verify":
@@ -431,7 +447,7 @@ func knobDefault(key string) string {
 		return "auto"
 	case "thinking", "stable_toolset", "preflight_repo", "show_generation_speed", "update_notify", "memory", "background_wake_delegate":
 		return "on"
-	case "allow_all", "noop_gate", "draft_verify", "discard_previous_reasoning", "darwin", "assistant_edit", "assistant_edit_model_sees", "retry_unknown_errors", "requests_per_minute", "auto_reset_credits":
+	case "allow_all", "noop_gate", "draft_verify", "discard_previous_reasoning", "darwin", "assistant_edit", "assistant_edit_model_sees", "retry_unknown_errors", "requests_per_minute", "auto_reset_credits", "auto_resume_workers":
 		return "off"
 	case "auto_reset_threshold":
 		return "10"
@@ -441,6 +457,12 @@ func knobDefault(key string) string {
 		return strconv.Itoa(config.DefaultMaxParallelAgents)
 	case "background_wake_max_auto":
 		return strconv.Itoa(agent.DefaultWakeMaxConsecutive)
+	case "worker_idle_minutes":
+		return strconv.Itoa(int(agent.DefaultWorkerIdleLimit / time.Minute))
+	case "worker_max_hours":
+		return strconv.Itoa(int(agent.DefaultWorkerAbsoluteLimit / time.Hour))
+	case "auto_resume_per_day":
+		return strconv.Itoa(agent.DefaultAutoResumePerDay)
 	default:
 		return ""
 	}

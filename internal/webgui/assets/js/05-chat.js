@@ -1917,6 +1917,7 @@ function handleEvent(ev, current) {
       addEventLine(clip(ev.text || "goal continuation", 120), "", "goal");
       return current;
     case "done":
+      if (typeof refreshAutoResumeGrant === "function") refreshAutoResumeGrant();
       closeAssistantReasoning(current);
       flushAssistantRender(current);
       releaseAssistantParagraphCaches(current);

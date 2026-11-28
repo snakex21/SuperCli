@@ -103,6 +103,17 @@ type TomlConfig struct {
 	// = off: resets are then used only with the panel button.
 	AutoResetCredits   *bool `toml:"auto_reset_credits,omitempty"`
 	AutoResetThreshold int   `toml:"auto_reset_threshold,omitzero"`
+	// WorkerIdleMinutes: a worker run with no model reply, no finished tool
+	// call and no output or CPU from its commands for this long is stopped
+	// (0 = 30). WorkerMaxHours: absolute cap of one worker run (0 = 24).
+	WorkerIdleMinutes int `toml:"worker_idle_minutes,omitzero"`
+	WorkerMaxHours    int `toml:"worker_max_hours,omitzero"`
+	// AutoResumeWorkers allows automatic turns to resume workers stopped by
+	// a limit, network, watchdog, restart or transient provider error, in
+	// conversations the user granted it (nil/false = off).
+	// AutoResumePerDay caps automatic resumes per worker per day (0 = 3).
+	AutoResumeWorkers *bool `toml:"auto_resume_workers,omitempty"`
+	AutoResumePerDay  int   `toml:"auto_resume_per_day,omitzero"`
 	// NetworkWaitMinutes: how long a model call waits for a lost network
 	// connection to return before a resumable network stop. 0 = 10 minutes.
 	NetworkWaitMinutes int `toml:"network_wait_minutes,omitzero"`

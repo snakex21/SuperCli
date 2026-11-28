@@ -4,6 +4,7 @@ import (
 	"log"
 	"os"
 
+	"supercli/internal/agent"
 	"supercli/internal/storage/memory"
 	"supercli/internal/system/config"
 )
@@ -81,6 +82,8 @@ func applyRuntimeConfig(f *cliFlags, tomlCfg config.TomlConfig, tomlErr error, a
 	// and sampling defaults at construction time. Every start path
 	// (batch, web GUI) calls the same function.
 	config.ApplyLLMGlobals(tomlCfg, cfg.Temperature)
+	// Worker run limits: no-progress watchdog and absolute cap.
+	agent.SetWorkerLimits(tomlCfg.WorkerLimitDurations())
 	// Apply draft/credit overrides from TOML if not set by flags.
 	if f.DraftMode == "off" && tomlCfg.DraftMode != "" {
 		f.DraftMode = tomlCfg.DraftMode

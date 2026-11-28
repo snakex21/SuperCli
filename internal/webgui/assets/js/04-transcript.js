@@ -1655,6 +1655,64 @@ function refreshWorkerResumeAll() {
   button.disabled = false;
   button.hidden = false;
 }
+// The conversation's grant for automatic worker resumes (auto_resume_workers):
+// shown under the worker panel while it is on, with a toggle to revoke it.
+var autoResumeGrant = {session: "", granted: false, enabled: false, perDay: 0, seq: 0};
+function refreshAutoResumeGrant(session) {
+  session = session || (typeof transcriptSessionID === "string" && transcriptSessionID) || activeSessionID;
+  if (!session || typeof j !== "function") return null;
+  // Only a conversation with workers has anything to resume.
+  if (typeof workerOverview !== "object" || !workerOverview || !Object.keys(workerOverview).length) {
+    if (autoResumeGrant.session !== session) { autoResumeGrant.session = session; autoResumeGrant.granted = false; renderAutoResumeGrant(); }
+    return null;
+  }
+  var seq = ++autoResumeGrant.seq;
+  return Promise.resolve().then(function () { return j("/api/auto-resume?session=" + encodeURIComponent(session)); }).then(function (st) {
+    if (seq !== autoResumeGrant.seq) return;
+    autoResumeGrant.session = session;
+    autoResumeGrant.granted = !!(st && st.granted);
+    autoResumeGrant.enabled = !!(st && st.enabled);
+    autoResumeGrant.perDay = (st && st.per_day) || 0;
+    renderAutoResumeGrant();
+  }).catch(function () {});
+}
+function setAutoResumeGrant(session, granted) {
+  if (typeof jpost !== "function") return null;
+  return jpost("/api/auto-resume", {session: session, granted: granted}).then(function () {
+    return refreshAutoResumeGrant(session);
+  }, function (error) { if (typeof toast === "function") toast(String(error && error.message || error)); });
+}
+function renderAutoResumeGrant() {
+  if (typeof $ !== "function") return;
+  var panel = $("#worker-overview");
+  if (!panel || !panel.parentNode || typeof panel.parentNode.insertBefore !== "function") return;
+  var bar = panel._autoResume;
+  var current = (typeof transcriptSessionID === "string" && transcriptSessionID) || activeSessionID;
+  if (!autoResumeGrant.granted || autoResumeGrant.session !== current) {
+    if (bar) bar.hidden = true;
+    return;
+  }
+  if (!bar) {
+    bar = panel._autoResume = el("div", "auto-resume-grant");
+    bar._label = el("span", "auto-resume-label");
+    bar._revoke = el("button", "auto-resume-revoke");
+    bar._revoke.type = "button";
+    bar._revoke.addEventListener("click", function (event) {
+      if (event && event.preventDefault) event.preventDefault();
+      if (bar._revoke.disabled) return;
+      bar._revoke.disabled = true;
+      Promise.resolve(setAutoResumeGrant(autoResumeGrant.session, false)).then(function () { bar._revoke.disabled = false; });
+    });
+    bar.appendChild(bar._label);
+    bar.appendChild(bar._revoke);
+  }
+  if (bar.parentNode !== panel.parentNode || bar.previousSibling !== panel) panel.parentNode.insertBefore(bar, panel.nextSibling);
+  var label = t("autoResume.granted").replace("{n}", String(autoResumeGrant.perDay || 3));
+  if (!autoResumeGrant.enabled) label += " " + t("autoResume.settingOff");
+  setNodeText(bar._label, label);
+  setNodeText(bar._revoke, t("autoResume.revoke"));
+  bar.hidden = false;
+}
 function resumeWorkersFromPanel(ids) {
   var text = t("task.resumeAllPrompt").replace("{ids}", ids.join(", "));
   if (typeof streaming === "boolean" && streaming && typeof enqueuePrompt === "function") return enqueuePrompt(text, []);
@@ -1897,6 +1955,13 @@ function renderWorkerOverview() {
   items.forEach(function (w) { counts[w.status] = (counts[w.status] || 0) + 1; });
   renderWorkerOverviewSummary($("#worker-overview-summary"), counts);
   workerOverviewView = { panel: panel, list: list, items: items, counts: counts };
+  // The panel of another conversation (or its first workers) shows that
+  // conversation's automatic-resume grant.
+  var grantSession = (typeof transcriptSessionID === "string" && transcriptSessionID) || activeSessionID;
+  if (items.length && grantSession && autoResumeGrant.checked !== grantSession) {
+    autoResumeGrant.checked = grantSession;
+    refreshAutoResumeGrant(grantSession);
+  }
   if (typeof renderBackgroundAgents === "function") renderBackgroundAgents();
   panel.hidden = !items.length;
   refreshWorkerResumeAll();
@@ -3433,6 +3498,9 @@ function humanWorkerError(text) {
   // "Szczegóły błędu".
   var stop = /its run hit the (\d+) min time limit/.exec(s);
   if (stop) return t("task.runLimit").replace("{min}", stop[1]);
+  // Keep in sync with agent.WorkerNoProgressError.
+  stop = /SuperCli stopped this worker: no progress for (\d+) min/.exec(s);
+  if (stop) return t("task.noProgress").replace("{min}", stop[1]);
   if (/^network stop: /.test(s.replace(/^(agent: )?/i, ""))) return t("task.networkStop");
   stop = /max steps safety net \((\d+)\) tripped/.exec(s);
   if (stop) return t("task.maxSteps").replace("{n}", stop[1]);

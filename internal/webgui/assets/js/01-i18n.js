@@ -87,6 +87,8 @@ function tn(key, n) {
 // Known ones are shown in the UI language by key (named groups fill {args});
 // anything unknown stays as received. The original text is kept for title=.
 var SYSTEM_TEXTS = [
+  // Keep in sync with agent.autoResumeRefusal.
+  { key: "notice.autoResume", re: /^auto-resume: (worker-\d+) resumed automatically \(stopped by (.+?)\), (\d+)\/(\d+) today$/, args: ["worker", "reason", "n", "max"] },
   { key: "notice.preflight", re: /^preflight: repo context ~(\d+) tok \(project turn\)$/, args: ["n"] },
   { key: "notice.loopWarning", re: /^repeated tool evidence: loop warning injected$/, args: [] },
   // Keep in sync with agent.ReviewNoChanges / reviewVerifyFailedF.

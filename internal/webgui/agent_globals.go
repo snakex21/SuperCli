@@ -1,0 +1,15 @@
+package webgui
+
+import (
+	"supercli/internal/agent"
+	"supercli/internal/system/config"
+)
+
+// ApplyAgentGlobals installs the worker run limits (no-progress watchdog and
+// absolute cap) and the automatic-resume setting from config.toml. Called at
+// startup and after every settings save.
+func ApplyAgentGlobals(tc config.TomlConfig) {
+	idle, max := tc.WorkerLimitDurations()
+	agent.SetWorkerLimits(idle, max)
+	agent.SetAutoResume(tc.AutoResumeWorkersOn(), tc.AutoResumePerDay)
+}

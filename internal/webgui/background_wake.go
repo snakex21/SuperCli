@@ -97,6 +97,10 @@ func (bg *sessionBackground) attach(loop *agent.Loop, detached bool) {
 	}
 	loop.SetWakeScheduler(bg.sched)
 	loop.SetConversationWorkers(bg.running)
+	// The conversation's automatic-resume grant (auto_resume_workers).
+	if store, err := bg.e.sessionStore(); err == nil {
+		loop.SetAutoResumeStore(store)
+	}
 	bg.mu.Lock()
 	bg.loops[loop] = struct{}{}
 	bg.mu.Unlock()

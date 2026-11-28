@@ -1114,6 +1114,12 @@ button[data-sec="about"].has-update::after {
   background: transparent; color: var(--muted); font-size: var(--fs-xs); cursor: pointer;
 }
 .task-activity-earlier:hover { color: inherit; }
+.auto-resume-grant {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; padding: 4px 8px;
+  border: 1px solid var(--line-soft); border-radius: 6px; color: var(--muted); font-size: var(--fs-xs);
+}
+.auto-resume-grant[hidden] { display: none; }
+.auto-resume-revoke { margin-left: auto; padding: 1px 8px; border: 1px solid var(--line-soft); border-radius: 5px; background: transparent; color: inherit; cursor: pointer; }
 .worker-observations { border-top: 1px solid var(--line-soft); margin-top: 6px; }
 .worker-observations > summary { display: block; padding: 5px 0; font: var(--fs-xs) var(--mono); color: var(--muted); }
 .task-row .worker-observations > summary::before { content: "›"; margin-right: 8px; }

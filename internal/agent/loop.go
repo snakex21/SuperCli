@@ -161,6 +161,9 @@ type Loop struct {
 	hostPower             hostPowerState
 	invocationPersistence invocationPersistence
 	toolOutputs           tools.OutputPersistence
+	// autoResumeStore keeps the conversation's automatic-resume grant
+	// (auto_resume.go); nil = never granted.
+	autoResumeStore AutoResumeStore
 	// Derived stores follow session changes; explicit worker/embedder stores do not.
 	toolOutputsFollowWriter bool
 	// persistHealth tracks session-write reliability: sticky
