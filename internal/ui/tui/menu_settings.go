@@ -44,7 +44,7 @@ func settingsRowsFor(language string) []settingRow {
 		{"update_notify", textFor(language, "tui.setting_update_notify.label"), textFor(language, "tui.setting_update_notify.desc"), setTriState, false},
 		{"assistant_edit", textFor(language, "tui.setting_assistant_edit.label"), textFor(language, "tui.setting_assistant_edit.desc"), setTriState, false},
 		{"assistant_edit_model_sees", textFor(language, "tui.setting_assistant_edit_model_sees.label"), textFor(language, "tui.setting_assistant_edit_model_sees.desc"), setTriState, false},
-		{"cost_currency", "cost_currency", fmt.Sprintf("ISO 4217 · %d", len(fx.SupportedCurrencies())), setText, false},
+		{"cost_currency", textFor(language, "tui.setting_cost_currency.label"), textFor(language, "tui.setting_cost_currency.desc") + fmt.Sprintf(" (ISO 4217 · %d)", len(fx.SupportedCurrencies())), setText, false},
 		{"language", textFor(language, "tui.setting_language.8027f432a7"), textFor(language, "tui.setting_language.99a2af69fc"), setLanguage, false},
 		{"orchestrator", textFor(language, "tui.setting_orchestrator.0a4b20425b"), textFor(language, "tui.setting_orchestrator.4b3142f61d"), setTriState, true},
 		{"navigator", textFor(language, "tui.setting_navigator.f4b3f6314f"), textFor(language, "tui.setting_navigator.117b57b29d"), setNavigator, true},

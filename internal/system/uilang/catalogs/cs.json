@@ -1104,5 +1104,15 @@
   "tui.setting_max_parallel_agents_per_provider.label": "Paralelní agenti na poskytovatele",
   "tui.setting_max_parallel_agents_per_provider.desc": "Volitelný limit na poskytovatele: poskytovatel=číslo oddělené ';' (např. lmstudio=1; openrouter=4).",
   "tui.setting_value.unlimited": "bez limitu",
-  "tui.setting_value.none": "žádný"
+  "tui.setting_value.none": "žádný",
+  "acct.title": "Účty Codex",
+  "tui.setting_cost_currency.label": "Měna nákladů",
+  "tui.setting_cost_currency.desc": "Jedna měna zobrazení; částky používají historické kurzy.",
+  "tui.usage.purpose.main": "hlavní",
+  "tui.usage.purpose.compact": "zhuštění",
+  "tui.usage.purpose.task": "workeři",
+  "tui.usage.purpose.worker": "workeři",
+  "tui.usage.purpose.navigator": "navigátor",
+  "tui.usage.purpose.title": "názvy",
+  "tui.usage.purpose.advisor": "poradce"
 }

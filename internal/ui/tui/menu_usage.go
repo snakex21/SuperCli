@@ -317,11 +317,13 @@ func (m Model) usageItems() []menuListItem {
 	if d == nil {
 		return nil
 	}
+	// Token rows show one count (the exact number is in the detail pane, not
+	// repeated under every row).
 	rows := []menuListItem{
-		{label: m.tr("tui.menu_usage.e7601ca117"), badge: compactTokens(int(d.input + d.output)), meta: fmt.Sprintf("%d", d.input+d.output)},
-		{label: m.tr("tui.menu_usage.36ecb4f866"), badge: compactTokens(int(d.input)), meta: fmt.Sprintf("%d", d.input)},
-		{label: m.tr("tui.menu_usage.b2439bcb8d"), badge: compactTokens(int(d.output)), meta: fmt.Sprintf("%d", d.output)},
-		{label: m.tr("tui.menu_usage.c782217680"), badge: compactTokens(int(d.cached)), meta: fmt.Sprintf("%d", d.cached)},
+		{label: m.tr("tui.menu_usage.e7601ca117"), badge: compactTokens(int(d.input + d.output))},
+		{label: m.tr("tui.menu_usage.36ecb4f866"), badge: compactTokens(int(d.input))},
+		{label: m.tr("tui.menu_usage.b2439bcb8d"), badge: compactTokens(int(d.output))},
+		{label: m.tr("tui.menu_usage.c782217680"), badge: compactTokens(int(d.cached))},
 		{label: m.tr("tui.menu_usage.204a5eb2cd"), badge: m.costLabel(d.cost), meta: m.tr("tui.menu_settings_render.1a5ac0bd0b") + m.costSourceLabel(d.cost.Source)},
 	}
 	if d.reasoning > 0 {
@@ -332,10 +334,19 @@ func (m Model) usageItems() []menuListItem {
 		if c.TTFTCount > 0 {
 			meta += fmt.Sprintf(m.tr("tui.menu_usage.3689bd94c8"), float64(c.TTFTUs)/float64(c.TTFTCount)/1e6)
 		}
-		rows = append(rows, menuListItem{label: m.tr("tui.menu_usage.4148e8f65d") + c.Purpose, badge: fmt.Sprint(c.Count), meta: meta})
+		rows = append(rows, menuListItem{label: m.tr("tui.menu_usage.4148e8f65d") + m.usagePurposeLabel(c.Purpose), badge: fmt.Sprint(c.Count), meta: meta})
 	}
 	for _, t := range d.turns {
-		rows = append(rows, menuListItem{label: fmt.Sprintf(m.tr("tui.menu_usage.10151a408b"), t.Step), badge: fmt.Sprintf("%.2fs", float64(t.DurationMs)/1000), meta: fmt.Sprintf("%s · %d → %d · %s", t.Model, t.TokensIn, t.TokensOut, strings.Join(t.Tools, ", "))})
+		// No stray " · " when the step has no model or tools.
+		var parts []string
+		if t.Model != "" {
+			parts = append(parts, t.Model)
+		}
+		parts = append(parts, fmt.Sprintf("%d → %d", t.TokensIn, t.TokensOut))
+		if len(t.Tools) > 0 {
+			parts = append(parts, strings.Join(t.Tools, ", "))
+		}
+		rows = append(rows, menuListItem{label: fmt.Sprintf(m.tr("tui.menu_usage.10151a408b"), t.Step), badge: fmt.Sprintf("%.2fs", float64(t.DurationMs)/1000), meta: strings.Join(parts, " · ")})
 	}
 	return rows
 }
@@ -374,16 +385,35 @@ func (m Model) renderUsageMenu() string {
 	}
 	p.items = m.usageItems()
 	if d := m.menu.usage; d != nil {
-		p.subtitle = d.scope + " · " + d.model
+		p.subtitle = d.scope
+		if d.model != "" {
+			p.subtitle += " · " + d.model
+		}
+		// The detail pane is about the selected row (its title was the cost).
 		p.detailTitle = m.costLabel(d.cost)
 		p.detail = []string{m.tr("tui.menu_usage.75cccf69c1") + d.sessionID, "", d.scope, m.tr("tui.actions_render.33f4e5313c") + d.model, "", m.tr("tui.menu_usage.d1b25c7a2e")}
 		if len(p.items) > 0 {
 			row := p.items[minInt(m.menu.cursor, len(p.items)-1)]
-			p.detail = append(p.detail, "", row.label, row.meta)
+			p.detailTitle = row.label
+			p.detail = append(p.detail, "", m.costLabel(d.cost))
+			if row.meta != "" {
+				p.detail = append(p.detail, row.meta)
+			}
+			p.detail = append(p.detail, fmt.Sprintf("%s %d · %s %d · %s %d", m.tr("tui.menu_usage.36ecb4f866"), d.input, m.tr("tui.menu_usage.b2439bcb8d"), d.output, m.tr("tui.menu_usage.c782217680"), d.cached))
 		}
 		if d.cost.UnknownCalls > 0 {
 			p.detail = append(p.detail, fmt.Sprintf(m.tr("tui.menu_usage.000bbe6c92"), d.cost.UnknownCalls))
 		}
 	}
 	return m.renderMenuPage(p)
+}
+
+// usagePurposeLabel names a call purpose (main, compact, worker...) in the
+// UI language; an unknown one stays as recorded.
+func (m Model) usagePurposeLabel(purpose string) string {
+	key := "tui.usage.purpose." + purpose
+	if text := m.tr(key); text != key && text != "" {
+		return text
+	}
+	return purpose
 }

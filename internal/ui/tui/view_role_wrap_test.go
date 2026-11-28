@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/charmbracelet/lipgloss"
-	"github.com/charmbracelet/x/ansi"
 	"github.com/muesli/termenv"
 
 	"supercli/internal/system/uilang"
@@ -73,7 +72,7 @@ func TestCompletedRoleWrapPreservesBytesAndStyleCalls(t *testing.T) {
 						c.completedDirty = true
 						expectedPalette, expectedLog := wrapTestPalette(kind)
 						actualPalette, actualLog := wrapTestPalette(kind)
-						want := ansi.Wrap(c.renderMsg(m, expectedPalette), max(1, width), "") + "\n"
+						want := wrapKeepingGutters(c.renderMsg(m, expectedPalette), width) + "\n"
 						got := c.renderCompleted(actualPalette)
 						if got != want {
 							t.Fatalf("kind=%s width=%d text=%d role=%d fold=%v mismatch\nwant=%q\ngot=%q", kind, width, ti, who, fold, want, got)
@@ -94,7 +93,7 @@ func TestCompletedRoleWrapPreservesBytesAndStyleCalls(t *testing.T) {
 				c.msgs = []msg{m}
 				c.completedDirty = true
 				p := NoColorPalette()
-				if got, want := c.renderCompleted(p), ansi.Wrap(c.renderMsg(m, p), max(1, width), "")+"\n"; got != want {
+				if got, want := c.renderCompleted(p), wrapKeepingGutters(c.renderMsg(m, p), width)+"\n"; got != want {
 					t.Fatalf("language %s width=%d role=%d mismatch", language.Code, width, who)
 				}
 			}
@@ -126,7 +125,7 @@ func TestCompletedRoleWrapRandomParity(t *testing.T) {
 			c.msgs = []msg{m}
 			c.completedDirty = true
 			p := NoColorPalette()
-			if got, want := c.renderCompleted(p), ansi.Wrap(c.renderMsg(m, p), width, "")+"\n"; got != want {
+			if got, want := c.renderCompleted(p), wrapKeepingGutters(c.renderMsg(m, p), width)+"\n"; got != want {
 				t.Fatalf("sample=%d width=%d role=%d text=%q mismatch\nwant=%q\ngot=%q", sample, width, who, text.String(), want, got)
 			}
 		}

@@ -1104,5 +1104,15 @@
   "tui.setting_max_parallel_agents_per_provider.label": "Agentes en paralelo por proveedor",
   "tui.setting_max_parallel_agents_per_provider.desc": "Límite opcional por proveedor: proveedor=número separado por ';' (p. ej. lmstudio=1; openrouter=4).",
   "tui.setting_value.unlimited": "sin límite",
-  "tui.setting_value.none": "ninguno"
+  "tui.setting_value.none": "ninguno",
+  "acct.title": "Cuentas de Codex",
+  "tui.setting_cost_currency.label": "Moneda de los costes",
+  "tui.setting_cost_currency.desc": "Una moneda de visualización; los importes usan tipos de cambio históricos.",
+  "tui.usage.purpose.main": "principal",
+  "tui.usage.purpose.compact": "compactación",
+  "tui.usage.purpose.task": "trabajadores",
+  "tui.usage.purpose.worker": "trabajadores",
+  "tui.usage.purpose.navigator": "navegador",
+  "tui.usage.purpose.title": "títulos",
+  "tui.usage.purpose.advisor": "asesor"
 }

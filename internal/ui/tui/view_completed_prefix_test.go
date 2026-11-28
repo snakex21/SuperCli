@@ -3,7 +3,6 @@ package tui
 import (
 	"fmt"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/charmbracelet/x/ansi"
 	"github.com/muesli/termenv"
 	"reflect"
 	"strings"
@@ -19,7 +18,7 @@ func rebuildCompletedHistoryForTest(c *chat, p Palette) string {
 		}
 		rendered, fits := c.renderMsgWrapHint(m, p, true)
 		if !fits {
-			rendered = ansi.Wrap(rendered, max(1, c.width), "")
+			rendered = wrapKeepingGutters(rendered, c.width)
 		}
 		b.WriteString(rendered)
 		b.WriteByte('\n')

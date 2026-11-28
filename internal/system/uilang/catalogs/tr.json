@@ -1104,5 +1104,15 @@
   "tui.setting_max_parallel_agents_per_provider.label": "Sağlayıcı başına paralel ajan",
   "tui.setting_max_parallel_agents_per_provider.desc": "Sağlayıcı başına isteğe bağlı sınır: sağlayıcı=sayı, ';' ile ayrılır (ör. lmstudio=1; openrouter=4).",
   "tui.setting_value.unlimited": "sınırsız",
-  "tui.setting_value.none": "yok"
+  "tui.setting_value.none": "yok",
+  "acct.title": "Codex hesapları",
+  "tui.setting_cost_currency.label": "Maliyet para birimi",
+  "tui.setting_cost_currency.desc": "Tek görüntüleme para birimi; tutarlarda geçmiş döviz kurları kullanılır.",
+  "tui.usage.purpose.main": "main",
+  "tui.usage.purpose.compact": "compaction",
+  "tui.usage.purpose.task": "workers",
+  "tui.usage.purpose.worker": "workers",
+  "tui.usage.purpose.navigator": "navigator",
+  "tui.usage.purpose.title": "titles",
+  "tui.usage.purpose.advisor": "advisor"
 }

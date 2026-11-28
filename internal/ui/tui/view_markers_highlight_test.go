@@ -58,8 +58,9 @@ func TestToolResultFullHighlightsFileReads(t *testing.T) {
 	// Test-log status lines are coloured without changing their text.
 	log := "ok  \tsupercli/x\t1.2s\nsome line\nFAIL\tsupercli/y\n"
 	gotLog := m.ToolResultFull("ctx_execute", log, true)
-	if !strings.Contains(gotLog, m.p.Success.Render("ok  \tsupercli/x\t1.2s")) ||
-		!strings.Contains(gotLog, m.p.ToolErr.Render("FAIL\tsupercli/y")) ||
+	// Tabs are expanded to 4-column stops (they collapsed in terminals).
+	if !strings.Contains(gotLog, m.p.Success.Render(expandTabs("ok  \tsupercli/x\t1.2s"))) ||
+		!strings.Contains(gotLog, m.p.ToolErr.Render(expandTabs("FAIL\tsupercli/y"))) ||
 		ansi.Strip(gotLog) != ansi.Strip(plainMarker.ToolResultFull("ctx_execute", log, true)) {
 		t.Fatalf("status lines not coloured cleanly: %q", gotLog)
 	}

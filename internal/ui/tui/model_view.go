@@ -195,6 +195,11 @@ func (m Model) renderHeader() string {
 			return truncateVisible(m.palette.HeaderMode.Inherit(bar).Render(m.tr("tui.status.memoryOff")), width)
 		}
 	}
+	// The status on the right always stays: a long model name is shortened
+	// first (visual QA: at 60 columns it pushed the ● status out).
+	if room := width - lipgloss.Width(right) - 1; lipgloss.Width(left) > room && room > 0 {
+		left = truncateVisible(left, room)
+	}
 	gap := width - lipgloss.Width(left) - lipgloss.Width(right)
 	if gap < 1 {
 		gap = 1
@@ -263,9 +268,22 @@ func (m Model) renderDefaultHintLine() string {
 		line = m.tr("tui.model_view.61df2d0a77")
 	}
 	if m.width > 0 {
-		line = truncateVisible(line, m.width)
+		line = truncateHints(line, m.width)
 	}
 	return m.palette.InputHint.Render(line)
+}
+
+// truncateHints drops whole " · " hints from the end until the line fits,
+// so a hint is never cut mid-word (visual QA at 60 columns).
+func truncateHints(line string, width int) string {
+	for lipgloss.Width(line) > width {
+		cut := strings.LastIndex(line, " · ")
+		if cut < 0 {
+			return truncateVisible(line, width)
+		}
+		line = line[:cut]
+	}
+	return line
 }
 
 func truncateVisible(s string, width int) string {

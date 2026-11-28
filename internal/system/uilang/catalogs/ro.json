@@ -753,7 +753,7 @@
   "tui.menu_models_render.a4ef0fd5d2": " · ctx ",
   "tui.menu_models_render.74241f65e5": "în ",
   "tui.menu_models_render.fc9a42258f": " · afară ",
-  "tui.menu_usage.3689bd94c8": " · TTFT %.2f-uri",
+  "tui.menu_usage.3689bd94c8": " · TTFT %.2f s",
   "tui.model_slash.a3d9c6b427": "comanda necunoscuta",
   "tui.model_slash.ee991133c6": "`/%s` nu este înregistrat. %s",
   "tui.menu.f52915763f": "dezactivat (salvat, necontactat)",
@@ -1104,5 +1104,15 @@
   "tui.setting_max_parallel_agents_per_provider.label": "Agenți în paralel per furnizor",
   "tui.setting_max_parallel_agents_per_provider.desc": "Limită opțională per furnizor: furnizor=număr separate prin ';' (ex. lmstudio=1; openrouter=4).",
   "tui.setting_value.unlimited": "fără limită",
-  "tui.setting_value.none": "niciuna"
+  "tui.setting_value.none": "niciuna",
+  "acct.title": "Conturi Codex",
+  "tui.setting_cost_currency.label": "Moneda costurilor",
+  "tui.setting_cost_currency.desc": "O monedă de afișare; sumele folosesc cursuri valutare istorice.",
+  "tui.usage.purpose.main": "main",
+  "tui.usage.purpose.compact": "compaction",
+  "tui.usage.purpose.task": "workers",
+  "tui.usage.purpose.worker": "workers",
+  "tui.usage.purpose.navigator": "navigator",
+  "tui.usage.purpose.title": "titles",
+  "tui.usage.purpose.advisor": "advisor"
 }

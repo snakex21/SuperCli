@@ -1104,5 +1104,15 @@
   "tui.setting_max_parallel_agents_per_provider.label": "Vzporedni agenti na ponudnika",
   "tui.setting_max_parallel_agents_per_provider.desc": "Neobvezna omejitev na ponudnika: ponudnik=število, ločeno z ';' (npr. lmstudio=1; openrouter=4).",
   "tui.setting_value.unlimited": "brez omejitve",
-  "tui.setting_value.none": "brez"
+  "tui.setting_value.none": "brez",
+  "acct.title": "Računi Codex",
+  "tui.setting_cost_currency.label": "Valuta stroškov",
+  "tui.setting_cost_currency.desc": "Ena prikazna valuta; zneski uporabljajo zgodovinske tečaje.",
+  "tui.usage.purpose.main": "main",
+  "tui.usage.purpose.compact": "compaction",
+  "tui.usage.purpose.task": "workers",
+  "tui.usage.purpose.worker": "workers",
+  "tui.usage.purpose.navigator": "navigator",
+  "tui.usage.purpose.title": "titles",
+  "tui.usage.purpose.advisor": "advisor"
 }

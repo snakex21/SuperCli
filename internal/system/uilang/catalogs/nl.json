@@ -750,7 +750,7 @@
   "tui.menu_models_render.a4ef0fd5d2": " · ctx ",
   "tui.menu_models_render.74241f65e5": "in ",
   "tui.menu_models_render.fc9a42258f": " · uit ",
-  "tui.menu_usage.3689bd94c8": " · TTFT %.2f's",
+  "tui.menu_usage.3689bd94c8": " · TTFT %.2f s",
   "tui.model_slash.a3d9c6b427": "onbekend commando",
   "tui.model_slash.ee991133c6": "`/%s` is niet geregistreerd. %s",
   "tui.menu.f52915763f": "uitgeschakeld (opgeslagen, geen contact opgenomen)",
@@ -1104,5 +1104,15 @@
   "tui.setting_max_parallel_agents_per_provider.label": "Parallelle agents per provider",
   "tui.setting_max_parallel_agents_per_provider.desc": "Optionele limiet per provider: provider=getal gescheiden door ';' (bijv. lmstudio=1; openrouter=4).",
   "tui.setting_value.unlimited": "geen limiet",
-  "tui.setting_value.none": "geen"
+  "tui.setting_value.none": "geen",
+  "acct.title": "Codex-accounts",
+  "tui.setting_cost_currency.label": "Kostenvaluta",
+  "tui.setting_cost_currency.desc": "Eén weergavevaluta; bedragen gebruiken historische wisselkoersen.",
+  "tui.usage.purpose.main": "hoofd",
+  "tui.usage.purpose.compact": "compactie",
+  "tui.usage.purpose.task": "workers",
+  "tui.usage.purpose.worker": "workers",
+  "tui.usage.purpose.navigator": "navigator",
+  "tui.usage.purpose.title": "titels",
+  "tui.usage.purpose.advisor": "adviseur"
 }

@@ -313,7 +313,7 @@ func (c *chat) renderCompleted(p Palette) string {
 		}
 		rendered, fits := c.renderMsgWrapHint(m, p, true)
 		if !fits {
-			rendered = ansi.Wrap(rendered, max(1, c.width), "")
+			rendered = wrapKeepingGutters(rendered, c.width)
 		}
 		b.WriteString(rendered)
 		b.WriteByte('\n')
@@ -384,7 +384,7 @@ func (c *chat) renderedLineForMessage(index int, p Palette) int {
 		if i > 0 && (c.msgs[i].role == roleUser || c.msgs[i].role == roleAssistant) {
 			lines++
 		}
-		rendered := ansi.Wrap(c.renderMsg(c.msgs[i], p), max(1, c.width), "")
+		rendered := wrapKeepingGutters(c.renderMsg(c.msgs[i], p), c.width)
 		lines += strings.Count(rendered, "\n") + 1
 	}
 	// The target conversation block starts after its own separator as well.

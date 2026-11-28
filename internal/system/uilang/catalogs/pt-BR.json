@@ -1104,5 +1104,15 @@
   "tui.setting_max_parallel_agents_per_provider.label": "Agentes em paralelo por provedor",
   "tui.setting_max_parallel_agents_per_provider.desc": "Limite opcional por provedor: provedor=número separados por ';' (ex.: lmstudio=1; openrouter=4).",
   "tui.setting_value.unlimited": "sem limite",
-  "tui.setting_value.none": "nenhum"
+  "tui.setting_value.none": "nenhum",
+  "acct.title": "Contas Codex",
+  "tui.setting_cost_currency.label": "Moeda dos custos",
+  "tui.setting_cost_currency.desc": "Uma moeda de exibição; os valores usam taxas de câmbio históricas.",
+  "tui.usage.purpose.main": "principal",
+  "tui.usage.purpose.compact": "compactação",
+  "tui.usage.purpose.task": "workers",
+  "tui.usage.purpose.worker": "workers",
+  "tui.usage.purpose.navigator": "navegador",
+  "tui.usage.purpose.title": "títulos",
+  "tui.usage.purpose.advisor": "consultor"
 }

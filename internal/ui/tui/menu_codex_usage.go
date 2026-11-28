@@ -119,8 +119,26 @@ func codexUsageReset(at *int64) string {
 	if at == nil || *at <= 0 {
 		return "—"
 	}
-	stamp := time.Unix(*at, 0)
-	return codexUsageTime(&stamp)
+	// Short: "15:04" today, else "02.01 15:04" (the full stamp with seconds
+	// and zone was cut at 80 and 60 columns).
+	stamp := time.Unix(*at, 0).Local()
+	if y, mo, d := stamp.Date(); y == time.Now().Year() && mo == time.Now().Month() && d == time.Now().Day() {
+		return stamp.Format("15:04")
+	}
+	return stamp.Format("02.01 15:04")
+}
+
+// codexRemaining is the remaining percentage, computed from the used one when
+// the snapshot does not carry it ("Pozostało —" while the use was known).
+func codexRemaining(window *llm.CodexUsageWindow) *float64 {
+	if window.RemainingPercent != nil {
+		return window.RemainingPercent
+	}
+	if window.UsedPercent == nil || math.IsNaN(*window.UsedPercent) {
+		return nil
+	}
+	left := math.Max(0, 100-*window.UsedPercent)
+	return &left
 }
 
 func codexUsageAccountState(usage *llm.CodexUsageSnapshot, now time.Time) string {
@@ -201,7 +219,7 @@ func (m Model) codexUsageRows() []codexUsageMenuRow {
 					} else if limit.ID != "" {
 						label = limit.ID + " · " + label
 					}
-					metrics := m.tr("acct.usage.used") + " " + codexUsagePercent(window.UsedPercent) + " · " + m.tr("acct.usage.remaining") + " " + codexUsagePercent(window.RemainingPercent)
+					metrics := m.tr("acct.usage.used") + " " + codexUsagePercent(window.UsedPercent) + " · " + m.tr("acct.usage.remaining") + " " + codexUsagePercent(codexRemaining(window))
 					reset := m.tr("acct.usage.reset") + ": " + codexUsageReset(window.ResetsAt)
 					if window.Stale {
 						reset += " · " + m.tr("acct.usage.stale")

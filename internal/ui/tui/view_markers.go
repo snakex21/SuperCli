@@ -220,6 +220,7 @@ func (m Marker) toolResultFull(toolName, output string, expanded bool, lang stri
 	shortened := false
 	highlight := numberedCodeTools[toolName] && m.colors.renderer != nil
 	for _, line := range lines {
+		line = expandTabs(line)
 		if !expanded {
 			shortened = shortened || len([]rune(line)) > 180
 			line = compactWorkerText(line, 180)

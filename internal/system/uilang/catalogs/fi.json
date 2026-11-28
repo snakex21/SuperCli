@@ -1104,5 +1104,15 @@
   "tui.setting_max_parallel_agents_per_provider.label": "Rinnakkaiset agentit palveluntarjoajaa kohti",
   "tui.setting_max_parallel_agents_per_provider.desc": "Valinnainen raja palveluntarjoajaa kohti: tarjoaja=luku ';'-merkillä eroteltuna (esim. lmstudio=1; openrouter=4).",
   "tui.setting_value.unlimited": "ei rajaa",
-  "tui.setting_value.none": "ei mitään"
+  "tui.setting_value.none": "ei mitään",
+  "acct.title": "Codex-tilit",
+  "tui.setting_cost_currency.label": "Kustannusten valuutta",
+  "tui.setting_cost_currency.desc": "Yksi näyttövaluutta; summissa käytetään historiallisia valuuttakursseja.",
+  "tui.usage.purpose.main": "main",
+  "tui.usage.purpose.compact": "compaction",
+  "tui.usage.purpose.task": "workers",
+  "tui.usage.purpose.worker": "workers",
+  "tui.usage.purpose.navigator": "navigator",
+  "tui.usage.purpose.title": "titles",
+  "tui.usage.purpose.advisor": "advisor"
 }

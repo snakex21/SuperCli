@@ -750,7 +750,7 @@
   "tui.menu_models_render.a4ef0fd5d2": " · cx ",
   "tui.menu_models_render.74241f65e5": "dans ",
   "tui.menu_models_render.fc9a42258f": " · dehors ",
-  "tui.menu_usage.3689bd94c8": " · TTFT %.2f",
+  "tui.menu_usage.3689bd94c8": " · TTFT %.2f s",
   "tui.model_slash.a3d9c6b427": "commande inconnue",
   "tui.model_slash.ee991133c6": "`/%s` n'est pas enregistré. %s",
   "tui.menu.f52915763f": "désactivé (enregistré, non contacté)",
@@ -1104,5 +1104,15 @@
   "tui.setting_max_parallel_agents_per_provider.label": "Agents parallèles par fournisseur",
   "tui.setting_max_parallel_agents_per_provider.desc": "Limite facultative par fournisseur : fournisseur=nombre séparés par ';' (ex. lmstudio=1; openrouter=4).",
   "tui.setting_value.unlimited": "sans limite",
-  "tui.setting_value.none": "aucune"
+  "tui.setting_value.none": "aucune",
+  "acct.title": "Comptes Codex",
+  "tui.setting_cost_currency.label": "Devise des coûts",
+  "tui.setting_cost_currency.desc": "Une devise d’affichage ; les montants utilisent les taux de change historiques.",
+  "tui.usage.purpose.main": "principal",
+  "tui.usage.purpose.compact": "compactage",
+  "tui.usage.purpose.task": "agents",
+  "tui.usage.purpose.worker": "agents",
+  "tui.usage.purpose.navigator": "navigateur",
+  "tui.usage.purpose.title": "titres",
+  "tui.usage.purpose.advisor": "conseiller"
 }

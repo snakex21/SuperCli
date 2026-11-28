@@ -157,7 +157,8 @@ func renderAutocompleteWithinHeight(ac *autocomplete, width, maxHeight int, pale
 		}
 		labelWidth = minInt(labelWidth, innerWidth/2)
 		const catWidth = 8
-		descWidth := maxInt(0, innerWidth-6-labelWidth-catWidth)
+		// One cell of padding before the right border.
+		descWidth := maxInt(0, innerWidth-7-labelWidth-catWidth)
 		categoryStyle := palette.StatusDim
 		if i == g.cursor {
 			categoryStyle = palette.StatusValue

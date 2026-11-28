@@ -1104,5 +1104,15 @@
   "tui.setting_max_parallel_agents_per_provider.label": "Párhuzamos ügynökök szolgáltatónként",
   "tui.setting_max_parallel_agents_per_provider.desc": "Opcionális korlát szolgáltatónként: szolgáltató=szám ';'-vel elválasztva (pl. lmstudio=1; openrouter=4).",
   "tui.setting_value.unlimited": "korlátlan",
-  "tui.setting_value.none": "nincs"
+  "tui.setting_value.none": "nincs",
+  "acct.title": "Codex-fiókok",
+  "tui.setting_cost_currency.label": "Költségek pénzneme",
+  "tui.setting_cost_currency.desc": "Egy megjelenítési pénznem; az összegek korábbi árfolyamokat használnak.",
+  "tui.usage.purpose.main": "main",
+  "tui.usage.purpose.compact": "compaction",
+  "tui.usage.purpose.task": "workers",
+  "tui.usage.purpose.worker": "workers",
+  "tui.usage.purpose.navigator": "navigator",
+  "tui.usage.purpose.title": "titles",
+  "tui.usage.purpose.advisor": "advisor"
 }

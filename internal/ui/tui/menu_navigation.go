@@ -119,6 +119,10 @@ func (m Model) renderMenuView() string {
 		back = "Esc ← " + m.menuLabel(m.menu.parent.kind)
 	}
 	nav := back + "   ·   " + m.tr("tui.menu_navigation.e4b2784215")
+	if m.menu.parent == nil {
+		// Both keys lead to the conversation: one hint, not two equal ones.
+		nav = "Esc / " + m.tr("tui.menu_navigation.e4b2784215")
+	}
 	if m.statusOverride != "" {
 		nav = m.renderNotice(width)
 	}

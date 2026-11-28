@@ -1104,5 +1104,15 @@
   "tui.setting_max_parallel_agents_per_provider.label": "Agenti in parallelo per provider",
   "tui.setting_max_parallel_agents_per_provider.desc": "Limite facoltativo per provider: provider=numero separati da ';' (es. lmstudio=1; openrouter=4).",
   "tui.setting_value.unlimited": "nessun limite",
-  "tui.setting_value.none": "nessuno"
+  "tui.setting_value.none": "nessuno",
+  "acct.title": "Account Codex",
+  "tui.setting_cost_currency.label": "Valuta dei costi",
+  "tui.setting_cost_currency.desc": "Una valuta di visualizzazione; gli importi usano i tassi di cambio storici.",
+  "tui.usage.purpose.main": "principale",
+  "tui.usage.purpose.compact": "compattazione",
+  "tui.usage.purpose.task": "worker",
+  "tui.usage.purpose.worker": "worker",
+  "tui.usage.purpose.navigator": "navigatore",
+  "tui.usage.purpose.title": "titoli",
+  "tui.usage.purpose.advisor": "consulente"
 }

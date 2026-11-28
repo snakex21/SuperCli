@@ -1104,5 +1104,15 @@
   "tui.setting_max_parallel_agents_per_provider.label": "Paralēlie aģenti uz pakalpojumu sniedzēju",
   "tui.setting_max_parallel_agents_per_provider.desc": "Neobligāts ierobežojums uz sniedzēju: sniedzējs=skaitlis, atdalīts ar ';' (piem., lmstudio=1; openrouter=4).",
   "tui.setting_value.unlimited": "bez ierobežojuma",
-  "tui.setting_value.none": "nav"
+  "tui.setting_value.none": "nav",
+  "acct.title": "Codex konti",
+  "tui.setting_cost_currency.label": "Izmaksu valūta",
+  "tui.setting_cost_currency.desc": "Viena attēlošanas valūta; summām izmanto vēsturiskos kursus.",
+  "tui.usage.purpose.main": "main",
+  "tui.usage.purpose.compact": "compaction",
+  "tui.usage.purpose.task": "workers",
+  "tui.usage.purpose.worker": "workers",
+  "tui.usage.purpose.navigator": "navigator",
+  "tui.usage.purpose.title": "titles",
+  "tui.usage.purpose.advisor": "advisor"
 }

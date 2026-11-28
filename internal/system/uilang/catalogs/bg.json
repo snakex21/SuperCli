@@ -1104,5 +1104,15 @@
   "tui.setting_max_parallel_agents_per_provider.label": "Паралелни агенти на доставчик",
   "tui.setting_max_parallel_agents_per_provider.desc": "Незадължителен лимит на доставчик: доставчик=число, разделени с ';' (напр. lmstudio=1; openrouter=4).",
   "tui.setting_value.unlimited": "без ограничение",
-  "tui.setting_value.none": "няма"
+  "tui.setting_value.none": "няма",
+  "acct.title": "Акаунти в Codex",
+  "tui.setting_cost_currency.label": "Валута на разходите",
+  "tui.setting_cost_currency.desc": "Една валута за показване; сумите използват исторически курсове.",
+  "tui.usage.purpose.main": "main",
+  "tui.usage.purpose.compact": "compaction",
+  "tui.usage.purpose.task": "workers",
+  "tui.usage.purpose.worker": "workers",
+  "tui.usage.purpose.navigator": "navigator",
+  "tui.usage.purpose.title": "titles",
+  "tui.usage.purpose.advisor": "advisor"
 }

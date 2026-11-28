@@ -551,7 +551,7 @@ func (m *Model) syncInputHeight() {
 }
 
 func (m *Model) fitInputHeight() {
-	h := min(maxInputLines, max(1, m.input.LineCount()))
+	h := min(maxInputLines, max(m.input.LineCount(), inputVisualRows(m.input.Value(), m.input.Width())))
 	if m.height > 0 {
 		// Preserve the header, separator, input borders, key hints and one
 		// conversation row even with a running task and pending attachments.

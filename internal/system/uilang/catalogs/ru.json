@@ -1104,5 +1104,15 @@
   "tui.setting_max_parallel_agents_per_provider.label": "Параллельные агенты на провайдера",
   "tui.setting_max_parallel_agents_per_provider.desc": "Необязательный лимит на провайдера: провайдер=число через ';' (напр. lmstudio=1; openrouter=4).",
   "tui.setting_value.unlimited": "без ограничения",
-  "tui.setting_value.none": "нет"
+  "tui.setting_value.none": "нет",
+  "acct.title": "Учётные записи Codex",
+  "tui.setting_cost_currency.label": "Валюта стоимости",
+  "tui.setting_cost_currency.desc": "Единая валюта отображения; суммы используют исторические курсы.",
+  "tui.usage.purpose.main": "основные",
+  "tui.usage.purpose.compact": "сжатие",
+  "tui.usage.purpose.task": "воркеры",
+  "tui.usage.purpose.worker": "воркеры",
+  "tui.usage.purpose.navigator": "навигатор",
+  "tui.usage.purpose.title": "заголовки",
+  "tui.usage.purpose.advisor": "советник"
 }

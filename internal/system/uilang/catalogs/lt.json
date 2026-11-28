@@ -1104,5 +1104,15 @@
   "tui.setting_max_parallel_agents_per_provider.label": "Lygiagretūs agentai vienam teikėjui",
   "tui.setting_max_parallel_agents_per_provider.desc": "Neprivalomas ribojimas vienam teikėjui: teikėjas=skaičius, atskirta ';' (pvz., lmstudio=1; openrouter=4).",
   "tui.setting_value.unlimited": "be ribos",
-  "tui.setting_value.none": "nėra"
+  "tui.setting_value.none": "nėra",
+  "acct.title": "Codex paskyros",
+  "tui.setting_cost_currency.label": "Išlaidų valiuta",
+  "tui.setting_cost_currency.desc": "Viena rodymo valiuta; sumoms naudojami istoriniai kursai.",
+  "tui.usage.purpose.main": "main",
+  "tui.usage.purpose.compact": "compaction",
+  "tui.usage.purpose.task": "workers",
+  "tui.usage.purpose.worker": "workers",
+  "tui.usage.purpose.navigator": "navigator",
+  "tui.usage.purpose.title": "titles",
+  "tui.usage.purpose.advisor": "advisor"
 }

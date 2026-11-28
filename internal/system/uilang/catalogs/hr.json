@@ -1104,5 +1104,15 @@
   "tui.setting_max_parallel_agents_per_provider.label": "Paralelni agenti po pružatelju",
   "tui.setting_max_parallel_agents_per_provider.desc": "Neobavezno ograničenje po pružatelju: pružatelj=broj odvojeno s ';' (npr. lmstudio=1; openrouter=4).",
   "tui.setting_value.unlimited": "bez ograničenja",
-  "tui.setting_value.none": "nema"
+  "tui.setting_value.none": "nema",
+  "acct.title": "Codex računi",
+  "tui.setting_cost_currency.label": "Valuta troškova",
+  "tui.setting_cost_currency.desc": "Jedna valuta prikaza; iznosi koriste povijesne tečajeve.",
+  "tui.usage.purpose.main": "main",
+  "tui.usage.purpose.compact": "compaction",
+  "tui.usage.purpose.task": "workers",
+  "tui.usage.purpose.worker": "workers",
+  "tui.usage.purpose.navigator": "navigator",
+  "tui.usage.purpose.title": "titles",
+  "tui.usage.purpose.advisor": "advisor"
 }

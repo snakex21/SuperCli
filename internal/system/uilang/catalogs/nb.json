@@ -1104,5 +1104,15 @@
   "tui.setting_max_parallel_agents_per_provider.label": "Parallelle agenter per leverandør",
   "tui.setting_max_parallel_agents_per_provider.desc": "Valgfri grense per leverandør: leverandør=tall skilt med ';' (f.eks. lmstudio=1; openrouter=4).",
   "tui.setting_value.unlimited": "ingen grense",
-  "tui.setting_value.none": "ingen"
+  "tui.setting_value.none": "ingen",
+  "acct.title": "Codex-kontoer",
+  "tui.setting_cost_currency.label": "Kostnadsvaluta",
+  "tui.setting_cost_currency.desc": "Én visningsvaluta; beløp bruker historiske valutakurser.",
+  "tui.usage.purpose.main": "main",
+  "tui.usage.purpose.compact": "compaction",
+  "tui.usage.purpose.task": "workers",
+  "tui.usage.purpose.worker": "workers",
+  "tui.usage.purpose.navigator": "navigator",
+  "tui.usage.purpose.title": "titles",
+  "tui.usage.purpose.advisor": "advisor"
 }

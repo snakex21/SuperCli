@@ -48,7 +48,12 @@ func (m Model) renderDashboardSnapshot(d DashboardSnapshot) string {
 	}
 	head := m.palette.StatusKey.Render(workspace)
 	if d.Directory != "" {
-		head += sep + m.palette.StatusDim.Render(d.Directory)
+		// A long path loses its start, never its end (the folder name).
+		room := width - lipgloss.Width(head) - lipgloss.Width(sep)
+		if d.Orchestrator {
+			room -= lipgloss.Width(sep) + lipgloss.Width(m.tr("tui.view_dashboard.bf24385098"))
+		}
+		head += sep + m.palette.StatusDim.Render(ellipsizeStart(d.Directory, max(8, room)))
 	}
 	if d.Orchestrator {
 		head += sep + m.palette.HeaderMode.Render(m.tr("tui.view_dashboard.bf24385098"))
@@ -115,7 +120,14 @@ func (m Model) renderDashboardSnapshot(d DashboardSnapshot) string {
 		lines = append(lines, truncateVisible(m.palette.StatusKey.Render(m.tr("tui.view_dashboard.a61adb68ca"))+ctxValue+sep+m.palette.StatusDim.Render(m.tr("tui.view_dashboard.beca2fd536")+cacheValue), width))
 	}
 	if d.Limits != "" || d.Account != "" {
-		lines = append(lines, truncateVisible(m.palette.StatusDim.Render(m.tr("tui.view_dashboard.3c3650a827")+strings.TrimSpace(d.Limits+" "+d.Account)), width))
+		limits := strings.TrimSpace(d.Limits)
+		if d.Account != "" {
+			if limits != "" {
+				limits += " · "
+			}
+			limits += d.Account
+		}
+		lines = append(lines, truncateVisible(m.palette.StatusDim.Render(m.tr("tui.view_dashboard.3c3650a827")+limits), width))
 	}
 	// Compact rows are ordered by priority: workspace, goal, usage, context,
 	// account limits. On a keyboard-sized screen, controls keep their space.

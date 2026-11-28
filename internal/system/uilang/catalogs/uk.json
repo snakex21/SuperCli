@@ -1104,5 +1104,15 @@
   "tui.setting_max_parallel_agents_per_provider.label": "Паралельні агенти на постачальника",
   "tui.setting_max_parallel_agents_per_provider.desc": "Необов’язковий ліміт на постачальника: постачальник=число через ';' (напр. lmstudio=1; openrouter=4).",
   "tui.setting_value.unlimited": "без обмеження",
-  "tui.setting_value.none": "немає"
+  "tui.setting_value.none": "немає",
+  "acct.title": "Облікові записи Codex",
+  "tui.setting_cost_currency.label": "Валюта вартості",
+  "tui.setting_cost_currency.desc": "Єдина валюта відображення; суми використовують історичні курси.",
+  "tui.usage.purpose.main": "основні",
+  "tui.usage.purpose.compact": "стиснення",
+  "tui.usage.purpose.task": "воркери",
+  "tui.usage.purpose.worker": "воркери",
+  "tui.usage.purpose.navigator": "навігатор",
+  "tui.usage.purpose.title": "заголовки",
+  "tui.usage.purpose.advisor": "радник"
 }

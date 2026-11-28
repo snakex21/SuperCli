@@ -1104,5 +1104,15 @@
   "tui.setting_max_parallel_agents_per_provider.label": "Paralleelsed agendid teenusepakkuja kohta",
   "tui.setting_max_parallel_agents_per_provider.desc": "Valikuline piirang teenusepakkuja kohta: pakkuja=arv, eraldatud ';' (nt lmstudio=1; openrouter=4).",
   "tui.setting_value.unlimited": "piiranguta",
-  "tui.setting_value.none": "puudub"
+  "tui.setting_value.none": "puudub",
+  "acct.title": "Codex kontod",
+  "tui.setting_cost_currency.label": "Kulude valuuta",
+  "tui.setting_cost_currency.desc": "Üks kuvatav valuuta; summad kasutavad ajaloolisi vahetuskursse.",
+  "tui.usage.purpose.main": "main",
+  "tui.usage.purpose.compact": "compaction",
+  "tui.usage.purpose.task": "workers",
+  "tui.usage.purpose.worker": "workers",
+  "tui.usage.purpose.navigator": "navigator",
+  "tui.usage.purpose.title": "titles",
+  "tui.usage.purpose.advisor": "advisor"
 }
