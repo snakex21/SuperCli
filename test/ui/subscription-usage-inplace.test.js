@@ -98,3 +98,36 @@ test('dashboard refresh patches the shown Codex section in place', async () => {
   assert.equal(root.querySelector('.codex-usage-meter > span'), fill);
   assert.equal(fill.style.width, '30%');
 });
+
+// Two pooled ChatGPT accounts: a 5-hour and a weekly bar each, with used %,
+// "reset in … · time", the plan name, and the error line of a failed refresh.
+test('two ChatGPT accounts show 5-hour and weekly usage, plan, reset and error', () => {
+  const {w} = fixture();
+  const account = (label, plan, fiveUsed, weekUsed, error) => ({provider: 'ChatGPT', provider_type: 'codex', account: label, plan, error, windows: [
+    {id: 'primary', window_seconds: 18000, used_percent: fiveUsed, remaining_percent: 100 - fiveUsed, resets_at: future(2 * 3600 + 14 * 60 + 20), stale: false},
+    {id: 'secondary', window_seconds: 604800, used_percent: weekUsed, remaining_percent: 100 - weekUsed, resets_at: future(3 * 86400 + 3600), stale: false},
+  ]});
+  const summary = w.renderSubscriptionSummary([account('work', 'pro', 37, 12), account('home', 'plus', 96, 80, 'http 401: token expired')], false);
+  const cards = summary.querySelectorAll('.subscription-summary-account');
+  assert.equal(cards.length, 2);
+  assert.equal(cards[0].querySelectorAll('.subscription-window').length, 2);
+  assert.match(cards[0].textContent, /ChatGPT · work · plan pro/);
+  assert.match(cards[0].textContent, /5 h|5h/);
+  assert.match(cards[0].textContent, /used 37%/);
+  assert.match(cards[0].textContent, /reset in 2 h 14 min · /);
+  assert.match(cards[0].textContent, /reset in 3 d 1 h · /);
+  assert.equal(cards[0].querySelector('.subscription-error'), null);
+  assert.match(cards[1].textContent, /plan plus/);
+  assert.ok(cards[1].querySelector('.subscription-meter.low'), 'an almost used-up window is marked');
+  const error = cards[1].querySelector('.subscription-error');
+  assert.ok(error, 'no error line for a failed refresh');
+  assert.match(error.textContent, /Could not refresh usage: http 401: token expired/);
+});
+
+test('reset text: minutes, hours and days', () => {
+  const {w} = fixture();
+  const now = Date.parse('2026-11-28T10:00:00Z');
+  assert.match(w.subscriptionResetText(new Date(now + 45 * 60000).toISOString(), now), /^reset in 45 min · /);
+  assert.match(w.subscriptionResetText(new Date(now + 134 * 60000).toISOString(), now), /^reset in 2 h 14 min · /);
+  assert.match(w.subscriptionResetText(new Date(now + (2 * 1440 + 60) * 60000).toISOString(), now), /^reset in 2 d 1 h · /);
+});

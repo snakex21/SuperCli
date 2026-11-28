@@ -1429,9 +1429,11 @@ function appendUsageLimits(box, limits) {
   (limits || []).forEach(function (limit) {
     var until = new Date(limit.until);
     if (!limit.model || isNaN(until.getTime()) || until.getTime() <= Date.now()) return;
-    var when = until.toLocaleString(typeof ui === "object" && ui && ui.lang || undefined,
-      { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-    var row = statRow(limit.model, t("stats.usageLimitUntil").replace("{time}", when));
+    // "limit · reset in 2 h 14 min · 15:30"
+    var row = typeof subscriptionResetText === "function" ?
+      statRow(limit.model, t("stats.usageLimitReset").replace("{reset}", subscriptionResetText(until.toISOString()))) :
+      statRow(limit.model, t("stats.usageLimitUntil").replace("{time}", until.toLocaleString(typeof ui === "object" && ui && ui.lang || undefined,
+        { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })));
     row.classList.add("usage-limit-row");
     row.title = t("stats.usageLimitTip");
     box.appendChild(row);

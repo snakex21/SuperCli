@@ -103,22 +103,41 @@ function renderSubscriptionWindow(window, compact) {
     if (remaining < 15) meter.classList.add("low");
     meter.appendChild(fill); root.appendChild(meter);
   }
-  var reset = window.resets_at ? fmtDateTime(window.resets_at) : "—";
-  root.appendChild(el("span", "subscription-window-meta", (!fresh ? t("acct.usage.stale") + " · " : "") + t("acct.usage.reset") + ": " + reset));
-  if (!compact && usable) root.appendChild(el("span", "subscription-window-meta", t("acct.usage.used") + ": " + subscriptionPercentText(window.used_percent)));
+  // "used 37% · reset in 2 h 14 min · 15:30"
+  var parts = [];
+  if (!fresh) parts.push(t("acct.usage.stale"));
+  if (usable) parts.push(t("subscription.used").replace("{value}", subscriptionPercentText(window.used_percent)));
+  parts.push(window.resets_at ? subscriptionResetText(window.resets_at) : t("acct.usage.reset") + ": —");
+  root.appendChild(el("span", "subscription-window-meta", parts.join(" · ")));
   return root;
+}
+// "reset in 2 h 14 min · 15:30" (a date is added when the reset is not today).
+function subscriptionResetText(resetsAt, now) {
+  var at = new Date(resetsAt), left = at.getTime() - (now || Date.now());
+  if (isNaN(at.getTime())) return t("acct.usage.reset") + ": —";
+  var minutes = Math.max(0, Math.round(left / 60000));
+  var d = Math.floor(minutes / 1440), h = Math.floor((minutes % 1440) / 60), m = minutes % 60;
+  var rel = d > 0 ? t("subscription.daysHours").replace("{d}", d).replace("{h}", h) :
+    h > 0 ? t("subscription.hoursMinutes").replace("{h}", h).replace("{m}", m) : t("subscription.minutes").replace("{m}", m);
+  var lang = typeof ui === "object" && ui && ui.lang || undefined;
+  var sameDay = new Date(now || Date.now()).toDateString() === at.toDateString();
+  var clock = at.toLocaleString(lang, sameDay ? {hour: "2-digit", minute: "2-digit"} : {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
+  return t("subscription.resetIn").replace("{rel}", rel).replace("{time}", clock);
 }
 function renderSubscriptionSummary(accounts, compact) {
   var root = el("span", "subscription-summary" + (compact ? " compact" : ""));
   (accounts || []).forEach(function (account) {
     var card = el("span", "subscription-summary-account");
-    card.appendChild(el("strong", "subscription-account-name", account.provider + (account.account && account.account !== "default" ? " · " + account.account : "")));
+    card.appendChild(el("strong", "subscription-account-name", account.provider + (account.account && account.account !== "default" ? " · " + account.account : "") +
+      (account.plan ? " · " + t("subscription.plan").replace("{plan}", String(account.plan)) : "")));
     card.setAttribute("data-patch-key", account.provider + "|" + (account.account || ""));
     var windows = (account.windows || []).filter(function (w) {
       return subscriptionWindowInformative(w) && (!compact || ["primary", "secondary", "five_hour", "seven_day"].indexOf(w.id) >= 0);
     });
     if (!windows.length) card.appendChild(el("span", "subscription-window-meta", t("acct.usage.noSnapshot")));
     windows.forEach(function (w) { card.appendChild(renderSubscriptionWindow(w, compact)); });
+    // The last background refresh failed: say so (the bars show the last saved snapshot).
+    if (account.error) card.appendChild(el("span", "subscription-window-meta subscription-error", t("subscription.fetchError").replace("{error}", String(account.error).slice(0, 160))));
     root.appendChild(card);
   });
   return root;

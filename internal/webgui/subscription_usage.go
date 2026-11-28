@@ -21,6 +21,11 @@ type subscriptionUsageView struct {
 	Provider     string               `json:"provider"`
 	ProviderType string               `json:"provider_type"`
 	Account      string               `json:"account,omitempty"`
+	// Plan is the subscription plan when known ("plus", "pro", ...); Error
+	// the reason the last background refresh failed (bars then show the
+	// last saved snapshot).
+	Plan  string `json:"plan,omitempty"`
+	Error string `json:"error,omitempty"`
 	CapturedAt   *time.Time           `json:"captured_at"`
 	Windows      []subscriptionWindow `json:"windows"`
 }
@@ -41,7 +46,8 @@ func (e *Engine) subscriptionUsage() []subscriptionUsageView {
 			}
 			seen[account.AccountID] = true
 		}
-		view := subscriptionUsageView{Provider: "ChatGPT", ProviderType: config.ProviderCodex, Account: account.Label, Windows: []subscriptionWindow{}}
+		view := subscriptionUsageView{Provider: "ChatGPT", ProviderType: config.ProviderCodex, Account: account.Label, Windows: []subscriptionWindow{},
+			Plan: account.PlanType, Error: e.subUsage.LastError(account.Label)}
 		if account.Usage != nil {
 			snapshot := account.Usage.At(time.Now())
 			view.CapturedAt = snapshot.CapturedAt
@@ -69,7 +75,7 @@ func (e *Engine) subscriptionUsage() []subscriptionUsageView {
 	}
 	mgr := claudeauth.NewManager(e.dataDir, claudeauth.Options{})
 	if mgr.LoggedIn() {
-		view := subscriptionUsageView{Provider: "Claude", ProviderType: config.ProviderClaude, Windows: []subscriptionWindow{}}
+		view := subscriptionUsageView{Provider: "Claude", ProviderType: config.ProviderClaude, Windows: []subscriptionWindow{}, Error: e.subUsage.LastClaudeError()}
 		if usage := mgr.Usage(); usage != nil {
 			view.CapturedAt = &usage.CapturedAt
 			for _, w := range usage.Windows {

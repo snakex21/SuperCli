@@ -2609,6 +2609,7 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
 .subscription-window-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: var(--fs-sm); color: var(--muted); }
 .subscription-window-line strong { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .subscription-window-meta { display: block; color: var(--faint); font-size: var(--fs-xs); line-height: 1.5; margin-top: 5px; }
+.subscription-window-meta.subscription-error { color: var(--danger); }
 .subscription-meter { display: block; height: 5px; width: 100%; margin-top: 9px; background: var(--line); border-radius: 3px; overflow: hidden; }
 .subscription-meter > span { display: block; height: 100%; background: var(--ok); border-radius: inherit; }
 .subscription-meter.low > span { background: var(--danger); }

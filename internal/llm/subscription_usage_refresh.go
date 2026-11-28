@@ -35,6 +35,9 @@ type SubscriptionUsageRefresher struct {
 	mu      sync.Mutex
 	running bool
 	last    map[string]time.Time
+	// failed: the last automatic refresh of an account failed (short reason),
+	// shown under its usage bars; cleared by the next success.
+	failed map[string]string
 
 	// Test seams; nil uses the wall clock and real account refreshes.
 	Now    func() time.Time
@@ -47,6 +50,38 @@ func (r *SubscriptionUsageRefresher) clock() time.Time {
 		return r.Now()
 	}
 	return time.Now()
+}
+
+func (r *SubscriptionUsageRefresher) noteResult(key string, err error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if err == nil {
+		delete(r.failed, key)
+		return
+	}
+	if r.failed == nil {
+		r.failed = map[string]string{}
+	}
+	msg := err.Error()
+	if len(msg) > 160 {
+		msg = msg[:160] + "…"
+	}
+	r.failed[key] = msg
+}
+
+// LastError is the reason the last automatic refresh of a ChatGPT/Codex
+// account (by label) failed, "" when it succeeded or never ran.
+func (r *SubscriptionUsageRefresher) LastError(label string) string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.failed["codex:"+label]
+}
+
+// LastClaudeError is LastError for the Claude subscription.
+func (r *SubscriptionUsageRefresher) LastClaudeError() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.failed["claude"]
 }
 
 // allow records an attempt for key when it is outside the throttle window.
@@ -120,8 +155,12 @@ func (r *SubscriptionUsageRefresher) RefreshDue(ctx context.Context, dataDir str
 		if !SubscriptionRefreshDue(captured, stale, forceProvider == subscriptionProviderCodex, now) || !r.allow("codex:"+a.AccountID, now) {
 			continue
 		}
-		if refreshCodex(ctx, dataDir, a.Label, opts) == nil {
+		if err := refreshCodex(ctx, dataDir, a.Label, opts); err == nil {
 			refreshed = true
+			r.noteResult("codex:"+a.Label, nil)
+		} else {
+			// Silent (no re-render); the next statistics view shows the reason.
+			r.noteResult("codex:"+a.Label, err)
 		}
 	}
 
@@ -144,7 +183,9 @@ func (r *SubscriptionUsageRefresher) RefreshDue(ctx context.Context, dataDir str
 					return err
 				}
 			}
-			if refreshClaude(ctx, dataDir) == nil {
+			err := refreshClaude(ctx, dataDir)
+			r.noteResult("claude", err)
+			if err == nil {
 				refreshed = true
 			}
 		}

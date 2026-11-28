@@ -104,3 +104,17 @@ func TestSubscriptionRefreshSingleFlight(t *testing.T) {
 	close(release)
 	wg.Wait()
 }
+
+// A failed background refresh is remembered per account for the panel's
+// error line and cleared by the next success.
+func TestSubscriptionRefreshRemembersTheLastError(t *testing.T) {
+	r := &SubscriptionUsageRefresher{}
+	r.noteResult("codex:work", fmt.Errorf("http 401: token expired"))
+	if got := r.LastError("work"); got != "http 401: token expired" || r.LastError("home") != "" {
+		t.Fatalf("last error = %q", got)
+	}
+	r.noteResult("codex:work", nil)
+	if r.LastError("work") != "" {
+		t.Fatal("a success did not clear the error")
+	}
+}
