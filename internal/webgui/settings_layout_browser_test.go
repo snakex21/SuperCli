@@ -1,0 +1,107 @@
+package webgui
+
+import (
+	"context"
+	"fmt"
+	"net/http/httptest"
+	"testing"
+	"time"
+
+	"supercli/internal/testbrowser"
+)
+
+// User screenshots: in Tryby a reasoning-effort select took the whole row
+// and its label ran down the page one letter per line; the banked-reset
+// button was glued to its text. Every settings label stays wider than tall
+// and no control is wider than its row, at several window widths; the reset
+// row keeps a gap and the Accounts panel shows it too.
+func TestSettingsRowsAndResetRowLayoutNativeBrowser(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	defer cancel()
+	srv := newTestServer(t, false)
+	api := httptest.NewServer(srv.Handler())
+	defer api.Close()
+	browser, err := testbrowser.Start(ctx, testbrowser.Options{Width: 1280, Height: 900})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer browser.Close()
+	page, err := browser.NewPage(ctx, api.URL+"/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ready bool
+	for i := 0; i < 200 && !ready; i++ {
+		_ = page.Eval(ctx, `typeof openPanel==='function'&&typeof sections==='object'&&typeof renderResetCredits==='function'`, &ready)
+		time.Sleep(25 * time.Millisecond)
+	}
+	if !ready {
+		t.Fatal("GUI did not start")
+	}
+	run := func(name, body string) {
+		t.Helper()
+		var failure string
+		script := `(async()=>{try{
+function check(ok,why){if(!ok)throw Error(why);}
+var sleep=ms=>new Promise(r=>setTimeout(r,ms));
+` + body + `
+return '';}catch(e){return e.message;}})()`
+		if err := page.Eval(ctx, script, &failure); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if failure != "" {
+			t.Fatalf("%s: %s", name, failure)
+		}
+	}
+	for _, width := range []int{1280, 900, 560} {
+		if err := page.SetViewport(ctx, width, 900); err != nil {
+			t.Fatal(err)
+		}
+		for _, section := range []string{"modes", "settings"} {
+			run(fmt.Sprintf("%s at %d px", section, width), `
+openPanel(`+fmt.Sprintf("%q", section)+`);
+var rows=[];for(var i=0;i<200&&rows.length<5;i++){await sleep(25);rows=Array.from(document.querySelectorAll('.knob-row'));}
+check(rows.length>=5,'no settings rows');
+await sleep(50);
+var keys=['task_reasoning_effort','advisor_reasoning_effort','review_reasoning_effort'];
+rows.forEach(function(row){
+  var name=row.querySelector('.k-name');if(!name)return;
+  var r=name.getBoundingClientRect(),rr=row.getBoundingClientRect();
+  if(r.width===0&&r.height===0)return; // collapsed group
+  check(r.width>r.height,'vertical label: '+name.textContent.slice(0,50)+' '+Math.round(r.width)+'x'+Math.round(r.height));
+  row.querySelectorAll('select,input,.seg').forEach(function(c){
+    var cr=c.getBoundingClientRect();
+    check(cr.width<=rr.width+1,'control wider than its row: '+name.textContent.slice(0,40));
+    if(c.tagName==='SELECT')check(cr.width<rr.width*0.9||rr.width<500,'select takes the whole row: '+name.textContent.slice(0,40));
+  });
+});
+`)
+		}
+	}
+	if err := page.SetViewport(ctx, 1280, 900); err != nil {
+		t.Fatal(err)
+	}
+	run("reset row", `
+var future=new Date(Date.now()+86400000).toISOString();
+[300,180].forEach(function(w){
+  var box=document.createElement('div');box.style.width=w+'px';document.body.appendChild(box);
+  var row=renderResetCredits({account:'a',reset_credits:2,windows:[{window_seconds:604800,remaining_percent:7,resets_at:future}]});
+  box.appendChild(row);
+  var text=row.querySelector('.reset-credits-text').getBoundingClientRect(),btn=row.querySelector('.reset-credit-use').getBoundingClientRect();
+  check(!btn.disabled,'button disabled under 80%');
+  var gap=btn.top>=text.bottom-1?99:btn.left-text.right;
+  check(gap>=6,'button glued to the text at '+w+'px: gap '+gap);
+  check(btn.right<=box.getBoundingClientRect().right+1,'button overflows at '+w+'px');
+  box.remove();
+});
+// Accounts panel: the same row per Codex account, separate from paid credits.
+var dash=renderCodexUsageDashboard({accounts:[{label:'main',logged_in:true,usage:{plan_type:'plus',reset_credits:2,credits:{balance:'0'},
+  rate_limits:[{id:'codex',primary:{window_seconds:18000,used_percent:40,remaining_percent:60,resets_at:Math.floor(Date.now()/1000)+3600},
+  secondary:{window_seconds:604800,used_percent:93,remaining_percent:7,resets_at:Math.floor(Date.now()/1000)+86400}}]}}]});
+document.body.appendChild(dash);
+check(dash.querySelector('.reset-credit-use'),'no reset button in the Accounts panel');
+check(dash.querySelectorAll('.codex-usage-window').length===2,'5-hour window not shown');
+check(/\(/.test(Array.from(dash.querySelectorAll('.codex-usage-meta')).map(n=>n.textContent).join('|')),'paid credits not labelled');
+dash.remove();
+`)
+}

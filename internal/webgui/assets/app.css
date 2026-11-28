@@ -1690,6 +1690,11 @@ button[data-sec="about"].has-update::after {
 .knob-row.knob-row-currency { flex-wrap: wrap; }
 .knob-row.knob-row-currency .k-name { flex: 1 1 16em; overflow-wrap: anywhere; }
 .knob-row .k-currency { width: auto; min-width: 6.5em; max-width: min(24em, 100%); flex: 0 1 auto; }
+/* A select in a knob row keeps its natural width: .field-select's width:100%
+   took the whole row and squeezed the label to one letter per line. */
+.knob-row { flex-wrap: wrap; }
+.knob-row .k-name { flex: 1 1 14em; min-width: min(14em, 100%); }
+.knob-row select.field-select { width: auto; min-width: 9em; max-width: min(18em, 100%); flex: 0 1 auto; }
 
 /* Toggle rows (appearance etc.) */
 .toggle-row {
@@ -2399,7 +2404,7 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
   .knob-row { flex-wrap: wrap; }
   .knob-row .k-name { flex-basis: calc(100% - 70px); }
   .knob-row .k-next { order: 2; margin-left: auto; }
-  .knob-row .k-val, .knob-row .seg, .knob-row input.k-edit, .knob-row .k-currency { order: 3; }
+  .knob-row .k-val, .knob-row .seg, .knob-row input.k-edit, .knob-row .k-currency, .knob-row .k-effort { order: 3; }
   .knob-row .k-src { order: 4; margin-left: auto; }
 }
 @media (max-width: 720px) {
