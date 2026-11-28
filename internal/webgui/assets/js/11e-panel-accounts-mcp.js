@@ -187,6 +187,19 @@ function codexUsageWindowLabel(seconds, slot) {
   else if (seconds % 60 === 0) { key = "acct.usage.durationMinutes"; n = seconds / 60; }
   return t("acct.usage.period").replace("{duration}", t(key).replace("{n}", fmtInteger(n)));
 }
+// The Accounts panel's snapshot as the account shape the shared reset row
+// reads (label, count, windows with ISO reset times).
+function codexResetCreditAccount(account, usage) {
+  var windows = [];
+  (usage.rate_limits || []).forEach(function (limit) {
+    [limit.primary, limit.secondary].forEach(function (w) {
+      if (!w) return;
+      windows.push({window_seconds: w.window_seconds, used_percent: w.used_percent, remaining_percent: w.remaining_percent, stale: !!w.stale,
+        resets_at: typeof w.resets_at === "number" && w.resets_at > 0 ? new Date(w.resets_at * 1000).toISOString() : ""});
+    });
+  });
+  return {account: account.label || "default", provider_type: "codex", reset_credits: usage.reset_credits, windows: windows};
+}
 function codexUsageAccountState(account) {
   var usage = account.usage;
   if (!usage) return "unknown";
@@ -293,6 +306,12 @@ function renderCodexUsageDashboard(data, onUpdated) {
         credits.balance !== null && credits.balance !== undefined && String(credits.balance) !== "" ? String(credits.balance) :
         credits.has_credits === false ? t("acct.usage.noCredits") : t("acct.usage.unknown");
       card.appendChild(el("div", "codex-usage-meta", t("acct.usage.credits") + ": " + value));
+    }
+    // Banked limit resets (not the paid credits above): the same row and
+    // button as the cost dialog, statistics, limit plaque and worker card.
+    if (typeof renderResetCredits === "function") {
+      var resets = renderResetCredits(codexResetCreditAccount(account, usage));
+      if (resets) card.appendChild(resets);
     }
     root.appendChild(card);
   });

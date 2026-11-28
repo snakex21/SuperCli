@@ -2632,6 +2632,21 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
 .subscription-window-line strong { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .subscription-window-meta { display: block; color: var(--faint); font-size: var(--fs-xs); line-height: 1.5; margin-top: 5px; }
 .subscription-window-meta.subscription-error { color: var(--danger); }
+/* Banked limit resets: text and its button on one row with a gap; the
+   button keeps the dialog's .btn look and wraps below on narrow widths. */
+.subscription-window-meta.reset-credits {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 6px 12px; margin-top: 8px;
+}
+.reset-credits-text { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
+.btn.reset-credit-use, .btn.reset-credit-inline {
+  flex: none; padding: 3px 12px; font-size: var(--fs-xs); line-height: 1.5; white-space: nowrap;
+}
+.btn.reset-credit-use:disabled, .btn.reset-credit-inline:disabled { opacity: .55; cursor: default; }
+.btn.reset-credit-inline { margin: 6px 0 0 10px; vertical-align: middle; }
+.stat-row .btn.reset-credit-inline, .task-row .task-outcome .btn.reset-credit-inline { margin: 0 0 0 auto; align-self: center; }
+.stat-row.usage-limit-row { flex-wrap: wrap; align-items: center; }
+.task-row .task-outcome { flex-wrap: wrap; }
 .subscription-meter { display: block; height: 5px; width: 100%; margin-top: 9px; background: var(--line); border-radius: 3px; overflow: hidden; }
 .subscription-meter > span { display: block; height: 100%; background: var(--ok); border-radius: inherit; }
 .subscription-meter.low > span { background: var(--danger); }

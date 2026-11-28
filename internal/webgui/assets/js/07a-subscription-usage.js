@@ -163,6 +163,7 @@ function renderResetCredits(account) {
   var button = el("button", "btn reset-credit-use", t("reset.use"));
   button.type = "button";
   button.setAttribute("data-reset-account", account.account || "default");
+  button._resetAccount = account; // places without loaded statistics (Accounts panel)
   if (!resetCreditUsable(account)) { button.disabled = true; button.title = t("reset.tooEarly"); }
   row.appendChild(button);
   loadResetCreditDetails(account, text);
@@ -174,7 +175,7 @@ if (typeof document === "object" && document && typeof document.addEventListener
     var button = event.target && event.target.closest && event.target.closest("[data-reset-account]");
     if (!button || button.disabled) return;
     var label = button.getAttribute("data-reset-account");
-    var account = resetCreditAccounts.find(function (a) { return (a.account || "default") === label; });
+    var account = resetCreditAccounts.find(function (a) { return (a.account || "default") === label; }) || button._resetAccount;
     if (!account) return;
     button.disabled = true;
     redeemResetCreditFlow(account).then(function (code) {
