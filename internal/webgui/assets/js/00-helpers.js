@@ -116,7 +116,24 @@ function fmtDateTime(iso) {
     }, true).format(d);
   } catch (e) { return d.toLocaleString(); }
 }
+// Boot state (boot_state.go): index.html carries the JSON of the app's first
+// GET requests; each is answered from it once, within the first minute, so
+// the first render already has its data. Anything else goes to the server.
+var bootResponses = (function () {
+  try {
+    var node = typeof document === "object" && document && document.getElementById ? document.getElementById("boot-state") : null;
+    var data = node ? JSON.parse(node.textContent || "{}") : null;
+    return data && typeof data === "object" ? data : {};
+  } catch (e) { return {}; }
+})();
+var bootResponsesUntil = Date.now() + 60000;
 async function j(url, opts) {
+  var method = opts && opts.method ? String(opts.method).toUpperCase() : "GET";
+  if (method === "GET" && Object.prototype.hasOwnProperty.call(bootResponses, url)) {
+    var value = bootResponses[url];
+    delete bootResponses[url];
+    if (Date.now() < bootResponsesUntil) return value;
+  }
   return superCliUI.requestJSON(url, opts);
 }
 function jpost(url, body) {

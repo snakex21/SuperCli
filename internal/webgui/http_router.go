@@ -39,7 +39,8 @@ func (s *Server) Handler() http.Handler {
 	if s.uiHandler != nil {
 		mux.Handle("/", s.uiHandler)
 	} else {
-		mux.Handle("/", http.FileServer(http.FS(sub)))
+		// index.html with the boot state; versioned, gzipped assets.
+		mux.Handle("/", newStaticAssets(sub).handler(s, mux))
 	}
 
 	// JSON read APIs for the side panels.
