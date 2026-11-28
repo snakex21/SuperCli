@@ -813,6 +813,12 @@ function openCostDetails(sessionID) {
 }
 
 var statsRenderSeq = 0;
+// The newest render whose data reached the panel. A refresh superseded by a
+// newer request still applies its data when nothing newer was applied yet:
+// with renders started every second during a turn and /api/stats slower than
+// that (a huge conversation, a loaded CPU), every render used to be dropped
+// and the panel stayed on its skeleton.
+var statsAppliedSeq = 0;
 // One active conversation only. A model switch does not change the session
 // average, and an unavailable refresh cannot erase its last good measurement.
 var statsGenerationState = {session: null, persisted: null, live: null};
@@ -1082,6 +1088,11 @@ async function renderStatsFrom(cachedRaw) {
   var requestModel = activeModelID;
   var requestProvider = typeof activeProviderID === "string" ? activeProviderID : "";
   var requestScope = statsConfigScope();
+  function sameView() {
+    return !ui.sidebarHidden && requestSession === activeSessionID && requestModel === activeModelID &&
+      requestProvider === (typeof activeProviderID === "string" ? activeProviderID : "") && requestScope === statsConfigScope() &&
+      targetBox.isConnected;
+  }
   function current() {
     return statsSelectionCurrent(seq, requestSession, requestModel, requestProvider) && requestScope === statsConfigScope();
   }
@@ -1123,7 +1134,12 @@ async function renderStatsFrom(cachedRaw) {
     var raw = cachedRaw || await j(statsURL());
     // Valid for its conversation even when a newer render superseded it.
     if (!cachedRaw && raw) statsCachePut(requestSession, raw, 0);
-    if (!current()) return;
+    if (!current()) {
+      // Superseded: apply anyway when it is still this view and no newer
+      // render has applied its data.
+      if (!sameView() || seq <= statsAppliedSeq) return;
+    }
+    statsAppliedSeq = seq;
     if (!cachedRaw) freshRaw = raw;
     var stats = normalizeStats(raw);
     var turn = stats.lastTurn || statsLiveTurnForSession(requestSession);
