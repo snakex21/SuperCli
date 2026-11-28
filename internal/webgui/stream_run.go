@@ -123,7 +123,7 @@ func (e *Engine) runStreamWithImages(ctx context.Context, prompt, sessionID, use
 			e.cancelQuestion(id)
 		}
 	}()
-	home := e.Home()
+	home := e.runHome(ctx)
 	if manager := e.mcpRuntimeFor(home); manager != nil {
 		defer manager.Acquire()()
 	}

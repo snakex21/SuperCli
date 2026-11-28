@@ -252,18 +252,34 @@ func (bg *sessionBackground) startWake(req agent.WakeRequest) bool {
 // runBackgroundWake runs one automatic turn on a fresh loop, exactly like a
 // chat run (sync hub, persistence, telemetry) but without a user message.
 func (e *Engine) runBackgroundWake(sid, home string, req agent.WakeRequest) {
-	if home == "" || !sameSessionWorkspace(home, e.Home()) {
-		// The user switched projects; the reports wait in the conversation.
+	if home == "" {
 		return
 	}
 	ctx, cancel, finish := e.beginChatRun(context.Background())
 	defer finish()
 	defer cancel()
 	ctx = context.WithValue(ctx, wakeRunKey{}, true)
+	// The automatic turn runs in the conversation's own workspace, also
+	// while the user has another project open (audit: reports of project A
+	// waited until the user came back to it).
+	ctx = context.WithValue(ctx, runHomeKey{}, home)
 	err := e.runStreamWithImages(ctx, wakeRunTitle, sid, "", nil, func(wireEvent) {})
 	if err != nil && !errors.Is(err, errSessionBusy) && !errors.Is(err, agent.ErrNothingToWake) && !errors.Is(err, context.Canceled) {
 		log.Printf("background wake-up: session=%q: %v", sid, err)
 	}
+}
+
+// runHomeKey carries the workspace of a run that is not the open project's
+// (an automatic turn of a conversation in another project).
+type runHomeKey struct{}
+
+// runHome is the workspace a run works in: its own when set, else the open
+// project.
+func (e *Engine) runHome(ctx context.Context) string {
+	if home, ok := ctx.Value(runHomeKey{}).(string); ok && home != "" {
+		return home
+	}
+	return e.Home()
 }
 
 // BackgroundAgentCounts reports running background workers per conversation.
