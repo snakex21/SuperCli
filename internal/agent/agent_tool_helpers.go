@@ -289,10 +289,7 @@ func (a *AgentTool) startBackgroundRun(parentCtx context.Context, w *Worker, pro
 	// Questions of a detached worker go to the conversation, not to the UI
 	// run that started it (that run ends long before the worker asks).
 	ask := tools.DurableAskChannel(parentCtx)
-	timeout := a.TimeoutPerStep * time.Duration(maxSteps)
-	if timeout <= 0 {
-		timeout = 30 * time.Second * time.Duration(maxSteps)
-	}
+	timeout := a.workerRunLimit(maxSteps)
 	invocation, _ := parentCtx.Value(workerInvocationKey{}).(workerInvocation)
 	mutationObserver, _ := parentCtx.Value(workerMutationKey{}).(func(string))
 	effectBarrier, _ := parentCtx.Value(workerEffectBarrierKey{}).(func(string))
@@ -492,6 +489,17 @@ func allowedTools(list ...string) []string {
 		out = append(out, n)
 	}
 	return out
+}
+
+// workerRunLimit is a worker run's absolute cap: the configured one (default
+// 24 h), or MaxSteps * TimeoutPerStep when that is set and shorter. It was a
+// fixed 150 min (30 s x 300 steps) that killed long, healthy builds.
+func (a *AgentTool) workerRunLimit(maxSteps int) time.Duration {
+	_, limit := WorkerLimits()
+	if a != nil && a.TimeoutPerStep > 0 && maxSteps > 0 {
+		limit = min(limit, a.TimeoutPerStep*time.Duration(maxSteps))
+	}
+	return limit
 }
 
 // workerRunLimitError names the run-time limit when it ended a worker run.

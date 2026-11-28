@@ -32,9 +32,9 @@ type AgentTool struct {
 	Caps         *llm.CapabilityRegistry
 	NewLoop      LoopFactory
 	Workers      *WorkerRegistry
-	// TimeoutPerStep is the budget for one model step in the
-	// child loop. The total child timeout is MaxSteps * this.
-	// Zero means the constructor's 30s-per-step default.
+	// TimeoutPerStep, when set, caps a worker run at MaxSteps * this (tests
+	// and embedders). Zero: only the absolute cap (WorkerLimits, default
+	// 24 h) applies; stalls are stopped by the no-progress watchdog.
 	TimeoutPerStep time.Duration
 	// MaxSteps caps a worker's model calls. It overrides the
 	// per-spec MaxSteps only when the spec leaves it unset (0).
@@ -145,7 +145,6 @@ func NewAgentTool(reg *SubAgentRegistry, parent *Loop, base *tools.Registry, pro
 		Caps:                  caps,
 		NewLoop:               factory,
 		Workers:               NewWorkerRegistry(),
-		TimeoutPerStep:        30 * time.Second,
 		inheritParentProvider: parent != nil && sameProviderInstance(provider, parent.provider),
 	}
 	if parent != nil {

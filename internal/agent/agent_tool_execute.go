@@ -120,13 +120,8 @@ func (a *AgentTool) execute(ctx context.Context, args json.RawMessage) (tools.Re
 
 	// Apply the child timeout. The parent context may also
 	// be cancelled, in which case we just propagate.
-	childCtx := ctx
-	if a.TimeoutPerStep > 0 {
-		timeout := a.TimeoutPerStep * time.Duration(maxSteps)
-		var cancel context.CancelFunc
-		childCtx, cancel = context.WithTimeout(ctx, timeout)
-		defer cancel()
-	}
+	childCtx, cancelChild := context.WithTimeout(ctx, a.workerRunLimit(maxSteps))
+	defer cancelChild()
 
 	// Token budget: a per-worker cap that stops the child loop as
 	// soon as a turn pushes the running total past MaxTokens. Nil
@@ -312,8 +307,8 @@ func (a *AgentTool) execute(ctx context.Context, args json.RawMessage) (tools.Re
 	}
 
 	handoff, err := runWorkerInvocation(childCtx, w, workerPrompt, nil)
-	if a.TimeoutPerStep > 0 && ctx.Err() == nil {
-		err = workerRunLimitError(childCtx, err, a.TimeoutPerStep*time.Duration(maxSteps), w.ID)
+	if ctx.Err() == nil {
+		err = workerRunLimitError(childCtx, err, a.workerRunLimit(maxSteps), w.ID)
 	}
 	if err != nil {
 		a.emitPreparedWorkerNotification(handoff)

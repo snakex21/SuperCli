@@ -308,10 +308,14 @@ func runWorkerLoopLocked(ctx context.Context, w *Worker, prompt string, workers 
 	ctx = borrow.Bind(ctx)
 	// Install before registry admission publishes running and before started
 	// callbacks can request Stop. Cleanup remains inside runMu on every exit.
-	runCtx, cancel := context.WithCancel(ctx)
+	runCtx, cancelCause := context.WithCancelCause(ctx)
+	cancel := func() { cancelCause(context.Canceled) }
 	defer cancel()
 	w.setCancel(cancel)
 	defer w.clearCancel()
+	// No-progress watchdog (replaces the fixed run time limit).
+	watchdog := startWorkerWatchdog(w.ID, cancelCause)
+	defer watchdog.close()
 	if workers != nil {
 		if err := workers.startContinuation(w); err != nil {
 			return "", err
@@ -397,6 +401,16 @@ func runWorkerLoopLocked(ctx context.Context, w *Worker, prompt string, workers 
 	defer func() { w.setState(func(w *Worker) { w.lastEvidence = evidence.text() }) }()
 	for ev := range events {
 		now := time.Now()
+		switch e := ev.(type) {
+		case ToolCallEvent:
+			watchdog.toolStarted()
+		case ToolResultEvent:
+			watchdog.toolDone()
+		case NetworkWaitEvent:
+			watchdog.networkWait(e.Waiting)
+		default:
+			watchdog.progress()
+		}
 		w.setState(func(w *Worker) { w.liveObserve(ev, now) })
 		switch e := ev.(type) {
 		case MessageEvent:
@@ -506,6 +520,10 @@ func runWorkerLoopLocked(ctx context.Context, w *Worker, prompt string, workers 
 		}
 	}
 	stopped := w.clearCancel()
+	watchdog.close()
+	if stall := watchdog.err(); stall != nil && !stopped {
+		runErr = stall
+	}
 	result := strings.TrimSpace(stripThinking(text.String()))
 	if len(rejectedSteering) > 0 {
 		result += "\n[Steering delivery: " + strings.Join(rejectedSteering, "; ") + "]"
