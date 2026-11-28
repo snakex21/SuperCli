@@ -142,7 +142,7 @@ test('reset credits: count, expiry and the 80% rule', async () => {
   const button = high.querySelector('.reset-credit-use');
   assert.ok(button && button.disabled, 'enabled with 85% left');
   assert.equal(button.title, catalog['reset.tooEarly']);
-  assert.match(high.textContent, /Resets: 2/);
+  assert.match(high.textContent, /Limit resets: 2/);
   const low = w.renderSubscriptionSummary([at(30)], false);
   assert.equal(low.querySelector('.reset-credit-use').disabled, false);
   await new Promise(r => setTimeout(r, 0));

@@ -34,7 +34,7 @@ test('known zero and nonzero usage are preserved per account without percentage 
 test('stale windows, plans, zero credits and unavailable snapshots remain explicit',()=>{
  const h=fixture(),a=account({secondary:{window_seconds:604800,used_percent:96,remaining_percent:4,stale:true}}, {plan_type:'pro',captured_at:'2026-10-03T12:00:00Z',credits:{has_credits:false,unlimited:false,balance:'0'}});
  const root=h.c.renderCodexUsageDashboard({accounts:[a,{label:'unknown',logged_in:true},{label:'out',logged_in:false}],usage_summary:{accounts:2,known:1,unknown:1,available:0,exhausted:0,stale:1}});
- assert.equal(root.all('codex-usage-account').length,2);assert.match(root.text(),/Stale/);assert.match(root.text(),/96%/);assert.match(root.text(),/pro/);assert.match(root.text(),/Credits: 0/);assert.match(root.text(),/Refresh limits to retrieve/);
+ assert.equal(root.all('codex-usage-account').length,2);assert.match(root.text(),/Stale/);assert.match(root.text(),/96%/);assert.match(root.text(),/pro/);assert.match(root.text(),/Credits \(paid\): 0/);assert.match(root.text(),/Refresh limits to retrieve/);
 });
 test('manual refresh uses exact all/account contracts and ignores detached panels',async()=>{
  const h=fixture(),root=h.c.renderCodexUsageDashboard({accounts:[account({})],usage_summary:{accounts:1}});
