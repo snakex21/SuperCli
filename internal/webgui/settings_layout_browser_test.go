@@ -81,6 +81,19 @@ rows.forEach(function(row){
 	if err := page.SetViewport(ctx, 1280, 900); err != nil {
 		t.Fatal(err)
 	}
+	run("claude conversation with codex workers", `
+var future=new Date(Date.now()+86400000).toISOString();
+var stats=normalizeStats({session:{provider_type:'claude'},cost:{state:'estimated',amount:1.5,currency:'USD',calls:3},provider_types_used:['claude','codex'],
+  subscription_usage:[{provider:'Claude',provider_type:'claude',windows:[{id:'five_hour',window_seconds:18000,used_percent:20,remaining_percent:80,resets_at:future}]},
+    {provider:'ChatGPT',provider_type:'codex',account:'main',reset_credits:2,windows:[{id:'secondary',window_seconds:604800,used_percent:93,remaining_percent:7,resets_at:future}]}]});
+var box=document.createElement('div');document.body.appendChild(box);
+appendSidebarCost(box,stats.cost,[stats.session.providerType].concat(stats.providerTypesUsed));
+check(/ChatGPT/.test(box.textContent),'no ChatGPT plan bars: '+box.textContent);
+check(/Claude/.test(box.textContent),'no Claude bar');
+check(box.querySelector('.reset-credit-use'),'no reset row for the ChatGPT account');
+box.remove();
+`)
+
 	run("reset row", `
 var future=new Date(Date.now()+86400000).toISOString();
 [300,180].forEach(function(w){

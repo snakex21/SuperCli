@@ -79,6 +79,9 @@ function normalizeStats(raw) {
       window: statNumber(activeContext.window), windowSource: String(activeContext.window_source || ""),
     } : null,
     usageLimits: Array.isArray(raw.usage_limits) ? raw.usage_limits : [],
+    // Provider types of the conversation's calls and workers (e.g. codex
+    // workers under a Claude coordinator): their plan bars show too.
+    providerTypesUsed: Array.isArray(raw.provider_types_used) ? raw.provider_types_used : [],
     autoReset: raw.auto_reset || null,
     cost: {
       subscriptionUsage: Array.isArray(raw.subscription_usage) ? raw.subscription_usage : [],
@@ -1027,7 +1030,7 @@ async function renderStats() {
     if (stats.dailyTokens > 0) box.appendChild(statRow(t("stats.daily"), fmtCompactNumber(stats.dailyTokens)));
     appendCompactContext(box, stats.context);
     appendActiveContext(box, stats.activeContext, stats.context, stats.session);
-    appendSidebarCost(box, stats.cost, [stats.session.providerType, stats.activeContext ? stats.activeContext.providerType : ""]);
+    appendSidebarCost(box, stats.cost, [stats.session.providerType, stats.activeContext ? stats.activeContext.providerType : ""].concat(stats.providerTypesUsed || []));
     if (typeof noteResetCreditsStats === "function") noteResetCreditsStats(stats.cost.subscriptionUsage, stats.autoReset);
     appendUsageLimits(box, stats.usageLimits);
     costSnapshot = stats.cost;

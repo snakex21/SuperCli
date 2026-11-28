@@ -2,6 +2,7 @@ package webgui
 
 import (
 	"context"
+	"slices"
 	"supercli/internal/account/fx"
 	"supercli/internal/storage/session"
 	"supercli/internal/system/config"
@@ -16,6 +17,9 @@ type statsUsageRead struct {
 	HasMain         bool
 	Cost            statsCostView
 	GenerationSpeed statsGenerationSpeedView
+	// ProviderTypes: distinct provider types of every call (coordinator and
+	// workers), so subscription bars cover each account the conversation used.
+	ProviderTypes []string
 }
 
 func readStatsUsage(ctx context.Context, store *session.Store, sessionID string, tc config.TomlConfig, caches ...*fx.Cache) (statsUsageRead, error) {
@@ -28,6 +32,9 @@ func readStatsUsage(ctx context.Context, store *session.Store, sessionID string,
 	err := store.VisitUsageForStats(ctx, sessionID, func(u session.UsageRecord) {
 		out.Records++
 		out.GenerationSpeed.add(u)
+		if u.ProviderType != "" && !slices.Contains(out.ProviderTypes, u.ProviderType) {
+			out.ProviderTypes = append(out.ProviderTypes, u.ProviderType)
+		}
 		if u.Source != "legacy" {
 			out.Calls++
 			out.Last = u

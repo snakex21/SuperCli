@@ -2,6 +2,7 @@ package webgui
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"time"
 
@@ -26,6 +27,10 @@ type statsView struct {
 	ActiveContext     statsActiveContextView  `json:"active_context"`
 	Cost              statsCostView           `json:"cost"`
 	SubscriptionUsage []subscriptionUsageView `json:"subscription_usage"`
+	// ProviderTypesUsed: provider types this conversation uses besides the
+	// coordinator's: its calls so far and its workers' models (a Claude
+	// conversation with Codex workers shows the ChatGPT plan bars too).
+	ProviderTypesUsed []string `json:"provider_types_used,omitempty"`
 	// UsageLimits: worker models blocked by a usage limit until a reset.
 	UsageLimits []agent.UsageLimit `json:"usage_limits,omitempty"`
 	// AutoReset: the latest automatic banked-reset redeem (the GUI shows a
@@ -291,6 +296,12 @@ func (e *Engine) statsWithTelemetry(ctx context.Context, sessionID string, withT
 		}
 	}
 
+	sv.ProviderTypesUsed = append(sv.ProviderTypesUsed, usage.ProviderTypes...)
+	for _, typ := range e.workerProviderTypes(sessionID, tc) {
+		if !slices.Contains(sv.ProviderTypesUsed, typ) {
+			sv.ProviderTypesUsed = append(sv.ProviderTypesUsed, typ)
+		}
+	}
 	if usage.Records > 0 {
 		sv.Tokens = usage.Tokens
 		sv.GenerationSpeed = usage.GenerationSpeed
