@@ -121,6 +121,7 @@ async function renderFiles(dir) {
   lbl.appendChild(up);
   g.appendChild(lbl);
   g.appendChild(el("div", "file-path", got.dir));
+  if (!(got.files || []).length) g.appendChild(i18nEl("div", "note", "files.empty"));
   (got.files || []).sort(function (a, b) {
     if (a.is_dir !== b.is_dir) return a.is_dir ? -1 : 1;
     return a.name.localeCompare(b.name);
@@ -209,7 +210,7 @@ function createUpdatePanel(currentVersion) {
   group.appendChild(currentRow);
   var latestRow = el("div", "toggle-row");
   latestRow.appendChild(i18nEl("span", "", "update.latestVersion"));
-  var latest = el("span", "note update-version", "—");
+  var latest = el("span", "note update-version", "");
   latestRow.appendChild(latest);
   group.appendChild(latestRow);
   var status = el("div", "note update-status");
@@ -230,7 +231,9 @@ function createUpdatePanel(currentVersion) {
   function render() {
     var state = updateState || {};
     current.textContent = state.current_version || currentVersion || "—";
-    latest.textContent = state.latest_version || "—";
+    latest.textContent = state.latest_version || "";
+    // Until a check found a version the status line below says so; no dash row.
+    latestRow.hidden = !state.latest_version;
     var key = updateActionPending ? "update." + ({check:"checking", download:"downloading", install:"installing"})[updateActionPending] :
       "update." + (state.status || "unchecked");
     status.textContent = t(failureCode || key).replace("{version}", state.latest_version || "");
@@ -335,8 +338,12 @@ function createDoctorRow(check) {
   var detail = check.Detail || check.detail || "";
   // Values wrap (paths included) and known server texts read in the UI
   // language; the raw text stays as the tooltip.
-  var value = el("span", "note", typeof localizeSystemText === "function" ? localizeSystemText(detail) : detail);
-  value.title = detail;
+  // The tooltip repeats the shown (translated) value; it never brings the
+  // English text back.
+  function valueText() { return typeof localizeSystemText === "function" ? localizeSystemText(detail) : detail; }
+  var value = el("span", "note", valueText());
+  value.title = value.textContent;
+  registerLanguageRefresh(value, function () { value.textContent = valueText(); value.title = value.textContent; });
   row.appendChild(value);
   return row;
 }
@@ -376,7 +383,10 @@ sections.about = async function () {
       var report = await j("/api/doctor"); doctorBody.innerHTML = "";
       var s = report.summary || {};
       var summary = el("div", "note");
-      function refreshSummary() { summary.textContent = (s.ok || 0) + " " + t("common.ok") + " · " + (s.warn || 0) + " " + t("common.warn") + " · " + (s.fail || 0) + " " + t("common.fail") + " · " + (s.skip || 0) + " " + t("common.skip"); }
+      function refreshSummary() {
+        summary.textContent = t("about.doctorSummary").replace("{ok}", fmtInteger(s.ok || 0)).replace("{warn}", fmtInteger(s.warn || 0))
+          .replace("{fail}", fmtInteger(s.fail || 0)).replace("{skip}", fmtInteger(s.skip || 0));
+      }
       refreshSummary();
       doctorBody.appendChild(summary);
       registerLanguageRefresh(summary, refreshSummary);

@@ -1688,7 +1688,7 @@ button[data-sec="about"].has-update::after {
 }
 .knob-row .k-name { font: 600 var(--fs-sm) var(--sans); flex: 1; min-width: 0; }
 .knob-row .k-name small { display: block; font: var(--fs-xs) var(--sans); color: var(--faint); margin-top: 1px; }
-.knob-row .k-src { font-size: var(--fs-xs); color: var(--faint); flex: none; width: 52px; text-align: right; }
+.knob-row .k-src { font-size: var(--fs-xs); color: var(--faint); flex: none; width: 96px; text-align: right; }
 .knob-row .k-src.manual { color: var(--accent); }
 .knob-row .k-next { font-size: var(--fs-xs); color: var(--faint); flex: none; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; flex: none; }
@@ -2074,7 +2074,7 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
   animation: app-dialog-enter 160ms cubic-bezier(.2,.75,.25,1) both;
 }
 .app-dialog.danger { border-top-color: var(--danger); }
-.cost-details-dialog { width: min(760px, 100%); max-height: calc(var(--app-viewport-height) - 44px); overflow: auto; }
+.cost-details-dialog { width: min(980px, 100%); max-height: calc(var(--app-viewport-height) - 44px); overflow: auto; }
 .cost-details-scope { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; color: var(--muted); }
 .cost-details-body { margin-top: 16px; }
 .cost-details-total { color: var(--text); font-size: var(--fs-lg); }
@@ -2216,7 +2216,8 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
 .queue-copy-edit:hover .t, .queue-copy-edit:focus-visible .t { color:var(--accent); }
 .task-center-copy .t { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:var(--fs-sm); }
 .task-center-copy .s { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:var(--fs-xs) var(--mono); color:var(--faint); }
-.workflow-lead { padding:7px 0; font:var(--fs-xl) var(--mono); color:var(--text); }
+.workflow-lead { padding:7px 0; font-size:var(--fs-sm); color:var(--text); }
+.pre-block[hidden] { display:none; }
 .profile-editor { display:block; height:150px; margin-top:8px; margin-bottom:8px; white-space:pre-wrap; }
 .group > .btn + .note { margin-top:7px; }
 
@@ -2265,7 +2266,8 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
 }
 
 /* Goal */
-.goal-empty { width:min(680px,100%); padding:10px 0; }
+.goal-empty { width:100%; padding:10px 0; }
+.goal-head-actions .btn { white-space:nowrap; }
 .goal-empty-title { font-size:var(--fs-xl); font-weight:600; margin-bottom:4px; }
 .goal-create-form { display:grid; gap:9px; margin-top:20px; }
 .goal-create-form textarea.goal-input { min-height:68px; resize:vertical; line-height:1.45; }
@@ -2351,8 +2353,9 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
 }
 
 @media (max-width: 1180px) {
+  /* The drawer opens under the topbar, so its buttons stay reachable. */
   .sidebar {
-    position: fixed; right: 0; top: 0; bottom: auto; z-index: 45; height:var(--app-viewport-height);
+    position: fixed; right: 0; top: 44px; bottom: auto; z-index: 45; height:calc(var(--app-viewport-height) - 44px);
     width: min(380px, calc(var(--app-viewport-width) - 48px)); max-width: var(--app-viewport-width);
     background: var(--bg); box-shadow: -12px 0 36px rgba(0,0,0,.38);
     transform: translateX(0); visibility: visible;
@@ -2363,7 +2366,7 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
   }
   .sidebar-close { display: block; }
   .sidebar-backdrop {
-    display:block; position:fixed; inset:0; z-index:44;
+    display:block; position:fixed; inset:44px 0 0 0; z-index:44;
     background:rgba(0,0,0,.34); cursor:default;
     opacity:1; visibility:visible; transition:opacity 180ms ease, visibility 180ms linear;
   }
@@ -2379,16 +2382,16 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
    classes are driven by the effective viewport after UI zoom, so 125–140%
    uses the same compact layouts as a genuinely narrower window. */
 :root.ui-scale-compact .sidebar {
-  position:fixed; right:0; top:0; bottom:auto; z-index:45;
+  position:fixed; right:0; top:44px; bottom:auto; z-index:45;
   width:min(380px, calc(var(--app-viewport-width) - 48px)); max-width:var(--app-viewport-width);
-  height:var(--app-viewport-height); background:var(--bg); box-shadow:-12px 0 36px rgba(0,0,0,.38);
+  height:calc(var(--app-viewport-height) - 44px); background:var(--bg); box-shadow:-12px 0 36px rgba(0,0,0,.38);
   transform:translateX(0); visibility:visible; transition:transform 180ms ease, visibility 180ms linear;
 }
 :root.ui-scale-compact .shell.sidebar-hidden .sidebar { display:flex; transform:translateX(100%); visibility:hidden; pointer-events:none; }
 :root.ui-scale-compact .sidebar-close { display:block; }
 :root.ui-scale-compact .sidebar-backdrop {
-  display:block; position:fixed; inset:0 auto auto 0; z-index:44;
-  width:var(--app-viewport-width); height:var(--app-viewport-height);
+  display:block; position:fixed; inset:44px auto auto 0; z-index:44;
+  width:var(--app-viewport-width); height:calc(var(--app-viewport-height) - 44px);
   background:rgba(0,0,0,.34); cursor:default; opacity:1; visibility:visible;
 }
 :root.ui-scale-compact .shell.sidebar-hidden .sidebar-backdrop { display:block; opacity:0; visibility:hidden; pointer-events:none; }
@@ -2418,11 +2421,14 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
   .panel { width: calc(var(--app-viewport-width) - 24px); height: calc(var(--app-viewport-height) - 24px); }
   .panel-nav { width: 156px; }
   .panel-content { padding-left: 16px; padding-right: 16px; }
-  .knob-row { flex-wrap: wrap; }
-  .knob-row .k-name { flex-basis: calc(100% - 70px); }
-  .knob-row .k-next { order: 2; margin-left: auto; }
-  .knob-row .k-val, .knob-row .seg, .knob-row input.k-edit, .knob-row .k-currency, .knob-row .k-effort { order: 3; }
-  .knob-row .k-src { order: 4; margin-left: auto; }
+  /* Every row the same: title and description, then one left-aligned line
+     with value, control and source. */
+  .knob-row { flex-wrap: wrap; justify-content: flex-start; }
+  .knob-row .k-name { flex: 1 1 100%; min-width: 0; }
+  .knob-row .k-next { order: 2; flex: 1 1 100%; }
+  .knob-row .k-val, .knob-row .seg, .knob-row input.k-edit, .knob-row .k-edit-wrap, .knob-row .k-currency, .knob-row .k-effort, .knob-row select.field-select { order: 3; }
+  .knob-row .k-val:empty { display: none; }
+  .knob-row .k-src { order: 4; margin-left: 0; width: auto; text-align: left; }
 }
 @media (max-width: 720px) {
   .usage-lead { grid-template-columns: minmax(0, 1fr); }
@@ -2952,3 +2958,26 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
 }
 
 .k-warn[hidden] { display: none; }
+/* Statistics labels start with a capital letter, whichever catalog text
+   (lowercase "provider", "model", "delegation") they come from. */
+.stat-row > span:first-child::first-letter { text-transform: uppercase; }
+.toggle-row[hidden] { display: none; }
+@media (max-width: 900px) {
+  .knob-row.knob-row-currency .k-name { flex-basis: 100%; }
+}
+.cost-details-total::first-letter { text-transform: uppercase; }
+/* Tasks tab: the task list takes the height of its rows (at most half the
+   pane); helper agents follow right below instead of from the middle. */
+#tab-tasks #task-list { flex: 0 1 auto; max-height: 50%; }
+/* The last side tab keeps the same inner margin as the first. */
+.side-tabs { padding-inline: 4px; }
+/* Light theme: the selected segment is clearly marked. */
+:root[data-theme="light"] .seg button.on { background: var(--accent-soft); color: var(--text); box-shadow: inset 0 0 0 1px var(--accent); }
+/* Native checkboxes and radios use the app accent on every theme. */
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
+/* Selects in panel rows share one width (Appearance: language and fonts). */
+.panel-content .toggle-row > select.field-select { width: min(260px, 100%); flex: none; }
+/* Side panel header actions start with a capital letter, like "Refresh". */
+.side-label button::first-letter { text-transform: uppercase; }
+/* Header links read like the other actions: capital first letter. */
+.g-act::first-letter { text-transform: uppercase; }

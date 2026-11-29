@@ -101,7 +101,7 @@ sections.models = async function () {
     bulkButtons.forEach(function (item) {
       item.button.disabled = !filtered.length || filtered.every(function (m) { return !!m.hidden === item.hidden; });
     });
-    if (!filtered.length) rows.appendChild(i18nEl("div", "note model-no-matches", "model.noMatches"));
+    if (!filtered.length) rows.appendChild(i18nEl("div", "note model-no-matches", providerModels.length ? "model.noMatches" : "model.noModels"));
     filtered.forEach(function (m) {
       var row = el("div", "list-row");
       row.appendChild(el("span", "state-dot " + (m.hidden ? "off" : "on")));
@@ -155,7 +155,7 @@ sections.runtime = async function () {
   panelContent.innerHTML = "";
   var intro = el("div", "runtime-intro");
   var introCopy = el("div");
-  introCopy.appendChild(i18nEl("div", "runtime-title", "runtime.title"));
+  // The panel title already names the section; no second heading.
   introCopy.appendChild(i18nEl("div", "note", "runtime.hint"));
   intro.appendChild(introCopy);
   var refreshAll = i18nEl("button", "btn", "common.refresh"); refreshAll.type = "button";
@@ -170,7 +170,8 @@ sections.runtime = async function () {
   if (seq !== runtimeRenderSeq || currentSection !== "runtime") return;
   var providers = got.providers || [];
   if (!providers.length) {
-    panelContent.appendChild(i18nEl("div", "runtime-empty", "runtime.empty"));
+    // Same empty-state style as the Providers list.
+    panelContent.appendChild(i18nEl("div", "note", "runtime.empty"));
     return;
   }
   var list = el("div", "runtime-list"); panelContent.appendChild(list);

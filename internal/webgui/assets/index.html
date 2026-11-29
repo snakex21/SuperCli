@@ -59,13 +59,15 @@
 
       <section class="phone-panel" id="phone-panel" role="dialog" aria-labelledby="phone-title" hidden>
         <header><h2 id="phone-title" data-i18n="phone.title">Phone access</h2><button id="phone-close" class="icon-btn" type="button" data-i18n-aria="common.close">×</button></header>
-        <label class="phone-switch"><input id="phone-enabled" type="checkbox" role="switch"><span data-i18n="phone.title">Phone access</span></label>
+        <label class="phone-switch"><input id="phone-enabled" type="checkbox" role="switch"><span data-i18n="phone.allow">Allow access from my phone</span></label>
         <p id="phone-status" role="status"></p><progress id="phone-progress" hidden></progress>
-        <div class="phone-actions phone-pairing"><div id="phone-qr"></div><button id="phone-copy" type="button" data-i18n="phone.copyLink" disabled>Copy link</button></div>
-        <label for="phone-link" data-i18n="phone.link">One-time pairing link</label>
-        <input id="phone-link" readonly autocomplete="off" spellcheck="false">
-        <div class="phone-actions"><button id="phone-new-code" type="button" data-i18n="phone.newCode">Show new code</button><button id="phone-disconnect" type="button" data-i18n="phone.disconnect">Disconnect</button></div>
-        <p id="phone-expires"></p><p data-i18n="phone.security">Your phone has full control. Share this one-time link only with your own phone. API keys stay on the PC. Access closes after 24 hours without a message from the phone or when the app exits.</p>
+        <div id="phone-pairing-area" hidden>
+          <div class="phone-actions phone-pairing"><div id="phone-qr"></div><button id="phone-copy" type="button" data-i18n="phone.copyLink" disabled>Copy link</button></div>
+          <label for="phone-link" data-i18n="phone.link">One-time pairing link</label>
+          <input id="phone-link" readonly autocomplete="off" spellcheck="false">
+          <div class="phone-actions"><button id="phone-new-code" type="button" data-i18n="phone.newCode">Show new code</button><button id="phone-disconnect" type="button" data-i18n="phone.disconnect">Disconnect</button></div>
+          <p id="phone-expires"></p>
+        </div><p data-i18n="phone.security">Your phone has full control. Share this one-time link only with your own phone. API keys stay on the PC. Access closes after 24 hours without a message from the phone or when the app exits.</p>
       </section>
       <dialog id="phone-consent" class="phone-consent" aria-labelledby="phone-download-title">
         <h2 id="phone-download-title" data-i18n="phone.downloadTitle">Download cloudflared?</h2>

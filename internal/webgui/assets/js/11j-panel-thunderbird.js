@@ -14,19 +14,27 @@ sections.thunderbird = async function () {
   var bridge = info.bridge || {};
 
   var facts = el("div", "data-facts");
-  [[bridge.paired ? "tb.paired" : "tb.notPaired"], [bridge.connected ? "tb.connected" : "tb.disconnected"]].forEach(function (item) {
+  // Two facts, each with its own heading: pairing and connection.
+  [["tb.pairing", bridge.paired ? "tb.paired" : "tb.notPaired"], ["tb.connection", bridge.connected ? "tb.connected" : "tb.disconnected"]].forEach(function (item) {
     var fact = el("div", "data-fact");
-    fact.appendChild(el("span", "", "Thunderbird"));
-    fact.appendChild(el("strong", "", t(item[0])));
+    fact.appendChild(i18nEl("span", "", item[0]));
+    fact.appendChild(i18nEl("strong", "", item[1]));
     facts.appendChild(fact);
   });
   panelContent.appendChild(facts);
 
   var detail = [];
-  if (bridge.message && bridge.state !== "connected") detail.push(bridge.message);
+  // Known states read in the UI language; an unknown problem (port, file)
+  // stays as reported.
+  var stateKey = "";
+  if (bridge.state === "pairing") stateKey = "tb.msgPairing";
+  else if (bridge.state === "unpaired" && !bridge.pairing_problem) stateKey = "tb.msgUnpaired";
+  else if (bridge.state === "disconnected") stateKey = bridge.legacy_extension ? "tb.msgLegacy" : (bridge.last_rejected ? "tb.msgRejected" : "tb.msgNotRunning");
+  if (stateKey) detail.push(t(stateKey));
+  else if (bridge.message && bridge.state !== "connected") detail.push(bridge.message);
   if (bridge.connected && info.status && info.status.extensionVersion) detail.push("Thunderbird AI Bridge " + info.status.extensionVersion);
   else if (bridge.extension_version) detail.push("Thunderbird AI Bridge " + bridge.extension_version);
-  if (bridge.host_id) detail.push("host " + String(bridge.host_id).slice(0, 8) + " · " + (bridge.addr || ""));
+  if (bridge.host_id) detail.push(t("tb.address").replace("{addr}", bridge.addr || "").replace("{id}", String(bridge.host_id).slice(0, 8)));
   detail.forEach(function (line) { panelContent.appendChild(el("div", "note", line)); });
 
   var group = el("div", "group data-group");
@@ -57,7 +65,7 @@ sections.thunderbird = async function () {
     } catch (e) { toast(e.message); }
     finally { pairBtn.disabled = false; }
   });
-  row.appendChild(el("div", "data-action-copy")).appendChild(el("strong", "", t("tb.pair")));
+  row.appendChild(el("div", "data-action-copy")).appendChild(i18nEl("span", "note", "tb.pairDesc"));
   row.appendChild(pairBtn);
   group.appendChild(row);
   group.appendChild(code);
@@ -72,7 +80,7 @@ sections.thunderbird = async function () {
       catch (e) { toast(e.message); }
       sections.thunderbird();
     });
-    unpairRow.appendChild(el("div", "data-action-copy")).appendChild(el("strong", "", t("tb.unpair")));
+    unpairRow.appendChild(el("div", "data-action-copy")).appendChild(i18nEl("span", "note", "tb.unpairDesc"));
     unpairRow.appendChild(unpairBtn);
     group.appendChild(unpairRow);
   }

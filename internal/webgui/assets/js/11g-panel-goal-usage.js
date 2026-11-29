@@ -343,7 +343,8 @@ function renderUsageInspector(stats) {
   var factsSection = el("section", "usage-section");
   factsSection.appendChild(i18nEl("h3", "usage-section-title", "usage.details"));
   var facts = el("dl", "usage-facts");
-  facts.appendChild(usageFact(t("stats.provider"), stats.session.provider || "—", stats.session.providerType));
+  // The provider type is noted only when it differs from the name ("echo / echo").
+  facts.appendChild(usageFact(t("stats.provider"), stats.session.provider || "—", stats.session.providerType && stats.session.providerType !== stats.session.provider ? stats.session.providerType : ""));
   facts.appendChild(usageFact(t("stats.model"), modelDisplayName(selectedModelID(stats.session.model) || stats.model)));
   facts.appendChild(usageFact(t("stats.inputTokens"), fmtInteger(stats.tokens.input)));
   facts.appendChild(usageFact(t("stats.outputTokens"), fmtInteger(stats.tokens.output)));

@@ -31,7 +31,14 @@
 .phone-panel header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .phone-panel h2, .phone-consent h2 { margin:0; font-size:var(--fs-lg); }
 .phone-switch { display:flex; align-items:center; gap:12px; min-height:44px; cursor:pointer; }
-.phone-switch input { width:24px; height:24px; }
+/* A switch like the rest of the app, not a large native checkbox. */
+.phone-switch input { appearance:none; -webkit-appearance:none; position:relative; flex:none; width:36px; height:20px; margin:0; border-radius:10px; background:var(--line-strong); cursor:pointer; transition:background .15s; }
+.phone-switch input::before { content:""; position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:var(--text); transition:transform .15s; }
+.phone-switch input:checked { background:var(--accent); }
+.phone-switch input:checked::before { transform:translateX(16px); }
+.phone-switch input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.phone-switch input:disabled { opacity:.5; cursor:default; }
+#phone-pairing-area[hidden] { display:none; }
 .phone-panel p, .phone-consent p { font-size:var(--fs-sm); line-height:1.5; overflow-wrap:anywhere; }
 .phone-panel progress, #phone-link { width:100%; }
 #phone-link { box-sizing:border-box; min-height:44px; margin:6px 0; padding:8px; color:var(--text); background:var(--bg); border:1px solid var(--line-strong); }

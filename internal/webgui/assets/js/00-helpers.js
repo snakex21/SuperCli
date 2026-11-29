@@ -45,8 +45,8 @@ function fmtTok(n) {
   return String(n);
 }
 function fmtSize(b) {
-  if (b >= 1048576) return (b / 1048576).toFixed(1) + " MB";
-  if (b >= 1024) return (b / 1024).toFixed(1) + " KB";
+  if (b >= 1048576) return fmtDecimal1(b / 1048576) + " MB";
+  if (b >= 1024) return fmtDecimal1(b / 1024) + " KB";
   return b + " B";
 }
 function fmtWhen(iso) {

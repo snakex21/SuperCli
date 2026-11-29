@@ -240,6 +240,9 @@ function costPrimary(cost) {
   return t("cost.unknownValue");
 }
 function costMeta(cost) {
+  // "Runs locally", "Free" and "No price data" already say the state: no
+  // second label repeating it.
+  if (["local", "free", "unknown"].indexOf(normalizedCostState(cost)) >= 0 && cost.source !== "fx_missing") return "";
   var parts = [costStateLabel(cost)];
   var source = costSourceLabel(cost.source);
   if (source && ["estimated", "manual", "partial"].indexOf(normalizedCostState(cost)) >= 0) parts.push(source);
@@ -325,7 +328,8 @@ function appendSidebarCost(parent, cost, providerTypes) {
   if (state === "subscription" && cost.subscriptionUsage && cost.subscriptionUsage.length) {
     block.appendChild(renderSubscriptionSummary(cost.subscriptionUsage, true));
   } else {
-    block.appendChild(el("span", "side-cost-meta", costMeta(cost)));
+    var meta = costMeta(cost);
+    if (meta) block.appendChild(el("span", "side-cost-meta", meta));
     var mixed = subscriptionAccountsFor(cost.subscriptionUsage, providerTypes || []);
     if (mixed.length) block.appendChild(renderSubscriptionSummary(mixed, true));
   }
@@ -469,9 +473,12 @@ function renderUsageDetails(data) {
     }));
   });
   body.appendChild(el("div", "cost-details-total", t("stats.totalTokens") + ": " + fmtInteger(totals.total)));
-  body.appendChild(i18nEl("p", "cost-details-caption", "usage.partsNote"));
-  body.appendChild(i18nEl("p", "cost-details-caption", "usage.unreported"));
-  body.appendChild(i18nEl("p", "cost-details-caption", "usage.partialNote"));
+  // The notes explain table values: shown only when there is a table.
+  if (rows.length) {
+    body.appendChild(i18nEl("p", "cost-details-caption", "usage.partsNote"));
+    body.appendChild(i18nEl("p", "cost-details-caption", "usage.unreported"));
+    body.appendChild(i18nEl("p", "cost-details-caption", "usage.partialNote"));
+  }
   if (hasLegacy) body.appendChild(i18nEl("p", "cost-details-caption usage-legacy-note", "usage.legacyNote"));
   appendUsageOutputCharts(body, rows);
   if (rows.some(function (row) { return row.has_timing; })) body.appendChild(i18nEl("p", "cost-details-caption", "usage.timingNote"));
@@ -666,7 +673,8 @@ function renderCostDetails(data, fetchRates) {
   var total = normalizeStats({cost: data.total, subscription_usage: data.subscription_usage}).cost;
   total.currency = data.currency || total.currency;
   var summary = el("div", "cost-details-total", t(normalizedCostState(total) === "subscription" ? "subscription.usage" : "stats.totalCost") + ": " + costPrimary(total));
-  summary.appendChild(el("span", "cost-details-caption", costMeta(total)));
+  var totalMeta = costMeta(total);
+  if (totalMeta) summary.appendChild(el("span", "cost-details-caption", totalMeta));
   body.appendChild(summary);
   if (total.state === "subscription") body.appendChild(renderSubscriptionSummary(total.subscriptionUsage || []));
   else {
@@ -1397,7 +1405,7 @@ function appendModesSection(box, cfg) {
     }, "stats.advModelDef");
     box.appendChild(rowA);
     if ((knobA.raw || "").trim().toLowerCase() !== "off")
-      appendEffortRow(box, knobs.advisor_reasoning_effort, "effort.advisor", "effort.hint");
+      appendEffortRow(box, knobs.advisor_reasoning_effort, "effort.advisor", "effort.hint.advisor");
   }
   // Sprawdzanie (review_model) — after the work is done the chosen model
   // checks the changes and sends notes back to the main model. The picker's
@@ -1412,7 +1420,7 @@ function appendModesSection(box, cfg) {
     }, "stats.reviewModelOff");
     box.appendChild(rowR);
     if ((knobR.raw || "").trim() && (knobR.raw || "").trim().toLowerCase() !== "off")
-      appendEffortRow(box, knobs.review_reasoning_effort, "effort.review", "effort.hint");
+      appendEffortRow(box, knobs.review_reasoning_effort, "effort.review", "effort.hint.review");
   }
   // Darwin — off by default (N candidates = N× cost); on offers the tool.
   if (knobD) {
@@ -1427,7 +1435,7 @@ function appendModesSection(box, cfg) {
     if (cur === "on") {
       appendDarwinModelRow(box, knobs.darwin_models);
       appendDarwinPoolRow(box, knobs.darwin_pool_size);
-      appendEffortRow(box, knobs.darwin_reasoning_effort, "effort.darwin", "effort.hint");
+      appendEffortRow(box, knobs.darwin_reasoning_effort, "effort.darwin", "effort.hint.darwin");
     }
   }
 }

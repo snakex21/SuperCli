@@ -30,7 +30,7 @@ sections.accounts = async function () {
     row.setAttribute("data-patch-key", "codex-row|" + a.label + "|" + (a.login_in_progress ? "busy" : a.logged_in ? "in" : "out"));
     var main = el("div", "lr-main");
     var title = el("div", "lr-title");
-    title.innerHTML = "<strong>" + escHtml(a.label) + "</strong> " +
+    title.innerHTML = "<strong>" + escHtml(a.label === "default" ? t("acct.defaultName") : a.label) + "</strong> " +
       (a.login_in_progress ? '<span class="note">' + escHtml(t("acct.loggingIn")) + "</span>"
         : a.logged_in ? '<span style="color:var(--ok)">●</span>'
         : '<span class="note">' + escHtml(t("acct.loggedOut")) + "</span>");
@@ -255,8 +255,15 @@ function renderCodexUsageDashboard(data, onUpdated) {
     });
     return button;
   }
-  head.appendChild(refreshButton("acct.usage.refreshAll", {all: true}));
+  var accounts = (data.accounts || []).filter(function (account) { return account.logged_in; });
+  // Nothing to refresh or count before an account is signed in: one line
+  // says what to do (the sign-in button is in the account list above).
+  if (accounts.length) head.appendChild(refreshButton("acct.usage.refreshAll", {all: true}));
   root.appendChild(head);
+  if (!accounts.length) {
+    root.appendChild(i18nEl("p", "usage-empty", "acct.usage.noAccounts"));
+    return root;
+  }
   var summary = data.usage_summary || {}, summaryLine = el("div", "codex-usage-summary");
   [["accounts", "accounts"], ["available", "available"], ["exhausted", "exhausted"], ["unknown", "unknown"], ["stale", "stale"]].forEach(function (field) {
     var count = summary[field[0]];
@@ -265,8 +272,6 @@ function renderCodexUsageDashboard(data, onUpdated) {
   });
   root.appendChild(summaryLine);
   root.appendChild(i18nEl("p", "usage-caption", "acct.usage.aggregateHint"));
-  var accounts = (data.accounts || []).filter(function (account) { return account.logged_in; });
-  if (!accounts.length) root.appendChild(i18nEl("div", "usage-empty", "acct.usage.noAccounts"));
   accounts.forEach(function (account) {
     var state = codexUsageAccountState(account), usage = account.usage || {};
     var card = el("article", "codex-usage-account " + state);
@@ -370,7 +375,6 @@ async function renderMcpList() {
   imageGroup.appendChild(i18nEl("div", "g-label", "mcp.imageMode"));
   var imageRow = el("div", "knob-row");
   var imageName = el("span", "k-name");
-  imageName.appendChild(i18nEl("span", "", "mcp.imageMode"));
   imageName.appendChild(i18nEl("small", "", "mcp.imageModeHint"));
   imageRow.appendChild(imageName);
   var imageSeg = el("span", "seg");

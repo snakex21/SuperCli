@@ -72,10 +72,12 @@ sections.data = async function () {
   panelContent.appendChild(backup);
 
   var danger = el("div", "group data-group danger-zone"); danger.appendChild(i18nEl("div", "g-label", "data.danger"));
-  function destructiveAction(labelKey, hintKey, action, after) {
-    var button = el("button", "btn danger", t(labelKey)); button.type = "button"; button.disabled = streaming;
+  // The row describes the action; the confirmation asks. Nothing to delete:
+  // the button is disabled.
+  function destructiveAction(labelKey, hintKey, confirmKey, action, count, after) {
+    var button = el("button", "btn danger", t(labelKey)); button.type = "button"; button.disabled = streaming || count === 0;
     button.addEventListener("click", async function () {
-      if (!await appConfirm(t(hintKey), {
+      if (!await appConfirm(t(confirmKey), {
         title: t(labelKey), danger: true, confirmLabel: t("common.remove"),
       })) return;
       button.disabled = true;
@@ -84,8 +86,8 @@ sections.data = async function () {
     });
     danger.appendChild(dataAction(t(labelKey), t(hintKey), button));
   }
-  destructiveAction("data.clearSessions", "data.confirmSessions", "sessions", function () { newSession(); loadSessions(); renderStats(); });
-  destructiveAction("data.clearMemory", "data.confirmMemory", "memory", function () {});
+  destructiveAction("data.clearSessions", "data.clearSessionsHint", "data.confirmSessions", "sessions", status.sessions, function () { newSession(); loadSessions(); renderStats(); });
+  destructiveAction("data.clearMemory", "data.clearMemoryHint", "data.confirmMemory", "memory", status.memory_entries, function () {});
   panelContent.appendChild(danger);
 };
 
@@ -346,7 +348,8 @@ function renderGoalPanel(got) {
   var create = i18nEl("button", "btn", "goal.create");
   create.type = "button";
   create.addEventListener("click", function () { goalCreateOpen = true; panelContent.innerHTML = ""; panelContent.appendChild(controls); renderGoalCreate(); });
-  controls.appendChild(create);
+  // Without a goal the form below is already open: one "Create goal" button.
+  if (got) controls.appendChild(create);
   panelContent.appendChild(controls);
   renderUnassignedGoals();
   renderPausedGoals();

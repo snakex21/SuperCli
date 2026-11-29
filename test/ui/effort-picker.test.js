@@ -73,6 +73,6 @@ test('new effort labels and hints exist in all 27 GUI and TUI catalogs', () => {
  const files = readDir(sourcePath(assets,'locales')).filter(f => f.endsWith('.json')); assert.equal(files.length,27);
  for (const file of files) for (const dir of [sourcePath(assets,'locales'), sourcePath(assets,'../../system/uilang/catalogs')]) {
   const c = JSON.parse(readSource(sourcePath(dir,file),'utf8'));
-  for (const key of ['effort.advisor','effort.review','effort.darwin','effort.hint']) assert.ok(c[key], file+': '+key);
+  for (const key of ['effort.advisor','effort.review','effort.darwin','effort.hint.advisor','effort.hint.review','effort.hint.darwin']) assert.ok(c[key], file+': '+key);
  }
 });

@@ -216,14 +216,16 @@ function renderClaudeUsageDashboard(data, onUpdated) {
   if (data.logged_in) {
     actions.appendChild(claudeActionButton("token", "acct.refreshTok"));
     actions.appendChild(claudeActionButton("usage", "subscription.refresh"));
-  } else {
+  } else if (!onUpdated) {
+    // In the Accounts panel the account list above has the one sign-in
+    // button; elsewhere the dashboard offers it itself.
     var login = claudeActionButton("login", claudeLogin.busy ? "acct.loggingIn" : expired ? "claude.relogin" : "claude.login");
     login.disabled = claudeLogin.busy;
     actions.appendChild(login);
   }
   head.appendChild(actions); root.appendChild(head);
   if (!data.logged_in && !expired) {
-    root.appendChild(el("p", "usage-caption", t("claude.disconnected")));
+    root.appendChild(i18nEl("p", "usage-empty", "claude.usage.noAccount"));
     return root;
   }
   // Order is stable (caption, bars, extras, then messages) so a refresh that

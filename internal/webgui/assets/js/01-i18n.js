@@ -107,6 +107,25 @@ var SYSTEM_TEXTS = [
   { key: "notice.autoResume", re: /^auto-resume: (worker-\d+) resumed automatically \(stopped by (.+?)\), (\d+)\/(\d+) today$/, args: ["worker", "reason", "n", "max"] },
   // Keep in sync with doctor.go (provider config check).
   { key: "doctor.noProviders", re: /^no configured providers · (\d+) known model\(s\)$/, args: ["n"] },
+  // Doctor details (doctor.go): known values read in the UI language; paths,
+  // sizes and URLs stay as reported.
+  { key: "doctor.dbOk", re: /^([\s\S]+) · (\S+) · quick_check ok$/, args: ["path", "size"] },
+  { key: "doctor.notConfigured", re: /^not configured$/, args: [] },
+  { key: "doctor.notCreated", re: /^([\s\S]+) not created yet$/, args: ["path"] },
+  { key: "doctor.sessionsVisible", re: /^(\d+) recent session\(s\) visible$/, args: ["n"] },
+  { key: "doctor.providersKnown", re: /^(\d+) provider\(s\) · (\d+) known model\(s\)$/, args: ["p", "m"] },
+  { key: "doctor.toolsCount", re: /^(\d+) registered · (\d+) visible$/, args: ["r", "v"] },
+  { key: "doctor.foundInPath", re: /^found in PATH$/, args: [] },
+  { key: "doctor.notFoundInPath", re: /^not found in PATH$/, args: [] },
+  { key: "doctor.optionalNotFound", re: /^optional · not found$/, args: [] },
+  { key: "doctor.notRunning", re: /^not running$/, args: [] },
+  { key: "doctor.reachableModels", re: /^reachable · (\d+) model\(s\) · (\S+)$/, args: ["n", "url"] },
+  { key: "doctor.echoOffline", re: /^echo provider \(offline\)$/, args: [] },
+  { key: "doctor.codexAuth", re: /^ChatGPT-subscription auth \(token in auth\.json in supercli-data\)$/, args: [] },
+  { key: "doctor.claudeAuth", re: /^Claude account login saved in portable claude-auth\.json$/, args: [] },
+  { key: "doctor.claudeSignedOut", re: /^Claude account is not signed in$/, args: [] },
+  { key: "doctor.urlReachable", re: /^(\S+) · reachable$/, args: ["url"] },
+  { key: "model.none", re: /^no model$/i, args: [] },
   // Keep in sync with agent.benchWaitText.
   { key: "bench.waiting", re: /^waiting for the bench slot of (worker-\d+) \((\d+:\d\d)\)$/, args: ["worker", "time"] },
   // Keep in sync with agent.SleepPollNotice.

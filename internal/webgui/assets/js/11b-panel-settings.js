@@ -4,7 +4,7 @@ sections.workflow = async function () {
   panelContent.innerHTML = "";
   panelContent.appendChild(SuperCliUI.createUserInstructionsEditor({ lang: ui.lang, className: "group", copy: instructionsCopy(), loadingText: t("common.loading") }));
   var queue = el("div", "group"); queue.appendChild(i18nEl("div", "g-label", "workflow.queue"));
-  queue.appendChild(el("div", "workflow-lead", String(promptQueue.length).padStart(2,"0") + " · " + t("composer.queued")));
+  queue.appendChild(el("div", "workflow-lead", t("composer.queued") + ": " + fmtInteger(promptQueue.length)));
   queue.appendChild(el("div", "note", t("workflow.queueHint"))); panelContent.appendChild(queue);
 
   var profile=el("div","group");profile.appendChild(i18nEl("div", "g-label", "workflow.profile"));
@@ -13,7 +13,7 @@ sections.workflow = async function () {
 
   var scratch=el("div","group");scratch.appendChild(i18nEl("div", "g-label", "workflow.scratch"));try{var sc=await j("/api/scratchpad");scratch.appendChild(el("div","file-path",sc.path));var openScratch=i18nEl("button", "btn", "common.openFolder");openScratch.addEventListener("click",function(){openWorkspaceFolder(sc.path);});scratch.appendChild(openScratch);scratch.appendChild(el("div","note",sc.notes.length?sc.notes.join(" · "):(t("workflow.scratchEmpty"))));}catch(e){scratch.appendChild(el("div","note",e.message));}panelContent.appendChild(scratch);
 
-  var hard=el("div","group");hard.appendChild(i18nEl("div", "g-label", "workflow.hard"));var run=i18nEl("button", "btn primary", "workflow.runHard"),output=el("pre","pre-block","");run.addEventListener("click",async function(){run.disabled=true;run.textContent=t("common.loading");output.textContent="";try{var report=await jpost("/api/test/hard",{});output.textContent=t(report.ok ? "common.pass" : "common.fail")+" · "+fmtDuration(report.duration_ms)+"\n"+(report.checks||[]).map(function(c){return(c.ok?"✓ ":"× ")+c.name+" · "+fmtDuration(c.duration_ms)+(c.ok?"":"\n"+c.output);}).join("\n");}catch(e){output.textContent=e.message;}finally{run.disabled=false;run.textContent=t("workflow.runHard");}});hard.appendChild(run);hard.appendChild(output);panelContent.appendChild(hard);
+  var hard=el("div","group");hard.appendChild(i18nEl("div", "g-label", "workflow.hard"));var run=i18nEl("button", "btn primary", "workflow.runHard"),output=el("pre","pre-block","");output.hidden=true;run.addEventListener("click",async function(){run.disabled=true;run.textContent=t("common.loading");output.textContent="";output.hidden=false;try{var report=await jpost("/api/test/hard",{});output.textContent=t(report.ok ? "common.pass" : "common.fail")+" · "+fmtDuration(report.duration_ms)+"\n"+(report.checks||[]).map(function(c){return(c.ok?"✓ ":"× ")+c.name+" · "+fmtDuration(c.duration_ms)+(c.ok?"":"\n"+c.output);}).join("\n");}catch(e){output.textContent=e.message;}finally{run.disabled=false;run.textContent=t("workflow.runHard");}});hard.appendChild(run);hard.appendChild(output);panelContent.appendChild(hard);
 };
 
 async function openWorkspaceFolder(path) {
@@ -40,7 +40,6 @@ sections.settings = async function () {
   // Run-scoped knobs live only in the Modes tab, so each knob has one home.
   var knobs = (got.knobs || []).filter(function (k) { return modeKeys.indexOf(k.key) < 0; });
   appendKnobGroups(panelContent, knobs, got.cost_currencies);
-  panelContent.appendChild(resumeLastSessionGroup());
   var reset = i18nEl("button", "btn danger", "set.resetAll");
   reset.addEventListener("click", async function () {
     await jpost("/api/config", { reset_all: true }).catch(function (e) { toast(e.message); });
@@ -65,6 +64,7 @@ function appendKnobGroups(parent, knobs, currencies, section) {
     group.appendChild(i18nEl("div", "g-label", label));
     rows.forEach(function (k) { placed[k.key] = true; group.appendChild(knobRow(k, currencies, section)); });
     if (label === "set.group.memory" && typeof appendMemoryExtras === "function") appendMemoryExtras(group);
+    if (label === "set.group.startup") group.appendChild(resumeLastSessionRow());
     parent.appendChild(group);
   }
   settingGroups.forEach(function (g) {
@@ -99,6 +99,8 @@ function knobDisplayValue(k) {
     "default (coordinator's model)":"setting.value.coordinator", "unlimited":"setting.value.unlimited", "default (none)":"setting.value.none", "default (main model)":"setting.value.main", "default (active model)":"setting.value.active", "default (worker model)":"setting.value.worker",
     "off (no automatic paid fallback)":"setting.value.noFallback", "none (diff-only verdict)":"setting.value.diffOnly"})[k.value];
   if (key) return t(key);
+  // The startup model/provider not chosen yet: say where it is chosen.
+  if ((k.key === "default_model" || k.key === "default_provider") && (!k.value || k.value === "—")) return t("set.value.notSet");
   // "default (on|off|auto)": a state in the UI language, never English.
   var state = String(k.value || "").match(/^default \((auto|on|off)\)$/);
   if (state) return t("setting.value.number").replace("{n}", t(state[1] === "auto" ? "set.state.auto" : "set.value." + state[1]));
@@ -113,7 +115,7 @@ function knobPlaceholder(k, full) {
   return String(full || "").length <= 24 ? full : t("set.state.default");
 }
 function knobSourceLabel(k) {
-  var key = ({"set via model picker":"set.source.modelPicker", "set via providers":"set.source.providers"})[k.source];
+  var key = ({"set via model picker":"set.source.modelPicker", "set via providers":"set.source.modelPicker"})[k.source];
   return t(key || "set.source." + k.source);
 }
 
@@ -142,7 +144,7 @@ var modesRenderID = 0;
 sections.modes = async function () {
   var id = ++modesRenderID;
   panelContent.innerHTML = "";
-  panelContent.appendChild(i18nEl("div", "note", "modes.hint"));
+  panelContent.appendChild(i18nEl("div", "note settings-intro", "modes.hint"));
   try {
     // No settings/config event exists on the sync hub: always reload on open.
     var got = await j("/api/config");
@@ -163,8 +165,10 @@ function setTextIfChanged(node, text) {
 // rebuild, no scroll jump, focus and open pickers survive.
 // The rows of the open Settings/Modes section (renewed when one renders).
 var liveKnobRows = [];
-async function refreshKnobRowsInPlace() {
-  var got = await j("/api/config");
+// The POST already answers with the saved knobs; read them again only when it
+// did not (an older server).
+async function refreshKnobRowsInPlace(got) {
+  if (!got || !Array.isArray(got.knobs)) got = await j("/api/config");
   var byKey = Object.create(null);
   (got.knobs || []).forEach(function (k) { byKey[k.key] = k; });
   liveKnobRows.forEach(function (row) {
@@ -196,10 +200,10 @@ function knobRow(k, currencyCodes, section) {
       title: t("sandbox.allowTitle"), danger: true, confirmLabel: t("dialog.confirm"),
     })) return;
     jpost("/api/config", { key: k.key, value: value })
-      .then(function () {
+      .then(function (saved) {
         if (k.key === "cost_currency") { renderStats(); refreshCostDetails(); }
         if (k.key === "memory" && typeof refreshMemoryIndicator === "function") refreshMemoryIndicator();
-        return refreshKnobRowsInPlace();
+        return refreshKnobRowsInPlace(saved);
       })
       .catch(function (e) { toast(e.message); });
   }
@@ -303,10 +307,8 @@ function knobRow(k, currencyCodes, section) {
     });
     row.appendChild(input);
     // Many parallel agents: rate limits (429), cost, local servers serialize.
-    var warn = el("div", "k-warn", t("setting.max_parallel_agents.warn"));
-    warn.setAttribute("role", "note");
-    warn.hidden = true;
-    if (k.key === "max_parallel_agents") name.appendChild(warn);
+    // The note exists only while the value is high.
+    var warn = null;
     apply = function (k) {
       // A field the user is typing in keeps its text.
       if (document.activeElement !== input) input.value = k.raw || "";
@@ -314,7 +316,15 @@ function knobRow(k, currencyCodes, section) {
       input.placeholder = k.source === "default" ? knobPlaceholder(k, full) : "";
       // The full default stays readable on hover where the field is narrow.
       input.title = k.source === "default" ? full : (k.raw || "");
-      warn.hidden = !(k.key === "max_parallel_agents" && parallelAgentsHigh(k.raw));
+      var high = k.key === "max_parallel_agents" && parallelAgentsHigh(k.raw);
+      if (high && !warn) {
+        warn = el("div", "k-warn", t("setting.max_parallel_agents.warn"));
+        warn.setAttribute("role", "note");
+        name.appendChild(warn);
+      } else if (!high && warn) {
+        name.removeChild(warn);
+        warn = null;
+      }
     };
   } else {
     var plainVal = el("span", "k-val", "");
@@ -483,23 +493,39 @@ function sessionRuntimePreferenceGroup() {
   return gs;
 }
 
-function resumeLastSessionGroup() {
-  var gs = el("div", "group");
-  var lr = el("label", "toggle-row");
-  var lc = el("span");
-  lc.appendChild(i18nEl("span", "", "session.resumeLast"));
-  lc.appendChild(i18nEl("span", "toggle-hint", "session.resumeLastHint"));
-  lr.appendChild(lc);
-  var resumeLast = document.createElement("input");
-  resumeLast.type = "checkbox";
-  resumeLast.checked = ui.resumeLastSession === true;
-  resumeLast.addEventListener("change", function () {
-    ui.resumeLastSession = resumeLast.checked;
-    saveUI();
+// "Reopen the last conversation" is a browser-side preference, drawn like the
+// other switches (state buttons and a source column) in the startup group.
+function resumeLastSessionRow() {
+  var row = el("div", "knob-row");
+  var name = i18nEl("div", "k-name", "session.resumeLast");
+  name.appendChild(i18nEl("small", "", "session.resumeLastHint"));
+  row.appendChild(name);
+  row.appendChild(el("span", "k-val", ""));
+  var seg = el("span", "seg");
+  var src = el("span", "k-src", "");
+  var buttons = [true, false].map(function (value) {
+    var b = i18nEl("button", "", value ? "set.state.on" : "set.state.off");
+    b.type = "button";
+    b.addEventListener("click", function () {
+      ui.resumeLastSession = value;
+      saveUI();
+      apply();
+    });
+    seg.appendChild(b);
+    return b;
   });
-  lr.appendChild(resumeLast);
-  gs.appendChild(lr);
-  return gs;
+  function apply() {
+    var on = ui.resumeLastSession === true;
+    buttons[0].classList.toggle("on", on);
+    buttons[1].classList.toggle("on", !on);
+    setTextIfChanged(src, t(on ? "set.source.manual" : "set.source.default"));
+    src.classList.toggle("manual", on);
+  }
+  registerLanguageRefresh(src, apply);
+  apply();
+  row.appendChild(seg);
+  row.appendChild(src);
+  return row;
 }
 
 /* ── Models (visibility management) ── */

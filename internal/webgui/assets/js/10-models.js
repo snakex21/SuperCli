@@ -202,7 +202,8 @@ function renderModelList(filter) {
     });
     list.appendChild(row);
   });
-  if (!list.children.length) list.innerHTML = '<div class="side-empty">—</div>';
+  // An empty palette says why and what to do, never a bare dash.
+  if (!list.children.length) list.appendChild(i18nEl("div", "side-empty", modelCache.length ? "model.noMatches" : "model.noModels"));
 }
 $("#model-search").addEventListener("input", function () {
   renderModelList(this.value.trim().toLowerCase());

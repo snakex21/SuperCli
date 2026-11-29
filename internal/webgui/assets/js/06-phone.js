@@ -54,6 +54,8 @@
       status.textContent = st.error || t("phone.state." + st.state);
       progress.hidden = st.state !== "downloading";
       progress.max = st.total || st.download_size; progress.value = st.downloaded;
+      // The link, code and their buttons appear only while access is on.
+      document.getElementById("phone-pairing-area").hidden = st.state !== "on";
       document.getElementById("phone-new-code").disabled = st.state !== "on";
       document.getElementById("phone-disconnect").disabled = st.state === "off" || st.state === "error";
       if (st.state === "on") {
