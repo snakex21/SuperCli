@@ -131,7 +131,7 @@ func TestFix1038WorkerPhaseBadgeHeldBannerAndResume(t *testing.T) {
 	app.waitJS("second spawn done", `!streaming&&document.querySelector('#stream').textContent.includes('Spawned SPAWN second')`, 15*time.Second)
 
 	// (a) The phase says the model is still writing the call, with its size.
-	app.waitJS("args phase", `[...document.querySelectorAll('#worker-overview .worker-overview-live:not([hidden])')].some(n=>n.textContent.startsWith('Tworzy plik… · ')&&n.title.includes('7,2 KB'))`, 15*time.Second)
+	app.waitJS("args phase", `[...document.querySelectorAll('#worker-overview .worker-overview-live:not([hidden])')].some(n=>n.textContent.startsWith('Zapisuje plik… · ')&&n.title.includes('7,2 KB'))`, 15*time.Second)
 	// (c) Coordinator idle, two workers running: the badge says so.
 	app.waitJS("badge", `document.querySelector('#background-agents').textContent.includes('Pracuje w tle (2)')`, 10*time.Second)
 	var v fix1038View
@@ -150,7 +150,7 @@ func TestFix1038WorkerPhaseBadgeHeldBannerAndResume(t *testing.T) {
 	app.waitJS("held banner", `!document.querySelector('#wake-held').hidden`, 20*time.Second)
 	app.eval(fix1038State, &v)
 	t.Logf("held: %+v", v)
-	if !strings.Contains(v.HeldText, "Automatyczne wybudzanie wstrzymane") || !strings.Contains(v.HeldText, "czeka 1 raport") || !strings.Contains(v.HeldText, "Wznów") || v.Acks != 1 {
+	if !strings.Contains(v.HeldText, "Automatyczne wybudzanie wstrzymane") || !strings.Contains(v.HeldText, "czekające raporty agentów: 1") || !strings.Contains(v.HeldText, "Wznów") || v.Acks != 1 {
 		t.Fatalf("held banner wrong: %+v", v)
 	}
 	app.cleanShot("1038_wake_held_banner", false)

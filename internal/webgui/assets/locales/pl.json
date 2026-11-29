@@ -1268,7 +1268,7 @@
   "task.restart": "Uruchom ponownie",
   "task.activityLoading": "Wczytywanie wywołań narzędzi tego przebiegu…",
   "background.working": "Pracuje w tle ({n})",
-  "background.heldBanner": "Automatyczne wybudzanie wstrzymane (limit: {limit} automatycznych tur z rzędu bez postępu) — czekające raporty agentów: {n}.",
+  "background.heldBanner": "Automatyczne wybudzanie wstrzymane (limit automatycznych tur z rzędu bez postępu: {limit}) — czekające raporty agentów: {n}.",
   "background.resume": "Wznów",
   "background.resumeFailed": "Nie udało się wznowić automatycznego wybudzania",
   "task.liveArgs": "model pisze: {tool} ({size}) · {time}",

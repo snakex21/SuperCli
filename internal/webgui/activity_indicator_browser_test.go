@@ -139,7 +139,7 @@ async function checkCardClocksStop(){try{
 function checkActivityStates(){return run(function(){
   check(!fixtureErrors.length,'fixture errors: '+fixtureErrors.join('; '));
   var T=1000000,m=runActivityNew(T);
-  check(label(m,T)==='Myśli…','start: '+label(m,T));
+  check(label(m,T)==='Rozumuje…','start: '+label(m,T));
   runActivityNote(m,{type:'message',text:'Hej'},T+10);
   runActivityNote(m,{type:'message',text:' dalej'},T+1500);
   check(label(m,T+2000)==='Pisze odpowiedź…','writing: '+label(m,T+2000));
@@ -175,7 +175,7 @@ function checkActivityStates(){return run(function(){
   var rv=runActivityView(r,T+3200);
   check(rv.label==='Ponawia po błędzie połączenia (2/5)'&&rv.step==='0:03','retry clock from the first attempt: '+rv.label+' '+rv.step);
   runActivityNote(m,{type:'notice',text:'fake: rate limited (HTTP 429) — retrying in 1m0s (retry 1/3)'},T+17000);
-  check(label(m,T+18100)==='Limit zapytań, ponawia (1/3)','rate limit: '+label(m,T+18100));
+  check(label(m,T+18100)==='Limit żądań, ponawia (1/3)','rate limit: '+label(m,T+18100));
   runActivityNote(m,{type:'tool_call',id:'c5',name:'send_message',args:args({to:'worker-2',message:'dalej'})},T+19000);
   check(label(m,T+20100)==='Czeka na: Worker 2','send_message: '+label(m,T+20100));
   runActivityNote(m,{type:'tool_call',id:'c6',name:'task',args:args({prompt:'tło',async:true})},T+20200);
@@ -195,7 +195,7 @@ function checkActivityStates(){return run(function(){
   check(label(n,T+43000)==='Brak połączenia — czekam na sieć (0:42)…','network wait: '+label(n,T+43000));
   check(!runActivityView(n,T+600000).silent,'network wait warned about silence');
   runActivityNote(n,{type:'network_wait',status:'ok',output:String(T+1000)},T+700000);
-  check(label(n,T+702000)==='Myśli…','network status not cleared: '+label(n,T+702000));
+  check(label(n,T+702000)==='Rozumuje…','network status not cleared: '+label(n,T+702000));
   // A broken stream's shown text is withdrawn before the retried request.
   var node=addAssistantMsg();appendAssistantSource(node,'Budowanie modu zakończo');renderAssistant(node);
   var kept=discardAssistantStream(node,'Budowanie modu zakończo','');
@@ -210,18 +210,18 @@ function checkActivityStates(){return run(function(){
 });}
 function checkActivityDebounce(){return run(function(){
   var T=2000000,m=runActivityNew(T);
-  check(label(m,T+5000)==='Myśli…','thinking');
+  check(label(m,T+5000)==='Rozumuje…','thinking');
   // A 400 ms read never flashes; the thinking clock keeps running.
   runActivityNote(m,{type:'tool_call',id:'r1',name:'read_lines',args:args({path:'a.go'})},T+5000);
   var mid=runActivityView(m,T+5300);
-  check(mid.label==='Myśli…'&&mid.step==='0:05','short step flashed: '+JSON.stringify(mid));
+  check(mid.label==='Rozumuje…'&&mid.step==='0:05','short step flashed: '+JSON.stringify(mid));
   runActivityNote(m,{type:'tool_result',id:'r1'},T+5400);
   runActivityNote(m,{type:'reasoning',text:'…'},T+5500);
   var after=runActivityView(m,T+6000);
-  check(after.label==='Myśli…'&&after.step==='0:06','thinking clock reset by a hidden step: '+JSON.stringify(after));
+  check(after.label==='Rozumuje…'&&after.step==='0:06','thinking clock reset by a hidden step: '+JSON.stringify(after));
   // A step lasting over a second is shown, at most once per second.
   runActivityNote(m,{type:'tool_call',id:'r2',name:'ctx_execute',args:args({command:['go','build','./...']})},T+7000);
-  check(label(m,T+7500)==='Myśli…','changed before 1 s');
+  check(label(m,T+7500)==='Rozumuje…','changed before 1 s');
   check(label(m,T+8100)==='Buduje','long step not shown: '+label(m,T+8100));
   runActivityNote(m,{type:'tool_result',id:'r2'},T+8200);
   runActivityNote(m,{type:'tool_call',id:'r3',name:'web_search',args:args({query:'x'})},T+8300);
@@ -273,7 +273,7 @@ function checkActivityLine(){return run(function(){
   streaming=true;
   runActivityStart(now);
   check(!box.hidden&&getComputedStyle(status).display==='none','line not shown or #run-status duplicated');
-  check(box.querySelector('.run-activity-label').textContent==='Myśli…','label');
+  check(box.querySelector('.run-activity-label').textContent==='Rozumuje…','label');
   now+=1500;renderRunActivity();
   runActivityEvent({type:'tool_call',id:'x',name:'ctx_execute',args:args({command:['go','test','./...'],timeout_ms:90000})});
   now+=2000;renderRunActivity();
@@ -312,7 +312,7 @@ function checkWorkerActivityLine(){return run(function(){
   addToolResult('call-a','<task-notification><task-id>worker-4</task-id><agent>code</agent><status>running</status><summary>started</summary></task-notification>');
   var item=workerOverview['worker-4'];
   check(item&&item.button.classList.contains('live'),'overview item is not live');
-  check(item.live.textContent==='Myśli… · 0:00','thinking line: '+item.live.textContent);
+  check(item.live.textContent==='Rozumuje… · 0:00','thinking line: '+item.live.textContent);
   addWorkerProgress({id:'worker-4',name:'code',kind:'tool_call',call_id:'t1',tool:'ctx_execute',args:args({command:['zig','build','test']}),parent_call_id:'call-a',run:1,at:now});
   now+=1500;renderWorkerLiveness(toolRows['call-a']);
   check(item.live.textContent==='Uruchamia testy · 0:01','worker line: '+item.live.textContent);
