@@ -172,11 +172,14 @@ func (m *Manager) RefreshUsage(ctx context.Context) (*UsageSnapshot, error) {
 		b, readErr := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 		resp.Body.Close()
 		if resp.StatusCode == http.StatusUnauthorized && attempt == 0 {
-			token, err = m.AccessToken(ctx, true)
+			token, err = m.RefreshRejected(ctx, token)
 			if err != nil {
 				return nil, err
 			}
 			continue
+		}
+		if resp.StatusCode == http.StatusTooManyRequests {
+			return nil, fmt.Errorf("Claude subscription usage rate-limited (HTTP 429); try again in a few minutes")
 		}
 		if resp.StatusCode/100 != 2 {
 			return nil, fmt.Errorf("Claude subscription usage unavailable (HTTP %d)", resp.StatusCode)

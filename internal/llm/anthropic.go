@@ -286,7 +286,7 @@ func (p *AnthropicProvider) do(ctx context.Context, cancel context.CancelFunc, b
 		respBody, _ := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
 		resp.Body.Close()
 		if resp.StatusCode == http.StatusUnauthorized && p.cfg.Tokens != nil && !authRetried {
-			if _, err := p.cfg.Tokens.AccessToken(ctx, true); err != nil {
+			if err := renewRejectedAnthropicToken(ctx, req, p.cfg.Tokens); err != nil {
 				return nil, err
 			}
 			authRetried = true

@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -39,6 +40,22 @@ type Tokens struct {
 	ExpiresAt    time.Time `json:"expires_at"`
 	AccountID    string    `json:"account_id,omitempty"`
 	LoginID      string    `json:"login_id,omitempty"`
+	// ReauthRequired: the token endpoint rejected the refresh token. The
+	// saved login is kept (usage identity, last snapshot) but no request is
+	// made with it until the user signs in again.
+	ReauthRequired bool `json:"reauth_required,omitempty"`
+}
+
+// ErrSessionExpired: the Claude login can no longer be renewed; only a new
+// browser sign-in helps. Callers test it with errors.Is.
+var ErrSessionExpired = errors.New("Claude session expired; sign in again (/login claude)")
+
+// refreshRejected is a token-endpoint answer saying the refresh token itself
+// is invalid (as opposed to a network failure or a server error).
+type refreshRejected struct{ status int }
+
+func (e refreshRejected) Error() string {
+	return fmt.Sprintf("Claude: token exchange rejected (HTTP %d); sign in again", e.status)
 }
 
 type state struct {
@@ -107,7 +124,27 @@ func (m *Manager) LoggedIn() bool {
 	m.state.mu.Lock()
 	defer m.state.mu.Unlock()
 	t, err := m.load()
-	return err == nil && (t.RefreshToken != "" || time.Now().Before(t.ExpiresAt))
+	return err == nil && !t.ReauthRequired && (t.RefreshToken != "" || time.Now().Before(t.ExpiresAt))
+}
+
+// SessionExpired reports a saved login that can no longer be renewed: the
+// refresh token was rejected, or the access token expired without one.
+func (m *Manager) SessionExpired() bool {
+	m.state.mu.Lock()
+	defer m.state.mu.Unlock()
+	t, err := m.load()
+	return err == nil && (t.ReauthRequired || (t.RefreshToken == "" && !time.Now().Before(t.ExpiresAt)))
+}
+
+// TokenExpiresAt is the saved access token's expiry (zero when not logged in).
+func (m *Manager) TokenExpiresAt() time.Time {
+	m.state.mu.Lock()
+	defer m.state.mu.Unlock()
+	t, err := m.load()
+	if err != nil {
+		return time.Time{}
+	}
+	return t.ExpiresAt
 }
 
 func (m *Manager) save(tokens Tokens) error {
@@ -166,15 +203,56 @@ func (m *Manager) AccessToken(ctx context.Context, force bool) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if t.ReauthRequired {
+		return "", ErrSessionExpired
+	}
 	if !force && time.Now().Add(time.Minute).Before(t.ExpiresAt) {
 		return t.AccessToken, nil
 	}
+	return m.refreshLocked(ctx, t)
+}
+
+// RefreshRejected renews the access token after the API answered 401 for
+// `rejected`. Requests that failed in parallel with the same token share one
+// renewal: when the saved token already differs (another caller renewed it)
+// and is valid, that token is returned without a second exchange.
+func (m *Manager) RefreshRejected(ctx context.Context, rejected string) (string, error) {
+	m.state.mu.Lock()
+	defer m.state.mu.Unlock()
+	t, err := m.load()
+	if err != nil {
+		return "", err
+	}
+	if t.ReauthRequired {
+		return "", ErrSessionExpired
+	}
+	if t.AccessToken != rejected && time.Now().Add(time.Minute).Before(t.ExpiresAt) {
+		return t.AccessToken, nil
+	}
+	return m.refreshLocked(ctx, t)
+}
+
+// refreshLocked exchanges the refresh token; m.state.mu must be held. A
+// rejected refresh token marks the login as needing a new sign-in, unless
+// another SuperCli process renewed the credentials meanwhile (rotation).
+func (m *Manager) refreshLocked(ctx context.Context, t Tokens) (string, error) {
 	if t.RefreshToken == "" {
-		return "", fmt.Errorf("Claude session expired; use /login claude")
+		return "", ErrSessionExpired
 	}
 	next, err := m.exchange(ctx, map[string]any{
 		"grant_type": "refresh_token", "refresh_token": t.RefreshToken, "client_id": m.opts.ClientID,
 	})
+	var rejected refreshRejected
+	if errors.As(err, &rejected) {
+		if now, loadErr := m.load(); loadErr == nil && now.RefreshToken != t.RefreshToken && !now.ReauthRequired && time.Now().Before(now.ExpiresAt) {
+			return now.AccessToken, nil
+		}
+		t.ReauthRequired = true
+		if saveErr := m.save(t); saveErr != nil {
+			return "", saveErr
+		}
+		return "", ErrSessionExpired
+	}
 	if err != nil {
 		return "", err
 	}
@@ -211,7 +289,16 @@ func (m *Manager) exchange(ctx context.Context, payload map[string]any) (Tokens,
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		// Token responses may echo secrets; never put their body in logs or UI.
-		return Tokens{}, fmt.Errorf("Claude: token exchange rejected (HTTP %d); sign in again", resp.StatusCode)
+		// Only the OAuth error code is read, to tell an invalid refresh token
+		// (sign in again) from a temporary server problem (retry later).
+		var oauthErr struct {
+			Error string `json:"error"`
+		}
+		_ = json.NewDecoder(io.LimitReader(resp.Body, 64<<10)).Decode(&oauthErr)
+		if resp.StatusCode == http.StatusUnauthorized || (resp.StatusCode == http.StatusBadRequest && oauthErr.Error == "invalid_grant") {
+			return Tokens{}, refreshRejected{status: resp.StatusCode}
+		}
+		return Tokens{}, fmt.Errorf("Claude: token exchange failed (HTTP %d); try again later", resp.StatusCode)
 	}
 	var result struct {
 		AccessToken  string `json:"access_token"`

@@ -28,10 +28,28 @@ func NewClaude(cfg AnthropicConfig, dataDir string) (*AnthropicProvider, error) 
 	}
 	mgr := claudeauth.NewManager(dataDir, claudeauth.Options{})
 	if !mgr.LoggedIn() {
+		if mgr.SessionExpired() {
+			return nil, claudeauth.ErrSessionExpired
+		}
 		return nil, fmt.Errorf("Claude: not logged in; use /login claude")
 	}
 	cfg.BaseURL, cfg.APIKey, cfg.Tokens = claudeauth.BaseURL, "", mgr
 	return NewAnthropic(cfg)
+}
+
+// renewRejectedAnthropicToken renews OAuth credentials after a 401 for the
+// bearer token sent in req. Sources that can tell whether the rejected token
+// was already replaced (claudeauth.Manager) let parallel requests that failed
+// together share one renewal instead of rotating the refresh token N times.
+func renewRejectedAnthropicToken(ctx context.Context, req *http.Request, tokens AnthropicTokenSource) error {
+	if renewer, ok := tokens.(interface {
+		RefreshRejected(context.Context, string) (string, error)
+	}); ok {
+		_, err := renewer.RefreshRejected(ctx, strings.TrimPrefix(req.Header.Get("Authorization"), "Bearer "))
+		return err
+	}
+	_, err := tokens.AccessToken(ctx, true)
+	return err
 }
 
 func applyAnthropicOAuth(ctx context.Context, req *http.Request, tokens AnthropicTokenSource, force bool) error {
@@ -157,7 +175,7 @@ func listClaudeModels(ctx context.Context, base string, tokens AnthropicTokenSou
 		b, readErr := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 		resp.Body.Close()
 		if resp.StatusCode == http.StatusUnauthorized && !authRetried {
-			if _, err := tokens.AccessToken(ctx, true); err != nil {
+			if err := renewRejectedAnthropicToken(ctx, req, tokens); err != nil {
 				return nil, err
 			}
 			authRetried = true
