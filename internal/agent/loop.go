@@ -336,6 +336,9 @@ type Loop struct {
 	failedChecks    failedChecks
 	// Per-invocation worker evidence sink; no prompts, history or environment values.
 	verificationObserver func(verificationObservation)
+	// stepUsageObserver, when set, gets this Run's token usage and model
+	// turns after every step, so a running worker shows live counters.
+	stepUsageObserver func(total Usage, steps int)
 
 	// stepPhaseWall accumulates the DISJOINT wall-clock phases of the
 	// current step (context_prepare, request_encode, backend_wait,

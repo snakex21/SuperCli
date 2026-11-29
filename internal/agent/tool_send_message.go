@@ -386,6 +386,14 @@ func runWorkerLoopLocked(ctx context.Context, w *Worker, prompt string, workers 
 	}
 	invocation, _ := ctx.Value(workerInvocationKey{}).(workerInvocation)
 	w.Loop.verificationObserver = invocation.checks
+	w.setState(func(w *Worker) { w.runTokensIn, w.runTokensOut, w.runSteps = 0, 0, 0 })
+	w.Loop.stepUsageObserver = func(total Usage, steps int) {
+		w.setState(func(w *Worker) { w.runTokensIn, w.runTokensOut, w.runSteps = total.Input, total.Output, steps })
+	}
+	defer func() {
+		w.Loop.stepUsageObserver = nil
+		w.setState(func(w *Worker) { w.runTokensIn, w.runTokensOut, w.runSteps = 0, 0, 0 })
+	}()
 	events, err := w.Loop.Run(runCtx, prompt)
 	if err != nil {
 		stopped := w.clearCancel()
@@ -523,6 +531,7 @@ func runWorkerLoopLocked(ctx context.Context, w *Worker, prompt string, workers 
 			}
 		case DoneEvent:
 			w.setState(func(w *Worker) {
+				w.runTokensIn, w.runTokensOut, w.runSteps = 0, 0, 0
 				w.TokensIn += e.Usage.Input
 				w.TokensOut += e.Usage.Output
 				if e.Steps > 0 {
@@ -549,6 +558,7 @@ func runWorkerLoopLocked(ctx context.Context, w *Worker, prompt string, workers 
 			if runErr == nil {
 				runErr = e.Err
 				w.setState(func(w *Worker) {
+					w.runTokensIn, w.runTokensOut, w.runSteps = 0, 0, 0
 					w.TokensIn += e.Usage.Input
 					w.TokensOut += e.Usage.Output
 					w.Steps += e.Steps

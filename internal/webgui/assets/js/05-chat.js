@@ -935,39 +935,71 @@ async function loadWorkers() {
       applyWorkerStatusSnapshot(got.workers, bindings, got.server_now);
     }
   } catch (e) {
-    host.innerHTML = "";
+    host.textContent = "";
     host.appendChild(el("div", "side-empty", e.message));
   }
 }
+// Rows are keyed by worker id and updated in place on every refresh (live
+// steps and tokens of a running worker change, the row does not flicker).
+function workerMetaText(worker, state) {
+  var tokens = (worker.tokens_in || 0) + (worker.tokens_out || 0);
+  return taskStatusLabel(state) + " · " + tn("task.stepCount", worker.steps || 0) + " · " + fmtCompactNumber(tokens) + " tok";
+}
 function renderWorkers(workers) {
-  var host = $("#worker-list"); if (!host) return; host.innerHTML = "";
+  var host = $("#worker-list"); if (!host) return;
   if (!workers.length) {
-    host.appendChild(i18nEl("div", "side-empty", "task.noWorkersProcess"));
+    if (!host.querySelector(":scope > .side-empty")) {
+      host.textContent = "";
+      host.appendChild(i18nEl("div", "side-empty", "task.noWorkersProcess"));
+    }
     return;
   }
-  workers.slice().reverse().forEach(function (worker) {
-    var row = el("div", "task-center-row worker-center-row");
+  var empty = host.querySelector(":scope > .side-empty");
+  if (empty) empty.remove();
+  var existing = Object.create(null);
+  $$("#worker-list > .worker-center-row").forEach(function (row) { existing[row.dataset.workerId] = row; });
+  var ordered = workers.slice().reverse();
+  var keep = Object.create(null);
+  ordered.forEach(function (worker, index) {
     var state = String(worker.status || "created");
-    row.appendChild(el("span", "task-center-index worker-state " + state, state === "running" || state === "created" ? "●" : "✓"));
-    var copy = el("div", "task-center-copy");
-    copy.appendChild(el("span", "t", worker.id + " · " + (worker.agent || "worker")));
-    var meta = el("span", "s");
-    meta.appendChild(el("span", "", state + " · " + (worker.steps || 0) + " "));
-    meta.appendChild(i18nEl("span", "", "task.steps"));
-    meta.appendChild(el("span", "", " · " + ((worker.tokens_in || 0) + (worker.tokens_out || 0)) + " tok"));
-    copy.appendChild(meta);
-    if (worker.description) copy.title = worker.description;
-    row.appendChild(copy);
-    if (state === "running" || state === "created") {
-      var stop = i18nEl("button", "queue-action", "composer.stop");
-      stop.addEventListener("click", async function () {
-        try { await jpost("/api/workers", { id: worker.id, action: "stop" }); await loadWorkers(); }
+    var active = state === "running" || state === "created";
+    var row = existing[worker.id];
+    if (!row) {
+      row = el("div", "task-center-row worker-center-row");
+      row.dataset.workerId = worker.id;
+      row._icon = el("span", "task-center-index worker-state");
+      row.appendChild(row._icon);
+      var copy = el("div", "task-center-copy");
+      row._title = el("span", "t");
+      row._meta = el("span", "s");
+      copy.appendChild(row._title);
+      copy.appendChild(row._meta);
+      row._copy = copy;
+      row.appendChild(copy);
+      row._stop = i18nEl("button", "queue-action", "task.stopWorker");
+      row._stop.addEventListener("click", async function () {
+        try { await jpost("/api/workers", { id: row.dataset.workerId, action: "stop" }); await loadWorkers(); }
         catch (e) { toast(e.message); }
       });
-      row.appendChild(stop);
+      registerLanguageRefresh(row._meta, function () { if (row._worker) row._meta.textContent = workerMetaText(row._worker, row._state); });
     }
-    host.appendChild(row);
+    row._worker = worker;
+    row._state = state;
+    keep[worker.id] = true;
+    row._icon.className = "task-center-index worker-state " + state;
+    var icon = active ? "●" : "✓";
+    if (row._icon.textContent !== icon) row._icon.textContent = icon;
+    var title = workerLabel(worker.id) + (worker.model ? " · " + worker.model : "");
+    if (row._title.textContent !== title) row._title.textContent = title;
+    var meta = workerMetaText(worker, state);
+    if (row._meta.textContent !== meta) row._meta.textContent = meta;
+    row._copy.title = worker.description || "";
+    if (active && !row._stop.isConnected) row.appendChild(row._stop);
+    else if (!active && row._stop.isConnected) row._stop.remove();
+    // Keep the order without moving rows that are already in place.
+    if (host.children[index] !== row) host.insertBefore(row, host.children[index] || null);
   });
+  Object.keys(existing).forEach(function (id) { if (!keep[id]) existing[id].remove(); });
 }
 function queuedAttachmentCount(item) {
   return item && Array.isArray(item.attachments) ? item.attachments.length : 0;

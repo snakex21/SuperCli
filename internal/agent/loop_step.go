@@ -167,6 +167,9 @@ func (l *Loop) runStep(
 	if recordErr := l.recordStepUsage(ctx, totalUsage, usage); usageErr == nil {
 		usageErr = recordErr
 	}
+	if l.stepUsageObserver != nil {
+		l.stepUsageObserver(*totalUsage, step+1)
+	}
 	if err != nil && !truncatedToolCalls && isContextStillTooLarge(err) {
 		// Never end on an empty reply: say what was done and why it stopped.
 		out <- MessageEvent{Text: l.contextOverflowAnswer(err)}

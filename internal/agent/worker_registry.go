@@ -47,6 +47,10 @@ type Worker struct {
 	TokensIn   int
 	TokensOut  int
 	Steps      int // model turns consumed across all runs
+	// run* count the run in progress (added to the totals above when it
+	// ends); Snapshot reports totals plus these, so a running worker's
+	// steps and tokens grow live instead of reading 0 until it finishes.
+	runTokensIn, runTokensOut, runSteps int
 	ToolNames  []string
 	Runs       int
 	// CommandsRun / ChecksRun count the commands (and recognisable checks:
@@ -194,9 +198,9 @@ func (w *Worker) Snapshot() Snapshot {
 		CreatedAt:       w.CreatedAt,
 		UpdatedAt:       w.UpdatedAt,
 		LastError:       w.LastError,
-		TokensIn:        w.TokensIn,
-		TokensOut:       w.TokensOut,
-		Steps:           w.Steps,
+		TokensIn:        w.TokensIn + w.runTokensIn,
+		TokensOut:       w.TokensOut + w.runTokensOut,
+		Steps:           w.Steps + w.runSteps,
 		ToolNames:       append([]string(nil), w.ToolNames...),
 		Runs:            w.Runs,
 		CommandsRun:     w.CommandsRun,
