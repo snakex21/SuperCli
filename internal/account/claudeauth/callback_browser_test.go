@@ -31,7 +31,7 @@ func TestClaudeCallbackPageNativeBrowser(t *testing.T) {
 			t.Fatal(err)
 		}
 		var failure string
-		err = page.Eval(ctx, `(()=>{if(document.querySelector('h1').textContent!=='Konto Claude połączone')return 'missing localized success';if(document.querySelector('a.primary'))return 'success page still links back';if(!document.querySelector('.hint').textContent)return 'missing close-this-tab fallback';if(document.documentElement.scrollWidth>innerWidth)return 'horizontal overflow';return '';})()`, &failure)
+		err = page.Eval(ctx, `(()=>{if(document.querySelector('h1').textContent!=='Zalogowano')return 'missing localized success';if(document.querySelector('a'))return 'success page still links back';if(!document.querySelector('.brand svg'))return 'app icon missing';if(!document.querySelector('.hint').textContent)return 'missing close-this-tab fallback';if(document.documentElement.scrollWidth>innerWidth)return 'horizontal overflow';return '';})()`, &failure)
 		if err != nil || failure != "" {
 			browser.Close()
 			t.Fatalf("%v / %s", err, failure)

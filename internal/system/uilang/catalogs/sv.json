@@ -4,6 +4,12 @@
   "claude.auth.chat": "Chatta med Claude",
   "claude.auth.back": "Tillbaka · SuperCli",
   "claude.auth.hint": "Stäng",
+  "auth.page.success.title": "Inloggad",
+  "auth.page.success.body": "Ditt %s-konto är anslutet till SuperCli.",
+  "auth.page.success.hint": "Den här fliken stängs av sig själv — om inte kan du stänga den.",
+  "auth.page.error.title": "Inloggningen misslyckades",
+  "auth.page.error.body": "Det gick inte att ansluta ditt %s-konto till SuperCli.",
+  "auth.page.error.hint": "Stäng den här fliken och försök logga in igen i SuperCli.",
   "claude.auth.error": "Fel · Claude",
   "claude.auth.retry": "Tillbaka · SuperCli",
   "claude.usage.title": "Användande · Claude",
@@ -1010,7 +1016,8 @@
   "acct.usage.durationSeconds": "{n} s",
   "acct.usage.durationMinutes": "{n} min",
   "acct.usage.durationHours": "{n} tim",
-  "acct.usage.durationDays": "{n} dagar",
+  "acct.usage.durationDays": "{n} dagar"
+,
   "acct.delete": "Ta bort konto",
   "hostPower.title": "Stäng av datorn",
   "hostPower.armed": "Avstängning är förberedd för den här uppgiften. Väntar på att det bekräftas att uppgiften är slutförd.",

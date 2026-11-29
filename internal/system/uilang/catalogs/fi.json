@@ -4,6 +4,12 @@
   "claude.auth.chat": "Keskustele Clauden kanssa",
   "claude.auth.back": "Takaisin · SuperCli",
   "claude.auth.hint": "Sulje",
+  "auth.page.success.title": "Kirjauduttu sisään",
+  "auth.page.success.body": "%s-tilisi on yhdistetty SuperCli-iin.",
+  "auth.page.success.hint": "Tämä välilehti sulkeutuu itsestään — jos ei, voit sulkea sen.",
+  "auth.page.error.title": "Kirjautuminen epäonnistui",
+  "auth.page.error.body": "%s-tiliä ei voitu yhdistää SuperCli-iin.",
+  "auth.page.error.hint": "Sulje tämä välilehti ja yritä kirjautua uudelleen SuperCli-ssä.",
   "claude.auth.error": "Virhe · Claude",
   "claude.auth.retry": "Takaisin · SuperCli",
   "claude.usage.title": "Käyttö · Claude",
@@ -1010,7 +1016,8 @@
   "acct.usage.durationSeconds": "{n} s",
   "acct.usage.durationMinutes": "{n} min",
   "acct.usage.durationHours": "{n} h",
-  "acct.usage.durationDays": "{n} päivää",
+  "acct.usage.durationDays": "{n} päivää"
+,
   "acct.delete": "Poista tili",
   "hostPower.title": "Tietokoneen sammutus",
   "hostPower.armed": "Sammutus on valmisteltu tätä tehtävää varten. Odotetaan vahvistusta tehtävän valmistumisesta.",

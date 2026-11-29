@@ -6,6 +6,7 @@ import (
 	"supercli/internal/llm/prompt"
 	"supercli/internal/storage/goal"
 	"supercli/internal/system/config"
+	"supercli/internal/system/uilang"
 )
 
 // codexAuthMgr handles ChatGPT-subscription (Codex) OAuth tokens.
@@ -19,6 +20,7 @@ func initCodexAuth(dataDir string, t config.TomlConfig) {
 		ClientID:   t.CodexAuth.ClientID,
 		Issuer:     t.CodexAuth.Issuer,
 		BackendURL: t.CodexAuth.BackendURL,
+		Language:   uilang.Resolve(t.Language),
 	})
 }
 

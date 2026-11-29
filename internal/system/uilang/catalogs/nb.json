@@ -4,6 +4,12 @@
   "claude.auth.chat": "Chat med Claude",
   "claude.auth.back": "Tilbake · SuperCli",
   "claude.auth.hint": "Lukk",
+  "auth.page.success.title": "Logget inn",
+  "auth.page.success.body": "%s-kontoen din er koblet til SuperCli.",
+  "auth.page.success.hint": "Denne fanen lukkes av seg selv — hvis ikke, kan du lukke den.",
+  "auth.page.error.title": "Innlogging mislyktes",
+  "auth.page.error.body": "Kunne ikke koble %s-kontoen din til SuperCli.",
+  "auth.page.error.hint": "Lukk denne fanen og prøv å logge inn på nytt i SuperCli.",
   "claude.auth.error": "Feil · Claude",
   "claude.auth.retry": "Tilbake · SuperCli",
   "claude.usage.title": "Bruk · Claude",
@@ -1010,7 +1016,8 @@
   "acct.usage.durationSeconds": "{n} s",
   "acct.usage.durationMinutes": "{n} min",
   "acct.usage.durationHours": "{n} t",
-  "acct.usage.durationDays": "{n} dager",
+  "acct.usage.durationDays": "{n} dager"
+,
   "acct.delete": "Fjern konto",
   "hostPower.title": "Avslåing av vertsmaskin",
   "hostPower.armed": "Avslåing er aktivert for denne oppgaven. Venter på bekreftet fullføring.",

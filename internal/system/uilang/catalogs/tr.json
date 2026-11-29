@@ -4,6 +4,12 @@
   "claude.auth.chat": "Claude ile sohbet et",
   "claude.auth.back": "Geri · SuperCli",
   "claude.auth.hint": "Kapat",
+  "auth.page.success.title": "Giriş yapıldı",
+  "auth.page.success.body": "%s hesabınız SuperCli'ye bağlandı.",
+  "auth.page.success.hint": "Bu sekme kendiliğinden kapanacak — kapanmazsa kapatabilirsiniz.",
+  "auth.page.error.title": "Giriş başarısız",
+  "auth.page.error.body": "%s hesabınız SuperCli'ye bağlanamadı.",
+  "auth.page.error.hint": "Bu sekmeyi kapatın ve SuperCli'de yeniden giriş yapmayı deneyin.",
   "claude.auth.error": "Hata · Claude",
   "claude.auth.retry": "Geri · SuperCli",
   "claude.usage.title": "Kullanım · Claude",
@@ -1010,7 +1016,8 @@
   "acct.usage.durationSeconds": "{n} sn",
   "acct.usage.durationMinutes": "{n} dk",
   "acct.usage.durationHours": "{n} sa",
-  "acct.usage.durationDays": "{n} gün",
+  "acct.usage.durationDays": "{n} gün"
+,
   "acct.delete": "Hesabı kaldır",
   "hostPower.title": "Bilgisayarı kapatma",
   "hostPower.armed": "Bu görev için kapatma hazırlandı. Görevin tamamlandığının doğrulanması bekleniyor.",

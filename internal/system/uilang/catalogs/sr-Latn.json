@@ -4,6 +4,12 @@
   "claude.auth.chat": "Razgovaraj sa Claude",
   "claude.auth.back": "Nazad · SuperCli",
   "claude.auth.hint": "Zatvori",
+  "auth.page.success.title": "Prijavljeni ste",
+  "auth.page.success.body": "Vaš %s nalog je povezan sa SuperCli.",
+  "auth.page.success.hint": "Ova kartica će se sama zatvoriti — ako ne, možete je zatvoriti.",
+  "auth.page.error.title": "Prijava nije uspela",
+  "auth.page.error.body": "Vaš %s nalog nije bilo moguće povezati sa SuperCli.",
+  "auth.page.error.hint": "Zatvorite ovu karticu i pokušajte ponovo da se prijavite u SuperCli.",
   "claude.auth.error": "greška · Claude",
   "claude.auth.retry": "Nazad · SuperCli",
   "claude.usage.title": "Upotreba · Claude",
@@ -1010,7 +1016,8 @@
   "acct.usage.durationSeconds": "{n} s",
   "acct.usage.durationMinutes": "{n} min",
   "acct.usage.durationHours": "{n} h",
-  "acct.usage.durationDays": "{n} dana",
+  "acct.usage.durationDays": "{n} dana"
+,
   "acct.delete": "Ukloni nalog",
   "hostPower.title": "Isključivanje računara",
   "hostPower.armed": "Isključivanje računara je pripremljeno za ovaj zadatak. Čeka se proveren završetak.",

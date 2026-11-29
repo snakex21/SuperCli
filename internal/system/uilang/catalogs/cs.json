@@ -4,6 +4,12 @@
   "claude.auth.chat": "Chatovat s Claude",
   "claude.auth.back": "Zpět · SuperCli",
   "claude.auth.hint": "Zavřít",
+  "auth.page.success.title": "Přihlášeno",
+  "auth.page.success.body": "Účet %s je propojen se SuperCli.",
+  "auth.page.success.hint": "Tato karta se zavře sama — pokud ne, můžete ji zavřít.",
+  "auth.page.error.title": "Přihlášení se nezdařilo",
+  "auth.page.error.body": "Účet %s se nepodařilo propojit se SuperCli.",
+  "auth.page.error.hint": "Zavřete tuto kartu a zkuste se v SuperCli přihlásit znovu.",
   "claude.auth.error": "chyba · Claude",
   "claude.auth.retry": "Zpět · SuperCli",
   "claude.usage.title": "Používání · Claude",
@@ -1010,7 +1016,8 @@
   "acct.usage.durationSeconds": "{n} s",
   "acct.usage.durationMinutes": "{n} min",
   "acct.usage.durationHours": "{n} h",
-  "acct.usage.durationDays": "{n} dní",
+  "acct.usage.durationDays": "{n} dní"
+,
   "acct.delete": "Odstranit účet",
   "hostPower.title": "Vypnutí počítače",
   "hostPower.armed": "Vypnutí počítače je pro tuto úlohu připraveno. Čeká se na ověřené dokončení.",

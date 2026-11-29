@@ -4,6 +4,12 @@
   "claude.auth.chat": "Klepet s Claude",
   "claude.auth.back": "Nazaj · SuperCli",
   "claude.auth.hint": "Zapri",
+  "auth.page.success.title": "Prijavljeni",
+  "auth.page.success.body": "Vaš račun %s je povezan s SuperCli.",
+  "auth.page.success.hint": "Ta zavihek se bo zaprl sam — če se ne, ga lahko zaprete.",
+  "auth.page.error.title": "Prijava ni uspela",
+  "auth.page.error.body": "Računa %s ni bilo mogoče povezati s SuperCli.",
+  "auth.page.error.hint": "Zaprite ta zavihek in se znova poskusite prijaviti v SuperCli.",
   "claude.auth.error": "napaka · Claude",
   "claude.auth.retry": "Nazaj · SuperCli",
   "claude.usage.title": "Uporaba · Claude",
@@ -1010,7 +1016,8 @@
   "acct.usage.durationSeconds": "{n} s",
   "acct.usage.durationMinutes": "{n} min",
   "acct.usage.durationHours": "{n} h",
-  "acct.usage.durationDays": "{n} dni",
+  "acct.usage.durationDays": "{n} dni"
+,
   "acct.delete": "Odstrani račun",
   "hostPower.title": "Izklop računalnika",
   "hostPower.armed": "Izklop računalnika je za to opravilo pripravljen. Čakanje na preverjeno dokončanje.",

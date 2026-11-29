@@ -94,8 +94,11 @@ func (m *Manager) Login(ctx context.Context, status io.Writer) (*LoginResult, er
 		}
 		if e := q.Get("error"); e != "" {
 			desc := q.Get("error_description")
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			fmt.Fprint(w, callbackErrorHTML(e, desc))
+			detail := desc
+			if detail == "" {
+				detail = e
+			}
+			writeCallbackPage(w, m.opts, false, detail)
 			resCh <- cbResult{err: fmt.Errorf("codexauth: oauth error: %s %s", e, desc)}
 			return
 		}
@@ -105,8 +108,7 @@ func (m *Manager) Login(ctx context.Context, status io.Writer) (*LoginResult, er
 			resCh <- cbResult{err: errors.New("codexauth: callback missing authorization code")}
 			return
 		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprint(w, callbackSuccessHTML())
+		writeCallbackPage(w, m.opts, true, "")
 		resCh <- cbResult{code: code}
 	})
 	srv := &http.Server{Handler: mux}

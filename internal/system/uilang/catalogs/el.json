@@ -4,6 +4,12 @@
   "claude.auth.chat": "Συνομιλία με το Claude",
   "claude.auth.back": "Πίσω · SuperCli",
   "claude.auth.hint": "Κλείσιμο",
+  "auth.page.success.title": "Συνδεθήκατε",
+  "auth.page.success.body": "Ο λογαριασμός %s συνδέθηκε με το SuperCli.",
+  "auth.page.success.hint": "Αυτή η καρτέλα θα κλείσει μόνη της — αν όχι, μπορείτε να την κλείσετε.",
+  "auth.page.error.title": "Η σύνδεση απέτυχε",
+  "auth.page.error.body": "Δεν ήταν δυνατή η σύνδεση του λογαριασμού %s με το SuperCli.",
+  "auth.page.error.hint": "Κλείστε αυτή την καρτέλα και δοκιμάστε να συνδεθείτε ξανά στο SuperCli.",
   "claude.auth.error": "Σφάλμα · Claude",
   "claude.auth.retry": "Πίσω · SuperCli",
   "claude.usage.title": "Χρήση · Claude",
@@ -1010,7 +1016,8 @@
   "acct.usage.durationSeconds": "{n} δ",
   "acct.usage.durationMinutes": "{n} λεπτά",
   "acct.usage.durationHours": "{n} ώρες",
-  "acct.usage.durationDays": "{n} ημέρες",
+  "acct.usage.durationDays": "{n} ημέρες"
+,
   "acct.delete": "Αφαίρεση λογαριασμού",
   "hostPower.title": "Τερματισμός λειτουργίας υπολογιστή",
   "hostPower.armed": "Ο τερματισμός λειτουργίας έχει προετοιμαστεί για αυτή την εργασία. Αναμένεται η επαλήθευση της ολοκλήρωσής της.",

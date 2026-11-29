@@ -33,6 +33,9 @@ type Options struct {
 	ClientID   string
 	Issuer     string
 	BackendURL string
+	// Language is the SuperCli UI language of the sign-in page shown in the
+	// browser after login (empty: the system language).
+	Language string
 }
 
 // WithDefaults returns o with empty fields replaced by defaults.

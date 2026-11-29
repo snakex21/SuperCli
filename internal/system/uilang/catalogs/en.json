@@ -4,6 +4,12 @@
   "claude.auth.chat": "Chat with Claude",
   "claude.auth.back": "Return to SuperCli",
   "claude.auth.hint": "You can close this browser tab.",
+  "auth.page.success.title": "Signed in",
+  "auth.page.success.body": "Your %s account is connected to SuperCli.",
+  "auth.page.success.hint": "This tab will close by itself — if it doesn't, you can close it.",
+  "auth.page.error.title": "Sign-in failed",
+  "auth.page.error.body": "Could not connect your %s account to SuperCli.",
+  "auth.page.error.hint": "Close this tab and try signing in again in SuperCli.",
   "claude.auth.error": "Could not connect Claude",
   "claude.auth.retry": "Return to SuperCli and try signing in again.",
   "claude.usage.title": "Claude subscription usage",
@@ -1010,7 +1016,8 @@
   "acct.usage.durationSeconds": "{n} s",
   "acct.usage.durationMinutes": "{n} min",
   "acct.usage.durationHours": "{n} h",
-  "acct.usage.durationDays": "{n} days",
+  "acct.usage.durationDays": "{n} days"
+,
   "acct.delete": "Remove account",
   "hostPower.title": "Host shutdown",
   "hostPower.armed": "Shutdown is armed for this job. Waiting for verified completion.",

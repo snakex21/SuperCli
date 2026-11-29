@@ -4,6 +4,12 @@
   "claude.auth.chat": "Chatear con Claude",
   "claude.auth.back": "Atrás · SuperCli",
   "claude.auth.hint": "Cerrar",
+  "auth.page.success.title": "Sesión iniciada",
+  "auth.page.success.body": "Tu cuenta de %s está conectada a SuperCli.",
+  "auth.page.success.hint": "Esta pestaña se cerrará sola; si no, puedes cerrarla.",
+  "auth.page.error.title": "No se pudo iniciar sesión",
+  "auth.page.error.body": "No se pudo conectar tu cuenta de %s a SuperCli.",
+  "auth.page.error.hint": "Cierra esta pestaña e intenta iniciar sesión de nuevo en SuperCli.",
   "claude.auth.error": "error · Claude",
   "claude.auth.retry": "Atrás · SuperCli",
   "claude.usage.title": "Uso · Claude",
@@ -1010,7 +1016,8 @@
   "acct.usage.durationSeconds": "{n} s",
   "acct.usage.durationMinutes": "{n} min",
   "acct.usage.durationHours": "{n} h",
-  "acct.usage.durationDays": "{n} días",
+  "acct.usage.durationDays": "{n} días"
+,
   "acct.delete": "Eliminar cuenta",
   "hostPower.title": "Apagado del ordenador",
   "hostPower.armed": "El apagado está preparado para esta tarea. A la espera de que se verifique que ha finalizado.",

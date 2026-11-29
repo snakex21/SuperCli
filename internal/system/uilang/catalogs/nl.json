@@ -4,6 +4,12 @@
   "claude.auth.chat": "Chatten met Claude",
   "claude.auth.back": "Terug · SuperCli",
   "claude.auth.hint": "Sluiten",
+  "auth.page.success.title": "Aangemeld",
+  "auth.page.success.body": "Je %s-account is gekoppeld aan SuperCli.",
+  "auth.page.success.hint": "Dit tabblad sluit vanzelf — zo niet, dan kun je het sluiten.",
+  "auth.page.error.title": "Aanmelden mislukt",
+  "auth.page.error.body": "Je %s-account kon niet aan SuperCli worden gekoppeld.",
+  "auth.page.error.hint": "Sluit dit tabblad en probeer opnieuw aan te melden in SuperCli.",
   "claude.auth.error": "Fout · Claude",
   "claude.auth.retry": "Terug · SuperCli",
   "claude.usage.title": "Gebruik · Claude",
@@ -1010,7 +1016,8 @@
   "acct.usage.durationSeconds": "{n} s",
   "acct.usage.durationMinutes": "{n} min",
   "acct.usage.durationHours": "{n} u",
-  "acct.usage.durationDays": "{n} dagen",
+  "acct.usage.durationDays": "{n} dagen"
+,
   "acct.delete": "Account verwijderen",
   "hostPower.title": "Computer afsluiten",
   "hostPower.armed": "Afsluiten is ingesteld voor deze taak. Er wordt gewacht op bevestiging dat de taak is voltooid.",

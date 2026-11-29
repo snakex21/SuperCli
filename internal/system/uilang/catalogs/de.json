@@ -4,6 +4,12 @@
   "claude.auth.chat": "Mit Claude chatten",
   "claude.auth.back": "Zurück · SuperCli",
   "claude.auth.hint": "Schließen",
+  "auth.page.success.title": "Angemeldet",
+  "auth.page.success.body": "Ihr %s-Konto ist mit SuperCli verbunden.",
+  "auth.page.success.hint": "Dieser Tab schließt sich von selbst — falls nicht, können Sie ihn schließen.",
+  "auth.page.error.title": "Anmeldung fehlgeschlagen",
+  "auth.page.error.body": "Ihr %s-Konto konnte nicht mit SuperCli verbunden werden.",
+  "auth.page.error.hint": "Schließen Sie diesen Tab und melden Sie sich in SuperCli erneut an.",
   "claude.auth.error": "Fehler · Claude",
   "claude.auth.retry": "Zurück · SuperCli",
   "claude.usage.title": "Verwendung · Claude",
@@ -1010,7 +1016,8 @@
   "acct.usage.durationSeconds": "{n} s",
   "acct.usage.durationMinutes": "{n} min",
   "acct.usage.durationHours": "{n} h",
-  "acct.usage.durationDays": "{n} Tage",
+  "acct.usage.durationDays": "{n} Tage"
+,
   "acct.delete": "Konto entfernen",
   "hostPower.title": "Computer herunterfahren",
   "hostPower.armed": "Das Herunterfahren ist für diese Aufgabe vorgemerkt. Die bestätigte Fertigstellung wird abgewartet.",

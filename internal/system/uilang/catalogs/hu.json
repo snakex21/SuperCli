@@ -4,6 +4,12 @@
   "claude.auth.chat": "Beszélgetés a Claude-dal",
   "claude.auth.back": "Vissza · SuperCli",
   "claude.auth.hint": "Bezárás",
+  "auth.page.success.title": "Bejelentkezve",
+  "auth.page.success.body": "A(z) %s-fiókod csatlakoztatva van a SuperCli-hez.",
+  "auth.page.success.hint": "Ez a lap magától bezárul — ha mégsem, bezárhatod.",
+  "auth.page.error.title": "A bejelentkezés sikertelen",
+  "auth.page.error.body": "Nem sikerült csatlakoztatni a(z) %s-fiókot a SuperCli-hez.",
+  "auth.page.error.hint": "Zárd be ezt a lapot, és próbálj újra bejelentkezni a SuperCli-ben.",
   "claude.auth.error": "Hiba · Claude",
   "claude.auth.retry": "Vissza · SuperCli",
   "claude.usage.title": "Használat · Claude",
@@ -1010,7 +1016,8 @@
   "acct.usage.durationSeconds": "{n} s",
   "acct.usage.durationMinutes": "{n} perc",
   "acct.usage.durationHours": "{n} óra",
-  "acct.usage.durationDays": "{n} nap",
+  "acct.usage.durationDays": "{n} nap"
+,
   "acct.delete": "Fiók eltávolítása",
   "hostPower.title": "Számítógép kikapcsolása",
   "hostPower.armed": "A kikapcsolás elő van készítve ehhez a feladathoz. Várakozás a befejezés ellenőrzésére.",

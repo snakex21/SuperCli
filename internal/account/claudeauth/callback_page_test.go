@@ -10,29 +10,30 @@ import (
 	"testing"
 )
 
-func TestClaudeCallbackSuccessPageIsLocalizedAndReturnURLIsLocal(t *testing.T) {
-	page := callbackPage(Options{Language: "pl", ReturnURL: "http://127.0.0.1:8765/?code=secret"}, true)
-	// Success: the tab closes itself (the user is back in the app); no link.
-	if !strings.Contains(page, "Konto Claude połączone") || strings.Contains(page, `href=`) || !strings.Contains(page, "window.close()") || strings.Contains(page, "secret") {
-		t.Fatal("missing safe localized self-closing success page")
+func TestClaudeCallbackPageIsSharedLocalizedAndSelfClosing(t *testing.T) {
+	page := func(lang string, success bool) (string, http.Header) {
+		rec := httptest.NewRecorder()
+		writeCallbackPage(rec, Options{Language: lang, ReturnURL: "http://127.0.0.1:8765/?code=secret"}, success, http.StatusOK)
+		return rec.Body.String(), rec.Header()
 	}
-	failed := callbackPage(Options{Language: "pl", ReturnURL: "http://127.0.0.1:8765/?code=secret"}, false)
-	if !strings.Contains(failed, `href="http://127.0.0.1:8765/"`) || strings.Contains(failed, "window.close") || strings.Contains(failed, "secret") {
-		t.Fatal("failure page must keep the local return link and stay open")
+	pl, header := page("pl", true)
+	// Success: the shared design, in the UI language, closing itself; no
+	// link back, no model-picker wording.
+	if !strings.Contains(pl, "Zalogowano") || !strings.Contains(pl, "Konto Claude połączone z SuperCli.") || !strings.Contains(pl, "zamknie się sama") ||
+		strings.Contains(pl, "href=") || strings.Contains(pl, "model") || strings.Contains(pl, "secret") || !strings.Contains(pl, "window.close()") {
+		t.Fatalf("Polish success page:\n%s", pl)
 	}
-	rec := httptest.NewRecorder()
-	writeCallbackPage(rec, Options{Language: "pl"}, true, http.StatusOK)
-	csp := rec.Header().Get("Content-Security-Policy")
-	if !strings.Contains(csp, "script-src 'nonce-") || !strings.Contains(rec.Body.String(), `<script nonce="`) {
+	if csp := header.Get("Content-Security-Policy"); !strings.Contains(csp, "script-src 'nonce-") || !strings.Contains(pl, `<script nonce="`) {
 		t.Fatalf("close script not allowed by a nonce: %q", csp)
 	}
-	for _, address := range []string{"https://attacker.example/", "javascript:alert(1)", "http://user@localhost/", "//localhost/"} {
-		if callbackReturnURL(address) != "" {
-			t.Fatalf("unsafe callback return target: %s", address)
-		}
+	if en, _ := page("en", true); !strings.Contains(en, "Signed in") || !strings.Contains(en, "Your Claude account is connected to SuperCli.") {
+		t.Fatal("English success page not localized")
+	}
+	failed, _ := page("pl", false)
+	if !strings.Contains(failed, "Logowanie nie powiodło się") || strings.Contains(failed, "window.close") || strings.Contains(failed, "secret") {
+		t.Fatalf("failure page:\n%s", failed)
 	}
 }
-
 func TestClaudeCallbackDoesNotClaimSuccessWhenTokenExchangeFails(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { http.Error(w, "token-secret", http.StatusUnauthorized) }))
 	defer server.Close()
@@ -53,7 +54,7 @@ func TestClaudeCallbackDoesNotClaimSuccessWhenTokenExchangeFails(t *testing.T) {
 		}
 		return nil
 	})
-	if err == nil || m.LoggedIn() || !strings.Contains(html, "Nie udało się połączyć Claude") || strings.Contains(html, "token-secret") {
+	if err == nil || m.LoggedIn() || !strings.Contains(html, "Nie udało się połączyć konta Claude") || strings.Contains(html, "token-secret") {
 		t.Fatalf("incorrect failure page: %v", err)
 	}
 }

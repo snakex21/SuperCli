@@ -4,6 +4,12 @@
   "claude.auth.chat": "Chatta con Claude",
   "claude.auth.back": "Indietro · SuperCli",
   "claude.auth.hint": "Chiudi",
+  "auth.page.success.title": "Accesso effettuato",
+  "auth.page.success.body": "Il tuo account %s è collegato a SuperCli.",
+  "auth.page.success.hint": "Questa scheda si chiuderà da sola — altrimenti puoi chiuderla.",
+  "auth.page.error.title": "Accesso non riuscito",
+  "auth.page.error.body": "Impossibile collegare il tuo account %s a SuperCli.",
+  "auth.page.error.hint": "Chiudi questa scheda e riprova ad accedere in SuperCli.",
   "claude.auth.error": "Errore · Claude",
   "claude.auth.retry": "Indietro · SuperCli",
   "claude.usage.title": "Utilizzo · Claude",
@@ -1010,7 +1016,8 @@
   "acct.usage.durationSeconds": "{n} s",
   "acct.usage.durationMinutes": "{n} min",
   "acct.usage.durationHours": "{n} h",
-  "acct.usage.durationDays": "{n} giorni",
+  "acct.usage.durationDays": "{n} giorni"
+,
   "acct.delete": "Rimuovi account",
   "hostPower.title": "Spegnimento del computer",
   "hostPower.armed": "Lo spegnimento è predisposto per questa attività. In attesa della verifica del completamento.",

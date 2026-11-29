@@ -4,6 +4,12 @@
   "claude.auth.chat": "Чат із Claude",
   "claude.auth.back": "Назад · SuperCli",
   "claude.auth.hint": "Закрити",
+  "auth.page.success.title": "Вхід виконано",
+  "auth.page.success.body": "Обліковий запис %s підключено до SuperCli.",
+  "auth.page.success.hint": "Ця вкладка закриється сама — якщо ні, її можна закрити.",
+  "auth.page.error.title": "Не вдалося увійти",
+  "auth.page.error.body": "Не вдалося підключити обліковий запис %s до SuperCli.",
+  "auth.page.error.hint": "Закрийте цю вкладку й спробуйте увійти знову в SuperCli.",
   "claude.auth.error": "помилка · Claude",
   "claude.auth.retry": "Назад · SuperCli",
   "claude.usage.title": "Використання · Claude",
@@ -1010,7 +1016,8 @@
   "acct.usage.durationSeconds": "{n} с",
   "acct.usage.durationMinutes": "{n} хв",
   "acct.usage.durationHours": "{n} год",
-  "acct.usage.durationDays": "{n} днів",
+  "acct.usage.durationDays": "{n} днів"
+,
   "acct.delete": "Видалити обліковий запис",
   "hostPower.title": "Вимкнення комп’ютера",
   "hostPower.armed": "Вимкнення комп’ютера для цього завдання підготовлено. Очікування перевіреного завершення.",

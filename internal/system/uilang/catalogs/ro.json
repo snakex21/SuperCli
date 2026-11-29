@@ -4,6 +4,12 @@
   "claude.auth.chat": "Discută cu Claude",
   "claude.auth.back": "Înapoi · SuperCli",
   "claude.auth.hint": "Închide",
+  "auth.page.success.title": "Autentificat",
+  "auth.page.success.body": "Contul tău %s este conectat la SuperCli.",
+  "auth.page.success.hint": "Această filă se va închide singură — dacă nu, o poți închide.",
+  "auth.page.error.title": "Autentificarea a eșuat",
+  "auth.page.error.body": "Contul tău %s nu a putut fi conectat la SuperCli.",
+  "auth.page.error.hint": "Închide această filă și încearcă să te autentifici din nou în SuperCli.",
   "claude.auth.error": "eroare · Claude",
   "claude.auth.retry": "Înapoi · SuperCli",
   "claude.usage.title": "Utilizare · Claude",
@@ -1010,7 +1016,8 @@
   "acct.usage.durationSeconds": "{n} s",
   "acct.usage.durationMinutes": "{n} min",
   "acct.usage.durationHours": "{n} h",
-  "acct.usage.durationDays": "{n} zile",
+  "acct.usage.durationDays": "{n} zile"
+,
   "acct.delete": "Elimină contul",
   "hostPower.title": "Oprirea calculatorului",
   "hostPower.armed": "Oprirea este pregătită pentru această sarcină. Se așteaptă verificarea finalizării.",

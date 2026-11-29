@@ -4,6 +4,12 @@
   "claude.auth.chat": "Чат с Claude",
   "claude.auth.back": "Назад · SuperCli",
   "claude.auth.hint": "Закрыть",
+  "auth.page.success.title": "Вход выполнен",
+  "auth.page.success.body": "Аккаунт %s подключён к SuperCli.",
+  "auth.page.success.hint": "Эта вкладка закроется сама — если нет, её можно закрыть.",
+  "auth.page.error.title": "Не удалось войти",
+  "auth.page.error.body": "Не удалось подключить аккаунт %s к SuperCli.",
+  "auth.page.error.hint": "Закройте эту вкладку и попробуйте войти снова в SuperCli.",
   "claude.auth.error": "ошибка · Claude",
   "claude.auth.retry": "Назад · SuperCli",
   "claude.usage.title": "Использование · Claude",
@@ -1010,7 +1016,8 @@
   "acct.usage.durationSeconds": "{n} с",
   "acct.usage.durationMinutes": "{n} мин",
   "acct.usage.durationHours": "{n} ч",
-  "acct.usage.durationDays": "{n} дней",
+  "acct.usage.durationDays": "{n} дней"
+,
   "acct.delete": "Удалить аккаунт",
   "hostPower.title": "Выключение компьютера",
   "hostPower.armed": "Выключение компьютера для этой задачи подготовлено. Ожидание подтверждённого завершения.",

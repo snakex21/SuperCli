@@ -11,6 +11,7 @@ import (
 	"supercli/internal/account/codexauth"
 	"supercli/internal/llm"
 	"supercli/internal/system/config"
+	"supercli/internal/system/uilang"
 )
 
 type codexAccountView struct {
@@ -155,7 +156,10 @@ func (s *Server) handleCodexLogin(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "login is unavailable in headless mode — run supercli from a desktop session", http.StatusBadRequest)
 		return
 	}
-	mgr := codexauth.NewManagerFor(s.eng.dataDir, label, s.eng.providerManager().CodexAuthOptions())
+	opts := s.eng.providerManager().CodexAuthOptions()
+	// The sign-in page in the browser speaks the app's UI language.
+	opts.Language = uilang.Resolve(s.eng.tomlConfig().Language)
+	mgr := codexauth.NewManagerFor(s.eng.dataDir, label, opts)
 	finish, ok := s.startCodexLogin(label)
 	if !ok {
 		writeJSON(w, map[string]any{"ok": true, "started": false, "busy": true, "label": label})

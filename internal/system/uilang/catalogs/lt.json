@@ -4,6 +4,12 @@
   "claude.auth.chat": "Kalbėtis su Claude",
   "claude.auth.back": "Atgal · SuperCli",
   "claude.auth.hint": "Uždaryti",
+  "auth.page.success.title": "Prisijungta",
+  "auth.page.success.body": "Jūsų %s paskyra prijungta prie SuperCli.",
+  "auth.page.success.hint": "Šis skirtukas užsidarys pats — jei ne, galite jį uždaryti.",
+  "auth.page.error.title": "Prisijungti nepavyko",
+  "auth.page.error.body": "Nepavyko prijungti jūsų %s paskyros prie SuperCli.",
+  "auth.page.error.hint": "Uždarykite šį skirtuką ir bandykite prisijungti SuperCli iš naujo.",
   "claude.auth.error": "klaida · Claude",
   "claude.auth.retry": "Atgal · SuperCli",
   "claude.usage.title": "Naudojimas · Claude",
@@ -1010,7 +1016,8 @@
   "acct.usage.durationSeconds": "{n} s",
   "acct.usage.durationMinutes": "{n} min",
   "acct.usage.durationHours": "{n} val.",
-  "acct.usage.durationDays": "{n} dienų",
+  "acct.usage.durationDays": "{n} dienų"
+,
   "acct.delete": "Pašalinti paskyrą",
   "hostPower.title": "Kompiuterio išjungimas",
   "hostPower.armed": "Šiai užduočiai paruoštas kompiuterio išjungimas. Laukiama patikrinto užbaigimo.",

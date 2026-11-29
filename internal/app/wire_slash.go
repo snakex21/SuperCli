@@ -666,6 +666,7 @@ func wireSlashLate(cmds map[string]tui.SlashHandler, d slashWireDeps) {
 				ClientID:   d.tomlCfg.CodexAuth.ClientID,
 				Issuer:     d.tomlCfg.CodexAuth.Issuer,
 				BackendURL: d.tomlCfg.CodexAuth.BackendURL,
+				Language:   d.uiLanguage,
 			})
 		}
 		var status strings.Builder

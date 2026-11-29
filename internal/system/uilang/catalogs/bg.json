@@ -4,6 +4,12 @@
   "claude.auth.chat": "Чат с Claude",
   "claude.auth.back": "Назад · SuperCli",
   "claude.auth.hint": "Затвори",
+  "auth.page.success.title": "Влязохте",
+  "auth.page.success.body": "Акаунтът %s е свързан със SuperCli.",
+  "auth.page.success.hint": "Този раздел ще се затвори сам — ако не, можете да го затворите.",
+  "auth.page.error.title": "Влизането не бе успешно",
+  "auth.page.error.body": "Акаунтът %s не можа да се свърже със SuperCli.",
+  "auth.page.error.hint": "Затворете този раздел и опитайте да влезете отново в SuperCli.",
   "claude.auth.error": "грешка · Claude",
   "claude.auth.retry": "Назад · SuperCli",
   "claude.usage.title": "Използване · Claude",
@@ -1010,7 +1016,8 @@
   "acct.usage.durationSeconds": "{n} с",
   "acct.usage.durationMinutes": "{n} мин",
   "acct.usage.durationHours": "{n} ч",
-  "acct.usage.durationDays": "{n} дни",
+  "acct.usage.durationDays": "{n} дни"
+,
   "acct.delete": "Премахване на акаунта",
   "hostPower.title": "Изключване на компютъра",
   "hostPower.armed": "Изключването на компютъра е подготвено за тази задача. Изчаква се проверено завършване.",
