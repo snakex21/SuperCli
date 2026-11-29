@@ -11,7 +11,7 @@ func TestSettingsReasoningHistoryToggleAndReset(t *testing.T) {
 	t.Cleanup(func() { llm.SetDiscardPreviousReasoning(old) })
 	llm.SetDiscardPreviousReasoning(false)
 	m := cursorForKey(newSettingsModel(t, ""), "discard_previous_reasoning")
-	if !strings.Contains(m.renderSettingsMenu(), "Usuwaj wcześniejsze myślenie") {
+	if !strings.Contains(m.renderSettingsMenu(), "Pomijaj wcześniejsze rozumowanie") {
 		t.Fatal("setting not rendered")
 	}
 	next, _ := m.settingsEnter()

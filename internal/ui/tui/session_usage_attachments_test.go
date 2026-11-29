@@ -53,7 +53,7 @@ func TestResumeRestoresFullTranscriptAndPreservesDraft(t *testing.T) {
 	next, _ = m.Update(cmd())
 	m = next.(Model)
 	got := ansi.Strip(m.chat.render(m.palette))
-	for _, want := range []string{"Ty", "first question", "SuperCli", "Myślenie", "careful thought", "Odpowiedź", "Final answer", "read_lines", "last question"} {
+	for _, want := range []string{"Ty", "first question", "SuperCli", "Rozumowanie", "careful thought", "Odpowiedź", "Final answer", "read_lines", "last question"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("missing %q in %s", want, got)
 		}

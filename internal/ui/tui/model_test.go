@@ -78,7 +78,7 @@ func TestNew_EmptyContextRendersPlaceholder(t *testing.T) {
 func TestNewPolishLanguageLocalizesPrimaryTUI(t *testing.T) {
 	m := New(Options{Language: "pl"})
 	view := m.View()
-	for _, want := range []string{"Witaj", "Napisz do SuperCli", "gotowy"} {
+	for _, want := range []string{"Witaj", "Napisz do SuperCli", "gotowe"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("Polish TUI missing %q:\n%s", want, view)
 		}

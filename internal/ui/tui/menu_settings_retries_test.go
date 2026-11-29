@@ -90,11 +90,11 @@ func TestLocalizeRetryNotices(t *testing.T) {
 	m := newSettingsModel(t, "")
 	m.language = "pl"
 	for in, want := range map[string]string{
-		"gpt-x: provider error (HTTP 503) — retrying in 8s (retry 3/5)":                 "gpt-x: błąd dostawcy AI (HTTP 503) — ponawianie za 8s (ponowienie 3/5)",
-		"gpt-x: rate limited (HTTP 429) — retrying in 30s (retry 12/∞)":                 "gpt-x: limit zapytań (HTTP 429) — ponawianie za 30s (ponowienie 12/∞)",
-		"Model connection unavailable — waiting 4s before retry 2/5.":                   "Brak połączenia z modelem — czekam 4s przed ponowieniem 2/5.",
-		"connection to the model dropped (unexpected EOF) — retrying in 1s (retry 1/5)": "Połączenie z modelem zostało przerwane (unexpected EOF) — ponawianie za 1s (ponowienie 1/5)",
-		"gw.example: request limit 50/min reached — waiting 1.2s":                       "gw.example: osiągnięto limit 50 zapytań/min — czekam 1.2s",
+		"gpt-x: provider error (HTTP 503) — retrying in 8s (retry 3/5)":                 "gpt-x: błąd dostawcy (HTTP 503) — ponawianie za 8s (próba 3/5)",
+		"gpt-x: rate limited (HTTP 429) — retrying in 30s (retry 12/∞)":                 "gpt-x: limit żądań (HTTP 429) — ponawianie za 30s (próba 12/∞)",
+		"Model connection unavailable — waiting 4s before retry 2/5.":                   "Brak połączenia z modelem — czekam 4s przed próbą 2/5.",
+		"connection to the model dropped (unexpected EOF) — retrying in 1s (retry 1/5)": "Połączenie z modelem zostało przerwane (unexpected EOF) — ponawianie za 1s (próba 1/5)",
+		"gw.example: request limit 50/min reached — waiting 1.2s":                       "gw.example: osiągnięto limit 50 żądań/min — czekam 1.2s",
 		"something else": "something else",
 	} {
 		if got := m.localizeNotice(in); got != want {

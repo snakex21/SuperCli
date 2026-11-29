@@ -277,7 +277,7 @@
   "tui.menu_settings_render.37a8eec1ce": "domyślne",
   "tui.menu_settings_render.905b8b1136": "Wartość: ",
   "tui.menu_settings_render.1a5ac0bd0b": "Źródło: ",
-  "tui.menu_settings_render.5858764be7": "Obowiązuje po ponownym uruchomieniu (następna rozmowa).",
+  "tui.menu_settings_render.5858764be7": "Działa po restarcie (następna rozmowa).",
   "tui.menu_settings_render.c9366e8025": "Wpisz wartość · Enter zapisz · Esc anuluj",
   "tui.menu_usage.fd8cbf3c80": "Bieżące uruchomienie CLI",
   "tui.menu_usage.864213086a": "Rejestrowanie zużycia jest niedostępne",

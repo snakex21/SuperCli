@@ -150,7 +150,7 @@ test('Polish catalog localizes the card', async () => {
   assert.equal(h.button('approval-deny').firstChild.textContent, 'Odrzuć');
   assert.equal(h.button('approval-approve').querySelector('kbd').textContent, 'Y');
   assert.equal(h.button('approval-deny').querySelector('kbd').textContent, 'N');
-  assert.match(h.button('approval-similar').textContent, /Zatwierdź podobne w tej sesji/);
+  assert.match(h.button('approval-similar').textContent, /Zatwierdź podobne w tej rozmowie/);
 });
 
 test('summary_key re-localizes host_power and headless cards; argument text stays literal', async () => {

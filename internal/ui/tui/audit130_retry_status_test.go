@@ -16,11 +16,11 @@ import (
 
 // Wire formats copied from llm.rateLimitNotice / agent stream_retry.go.
 var audit130RetryNotices = []struct{ wire, plWant string }{
-	{"gpt-5: rate limited (HTTP 429) — retrying in 2s (retry 1/5)", "limit zapytań (HTTP 429) — ponawianie za 2s (ponowienie 1/5)"},
-	{"gpt-5: provider error (HTTP 503) — retrying in 4s (retry 2/5)", "błąd dostawcy AI (HTTP 503) — ponawianie za 4s (ponowienie 2/5)"},
-	{"gpt-5: temporary provider error (HTTP 408) — retrying in 1s (retry 3/∞)", "(HTTP 408) — ponawianie za 1s (ponowienie 3/∞)"},
-	{"connection to the model dropped (EOF) — retrying in 1.5s (retry 1/5)", "ponawianie za 1.5s (ponowienie 1/5)"},
-	{"Model connection unavailable — waiting 30s before retry 2/5.", "czekam 30s przed ponowieniem 2/5."},
+	{"gpt-5: rate limited (HTTP 429) — retrying in 2s (retry 1/5)", "limit żądań (HTTP 429) — ponawianie za 2s (próba 1/5)"},
+	{"gpt-5: provider error (HTTP 503) — retrying in 4s (retry 2/5)", "błąd dostawcy (HTTP 503) — ponawianie za 4s (próba 2/5)"},
+	{"gpt-5: temporary provider error (HTTP 408) — retrying in 1s (retry 3/∞)", "(HTTP 408) — ponawianie za 1s (próba 3/∞)"},
+	{"connection to the model dropped (EOF) — retrying in 1.5s (retry 1/5)", "ponawianie za 1.5s (próba 1/5)"},
+	{"Model connection unavailable — waiting 30s before retry 2/5.", "czekam 30s przed próbą 2/5."},
 }
 
 func audit130BusyModel(t *testing.T, lang string, w, h int) Model {
