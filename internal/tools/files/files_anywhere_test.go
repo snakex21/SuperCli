@@ -66,6 +66,9 @@ func TestCatastrophicDeletesStayBlocked(t *testing.T) {
 		targets = append(targets, `C:\Windows\System32\drivers`, `C:\Windows`, `C:\Users`)
 	}
 	for _, target := range targets {
+		// CI homes may lack Documents: only an existing target must survive.
+		_, statErr := os.Stat(target)
+		existed := statErr == nil
 		args, _ := json.Marshal(map[string]string{"path": target})
 		res, _ := NewTrash(home).Spec().Fn(context.Background(), args)
 		if res.Err == nil {
@@ -74,7 +77,7 @@ func TestCatastrophicDeletesStayBlocked(t *testing.T) {
 		if !strings.Contains(res.Err.Error(), "refused") && !strings.Contains(res.Err.Error(), "denied") {
 			t.Fatalf("deleting %s: unexpected error %v", target, res.Err)
 		}
-		if _, err := os.Stat(target); err != nil {
+		if _, err := os.Stat(target); existed && err != nil {
 			t.Fatalf("%s is gone: %v", target, err)
 		}
 	}
