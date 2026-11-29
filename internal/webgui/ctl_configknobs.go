@@ -195,7 +195,7 @@ func knobValue(c *config.TomlConfig, key string) (value, source, raw string) {
 		}
 		return c.DarwinJudgeModel, "manual", c.DarwinJudgeModel
 	case "darwin_pool_size":
-		return intKnob(c.DarwinPoolSize, "auto: model decides, usually 3")
+		return intKnob(c.DarwinPoolSize, "auto")
 	case "darwin_auto_merge":
 		v, s := triKnob(c.DarwinAutoMerge, "off")
 		return v, s, ""
@@ -386,10 +386,11 @@ func knobState(c *config.TomlConfig, key string) string {
 	case "orchestrator":
 		return tri(c.Orchestrator)
 	case "allow_all":
+		// Unset reads as the default (off), like every other switch.
 		if c.AllowAll {
 			return "on"
 		}
-		return "off"
+		return "default"
 	case "discard_previous_reasoning":
 		return tri(c.DiscardPreviousReasoning)
 	case "show_generation_speed":
@@ -450,7 +451,7 @@ func knobDefault(key string) string {
 		return "auto"
 	case "thinking", "stable_toolset", "preflight_repo", "show_generation_speed", "update_notify", "memory", "background_wake_delegate":
 		return "on"
-	case "allow_all", "noop_gate", "draft_verify", "discard_previous_reasoning", "darwin", "assistant_edit", "assistant_edit_model_sees", "retry_unknown_errors", "requests_per_minute", "auto_reset_credits", "auto_resume_workers":
+	case "allow_all", "noop_gate", "draft_verify", "discard_previous_reasoning", "darwin", "darwin_auto_merge", "assistant_edit", "assistant_edit_model_sees", "retry_unknown_errors", "requests_per_minute", "auto_reset_credits", "auto_resume_workers":
 		return "off"
 	case "auto_reset_threshold":
 		return "10"

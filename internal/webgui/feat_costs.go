@@ -128,6 +128,16 @@ func (e *Engine) costs(ctx context.Context, sessionID string) (costsView, error)
 		return costsView{}, err
 	}
 	out := costsView{Currency: config.EffectiveCostCurrency(tc), SessionID: sessionID, Rows: []costsRow{}, Total: total.Summary(), RatesSource: "NBP", SubscriptionUsage: e.subscriptionUsage()}
+	if len(groups) == 0 && legacy == nil {
+		// No recorded call yet: the total follows the active model like the
+		// statistics panel ("runs locally", "subscription"), never a
+		// different "no price data" in the details dialog.
+		e.mu.RLock()
+		cfg := e.cfg
+		e.mu.RUnlock()
+		out.Total = resolveStatsCost(tc, nil, usageRecordFromIdentity(e.usageIdentity(cfg, "model")))
+		out.Total.Currency = out.Currency
+	}
 	if total.MissingFXCalls() > 0 {
 		pending, generation := e.historyRates().State()
 		out.Pending, out.RatesGeneration = pending, generation
