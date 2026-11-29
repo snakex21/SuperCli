@@ -72,7 +72,8 @@ sections.accounts = async function () {
     var cg = el("div", "group claude-accounts");
     cg.setAttribute("data-patch-key", "claude-accounts");
     cg.appendChild(i18nEl("div", "g-label", "acct.claudeTitle"));
-    var cstate = claude.logged_in ? "in" : claude.session_expired ? "expired" : "out";
+    var busy = typeof claudeLogin === "object" && claudeLogin.busy;
+    var cstate = busy ? "busy" : claude.logged_in ? "in" : claude.session_expired ? "expired" : "out";
     var crow = el("div", "list-row");
     // The state is in the key: a state change brings fresh buttons/listeners;
     // the same state only patches the texts in place.
@@ -81,7 +82,8 @@ sections.accounts = async function () {
     var ctitle = el("div", "lr-title");
     ctitle.appendChild(el("strong", "", "Claude"));
     ctitle.appendChild(el("span", "", " "));
-    if (claude.logged_in) { var dot = el("span", "", "●"); dot.style.color = "var(--ok)"; ctitle.appendChild(dot); }
+    if (busy) ctitle.appendChild(el("span", "note", t("acct.loggingIn")));
+    else if (claude.logged_in) { var dot = el("span", "", "●"); dot.style.color = "var(--ok)"; ctitle.appendChild(dot); }
     else if (claude.session_expired) ctitle.appendChild(el("span", "note claude-session-expired", t("claude.sessionExpired")));
     else ctitle.appendChild(el("span", "note", t("acct.loggedOut")));
     cmain.appendChild(ctitle);
@@ -89,7 +91,11 @@ sections.accounts = async function () {
     cmain.appendChild(el("div", "lr-sub", csub));
     crow.appendChild(cmain);
     var cact = el("div", "lr-act");
-    if (claude.logged_in) {
+    if (busy) {
+      var ccancel = i18nEl("button", "", "common.cancel");
+      ccancel.addEventListener("click", function () { cancelClaudeLogin(); });
+      cact.appendChild(ccancel);
+    } else if (claude.logged_in) {
       var ctok = i18nEl("button", "", "acct.refreshTok");
       ctok.addEventListener("click", async function () {
         ctok.disabled = true;
@@ -110,7 +116,7 @@ sections.accounts = async function () {
       cact.appendChild(cout);
     } else {
       var clog = i18nEl("button", "", claude.session_expired ? "claude.relogin" : "acct.login");
-      clog.addEventListener("click", function () { renderClaudeLogin([]); });
+      clog.addEventListener("click", function () { startClaudeLogin(); });
       cact.appendChild(clog);
     }
     crow.appendChild(cact);
@@ -145,8 +151,11 @@ async function pollCodexLogin() {
       toast(t("acct.loginDone"));
       if (typeof loadModels === "function") loadModels();
       if (typeof renderStats === "function") renderStats();
-      // Same next step as Claude: a connected screen with model choice and "chat".
-      if (currentSection === "accounts" && !overlay.hidden) { renderCodexConnected(account, got); return; }
+      // Its limits are fetched right away (as after a Claude sign-in), then
+      // the list and bars are patched in place.
+      try { await jpost("/api/codex/usage", {label: watch.label}); } catch (e) {}
+      // Done: the account appears in the list (no separate screen or model
+      // picker; the model is chosen in the model picker as usual).
     } else if (account.login_error) toast(t("common.error") + ": " + account.login_error);
     if (currentSection === "accounts" && !overlay.hidden) sections.accounts();
     return;
@@ -154,69 +163,6 @@ async function pollCodexLogin() {
   if (Date.now() > watch.until) { codexLoginWatch = null; return; }
   codexLoginTimer = setTimeout(pollCodexLogin, 2000);
 }
-// Mirrors renderClaudeLogin's connected state (same classes, same flow).
-function renderCodexConnected(account, data) {
-  data = data || {};
-  panelContent.innerHTML = "";
-  var root = el("section", "group claude-auth codex-auth");
-  var head = el("div", "claude-auth-head");
-  var back = el("button", "g-act", "\u2039 " + t("common.back"));
-  back.type = "button";
-  back.addEventListener("click", function () { sections.accounts(); });
-  head.appendChild(back);
-  head.appendChild(el("span", "claude-auth-brand", "SuperCli / ChatGPT"));
-  root.appendChild(head);
-  var content = el("div", "claude-auth-content");
-  root.appendChild(content);
-  if (typeof claudeStatusIcon === "function") content.appendChild(claudeStatusIcon(true));
-  content.appendChild(el("div", "claude-auth-eyebrow", "ChatGPT" + (account && account.email ? " \u00b7 " + account.email : "")));
-  content.appendChild(el("h2", "claude-auth-title", t("acct.loginDone")));
-  content.appendChild(el("p", "claude-auth-copy", t("codex.auth.body")));
-  var status = el("div", "claude-auth-status");
-  status.setAttribute("role", "status");
-  status.setAttribute("aria-live", "polite");
-  content.appendChild(status);
-  var models = Array.isArray(data.models) ? data.models : [];
-  var selected = document.createElement("select");
-  selected.className = "field-select";
-  selected.setAttribute("aria-label", t("stats.model"));
-  models.forEach(function (name) {
-    var option = el("option", "", name); option.value = name;
-    option.selected = name === data.active_model; selected.appendChild(option);
-  });
-  if (models.length) {
-    var modelLabel = el("label", "claude-auth-model");
-    modelLabel.appendChild(el("span", "", t("stats.model")));
-    modelLabel.appendChild(selected); content.appendChild(modelLabel);
-  }
-  var actions = el("div", "claude-auth-actions");
-  var chat = el("button", "claude-auth-primary", t("codex.auth.chat") + " \u2192");
-  chat.type = "button";
-  chat.addEventListener("click", async function () {
-    chat.disabled = true;
-    try {
-      if (models.length && data.provider) {
-        await jpost("/api/model", {provider: data.provider, model: selected.value});
-        await loadModels();
-        if (typeof renderStats === "function") await renderStats();
-        closePanel();
-        var prompt = document.getElementById("prompt"); if (prompt) prompt.focus();
-      } else openPanel("models");
-    } catch (e) {
-      chat.disabled = false;
-      status.classList.add("error"); status.setAttribute("role", "alert"); status.textContent = e.message;
-    }
-  });
-  actions.appendChild(chat);
-  var accounts = el("button", "claude-auth-secondary", t("acct.title"));
-  accounts.type = "button";
-  accounts.addEventListener("click", function () { sections.accounts(); });
-  actions.appendChild(accounts);
-  content.appendChild(actions);
-  panelContent.appendChild(root);
-  if (chat.focus) chat.focus();
-}
-
 /* Codex limits are account-scoped. Missing/stale windows are not zero usage. */
 function codexUsagePercent(value) {
   return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : null;
@@ -292,16 +238,19 @@ function renderCodexUsageDashboard(data, onUpdated) {
     var button = i18nEl("button", "btn", label); button.type = "button";
     button.addEventListener("click", async function () {
       button.disabled = true;
+      // The section this button is in now: a card added by an in-place patch
+      // carries a button created with another (detached) render's root.
+      var live = (button.closest && button.closest(".codex-usage")) || root;
       try {
         var updated = await jpost("/api/codex/usage", body);
         if (updated.ok === false) toast(updated.error || t("common.error"));
-        if (root.isConnected) {
+        if (live.isConnected) {
           if (onUpdated) await onUpdated();
-          else if (typeof patchDomInPlace === "function") patchDomInPlace(root, renderCodexUsageDashboard(updated));
-          else root.replaceWith(renderCodexUsageDashboard(updated));
+          else if (typeof patchDomInPlace === "function") patchDomInPlace(live, renderCodexUsageDashboard(updated));
+          else live.replaceWith(renderCodexUsageDashboard(updated));
         }
       } catch (error) {
-        if (root.isConnected) { toast(error.message); button.disabled = false; }
+        if (live.isConnected) { toast(error.message); button.disabled = false; }
       }
     });
     return button;

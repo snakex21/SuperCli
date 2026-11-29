@@ -44,12 +44,12 @@ function t(key){return catalog[key]||key;}function el(tag,cls,text){var n=docume
 function statsFormatter(){return new Intl.NumberFormat('pl-PL',{maximumFractionDigits:1});}function fmtInteger(n){return String(n);}function fmtDateTime(value){return new Date(value).toLocaleString('pl-PL');}
 var posts=[],answers=[],notices=[],statsRenders=0,loginOpened=0;
 function jpost(url,body){posts.push(url);return new Promise(function(resolve){answers.push(resolve);});}
-function j(){return Promise.resolve({});}
+var gets=[];function j(url,opts){gets.push(url+" "+(opts&&opts.method||"GET"));return Promise.resolve({ok:true,logged_in:true});}
 function toast(m){notices.push(m);}function renderStats(){statsRenders++;return Promise.resolve();}
 var overlay={hidden:false};function openPanel(){}
 %s
 %s
-renderClaudeLogin=function(){loginOpened++;};
+renderClaudeLogin=function(){loginOpened++;};var loadedModels=0;function loadModels(){loadedModels++;return Promise.resolve();}
 </script>`, catalog, before, afterToken, afterUsage, expired, quotas, js)
 	}))
 	defer server.Close()
@@ -92,9 +92,13 @@ renderClaudeLogin=function(){loginOpened++;};
  var relogin=root.querySelector('[data-claude-action="login"]');
  check(relogin&&relogin.textContent===catalog['claude.relogin']&&!root.querySelector('[data-claude-action="token"]'),'re-login action missing');
  check(root.textContent.includes('58%')&&root.querySelector('[role="meter"]')===meter,'last known values hidden or rebuilt');
- relogin.click();await tick();check(loginOpened===1,'re-login did not open sign-in');
+ var rendersBefore=statsRenders;relogin.click();await tick();await tick();await tick();
+ check(loginOpened===0,'re-login opened a separate sign-in screen');
+ check(gets.indexOf('/api/claude/login?lang=pl POST')>=0,'re-login did not start the browser sign-in');
+ check(notices.indexOf(catalog['claude.connected'])>=0&&loadedModels===1&&statsRenders>rendersBefore,'finished sign-in not confirmed or views not refreshed');
+ check(!claudeLogin.busy,'login state stuck');
  var summary=renderSubscriptionSummary([{provider:'Claude',session_expired:true,windows:before.usage.windows}]);
- check(summary.querySelector('[data-claude-action="login"]')&&summary.textContent.includes(catalog['claude.sessionExpired']),'statistics lack re-login');
+ check(summary.querySelector('.subscription-relogin[role="button"]')&&summary.textContent.includes(catalog['claude.sessionExpired']),'statistics lack re-login');
  resetCreditAccounts=[{account:'default',provider_type:'codex',reset_credits:2,windows:[]}];
  check(addResetCreditButton(document.createElement('div'),null,'usage limit reached · claude-opus-5-5')===null,'ChatGPT reset offered for a Claude limit');
  check(addResetCreditButton(document.createElement('div'),null,'usage_limit_reached · gpt-5.5')!==null,'ChatGPT reset missing for a ChatGPT limit');

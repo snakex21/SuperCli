@@ -292,10 +292,20 @@ function renderSubscriptionSummary(accounts, compact) {
     // the action is a new sign-in (handled by the Claude panel's listener).
     if (account.session_expired) {
       card.appendChild(el("span", "subscription-window-meta subscription-error", t("claude.sessionExpired")));
-      var relogin = el("button", "btn subscription-relogin", t("claude.relogin"));
-      relogin.type = "button";
-      relogin.setAttribute("data-claude-action", "login");
-      relogin.setAttribute("data-patch-key", "claude-action|login");
+      // A span acting as a button: the compact summary sits inside the
+      // statistics' cost <button>, and its click must not open that too.
+      var relogin = el("span", "btn subscription-relogin", t("claude.relogin"));
+      relogin.setAttribute("role", "button");
+      relogin.setAttribute("tabindex", "0");
+      relogin.setAttribute("data-patch-key", "claude-action|relogin");
+      var signIn = function (event) {
+        if (event.type === "keydown" && event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (typeof openClaudeLogin === "function") openClaudeLogin();
+      };
+      relogin.addEventListener("click", signIn);
+      relogin.addEventListener("keydown", signIn);
       card.appendChild(relogin);
     } else if (account.error) card.appendChild(el("span", "subscription-window-meta subscription-error", t("subscription.fetchError").replace("{error}", String(account.error).slice(0, 160))));
     root.appendChild(card);

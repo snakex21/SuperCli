@@ -118,13 +118,48 @@ async function renderClaudeLogin(templates) {
 // when the session expired. One delegated listener reads the section the
 // button is in now, so an in-place patch never leaves a stale closure.
 var claudeUsageBusy = false;
-function openClaudeLogin() {
-  if (typeof overlay === "object" && overlay && overlay.hidden && typeof openPanel === "function") {
-    openPanel("accounts");
-    // The accounts section starts loading; the sign-in screen wins.
-    if (typeof codexAccountsRenderSeq === "number") codexAccountsRenderSeq++;
+/* Claude sign-in, same flow as the ChatGPT accounts: "Sign in" starts the
+   browser OAuth, the Claude row shows "logging in…" (with Cancel), and when
+   it finishes the account simply appears: no separate screen, no model
+   picker. Every view of the account (accounts, usage, statistics, cost
+   dialog) is then refreshed in place, so an old "session expired" is gone. */
+var claudeLogin = {busy: false, controller: null};
+function refreshClaudeAccountViews() {
+  var open = typeof overlay === "object" && overlay && !overlay.hidden &&
+    typeof currentSection === "string" && typeof sections === "object" && sections;
+  if (open && currentSection === "accounts" && sections.accounts) sections.accounts();
+  else if (open && currentSection === "usage" && sections.usage) sections.usage();
+  if (typeof renderStats === "function") renderStats();
+  if (typeof refreshCostDetails === "function") refreshCostDetails();
+}
+async function startClaudeLogin() {
+  if (claudeLogin.busy) return;
+  claudeLogin.busy = true;
+  claudeLogin.controller = typeof AbortController === "function" ? new AbortController() : null;
+  refreshClaudeAccountViews();
+  try {
+    var language = typeof ui !== "undefined" && ui ? ui.lang : "en";
+    var result = await j("/api/claude/login?lang=" + encodeURIComponent(language), {
+      method: "POST", signal: claudeLogin.controller ? claudeLogin.controller.signal : undefined,
+      headers: {"Content-Type": "application/json"}, body: "{}"
+    });
+    toast(t("claude.connected"));
+    if (result && (result.setup_error || result.scan_error)) toast(result.setup_error || result.scan_error);
+    if (typeof loadModels === "function") await loadModels();
+  } catch (e) {
+    if (!e || e.name !== "AbortError") toast(e && e.message || String(e));
+  } finally {
+    claudeLogin.busy = false;
+    claudeLogin.controller = null;
+    refreshClaudeAccountViews();
   }
-  renderClaudeLogin([]);
+}
+function cancelClaudeLogin() {
+  if (claudeLogin.controller) claudeLogin.controller.abort();
+}
+function openClaudeLogin() {
+  if (typeof overlay === "object" && overlay && overlay.hidden && typeof openPanel === "function") openPanel("accounts");
+  startClaudeLogin();
 }
 async function runClaudeUsageAction(action, button) {
   if (action === "login") { openClaudeLogin(); return; }
@@ -182,7 +217,9 @@ function renderClaudeUsageDashboard(data, onUpdated) {
     actions.appendChild(claudeActionButton("token", "acct.refreshTok"));
     actions.appendChild(claudeActionButton("usage", "subscription.refresh"));
   } else {
-    actions.appendChild(claudeActionButton("login", expired ? "claude.relogin" : "claude.login"));
+    var login = claudeActionButton("login", claudeLogin.busy ? "acct.loggingIn" : expired ? "claude.relogin" : "claude.login");
+    login.disabled = claudeLogin.busy;
+    actions.appendChild(login);
   }
   head.appendChild(actions); root.appendChild(head);
   if (!data.logged_in && !expired) {

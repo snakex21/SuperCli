@@ -72,18 +72,17 @@ test('browser login is watched until done, then confirmed and models reloaded',a
  h.c.j=async()=>({accounts:[{label:'default',login_in_progress:false,logged_in:false,login_error:'denied'}]});
  h.c.watchCodexLogin('default');await timers.shift()();assert.match(toasts[1],/denied/);
 });
-test('finished browser login opens the same connected screen as Claude and starts chatting',async()=>{
- const h=fixture(),timers=[];let closed=0,models=0;
- h.c.setTimeout=fn=>{timers.push(fn);return 1;};h.c.loadModels=async()=>{models++;};h.c.renderStats=async()=>{};h.c.closePanel=()=>{closed++;};
- h.c.document={createElement:tag=>new Node(tag),getElementById:()=>null};
+test('finished browser login just shows the account in the list (no connected screen, no model picker)',async()=>{
+ const h=fixture(),timers=[],toasts=[];let models=0,accounts=0;
+ h.c.setTimeout=fn=>{timers.push(fn);return 1;};h.c.loadModels=async()=>{models++;};h.c.renderStats=async()=>{};h.c.toast=m=>toasts.push(m);
  h.c.j=async()=>({accounts:[{label:'default',logged_in:true,email:'a@b.c'}],provider:'chatgpt',models:['gpt-a','gpt-b'],active_model:'gpt-b'});
+ const list=h.c.sections.accounts;h.c.sections.accounts=async()=>{accounts++;};
  h.c.watchCodexLogin('default');await timers.shift()();
- const screen=h.c.panelContent.all('codex-auth')[0];assert.ok(screen,'connected screen shown');
- assert.match(screen.text(),new RegExp(copy['acct.loginDone']));assert.match(screen.text(),/a@b\.c/);
- const select=screen.all('field-select')[0];assert.equal(select.children.length,2);select.value='gpt-a';
- await screen.all('claude-auth-primary')[0].click();
- assert.deepEqual(JSON.parse(JSON.stringify(h.requests.at(-1))),{url:'/api/model',body:{provider:'chatgpt',model:'gpt-a'}});
- assert.equal(closed,1);assert.ok(models>=2);
+ h.c.sections.accounts=list;
+ assert.equal(h.c.panelContent.all('codex-auth').length,0,'no separate connected screen');
+ assert.equal(h.c.panelContent.all('field-select').length,0,'no model picker in login');
+ assert.deepEqual(toasts,[copy['acct.loginDone']]);assert.equal(models,1);assert.equal(accounts,1,'accounts list redrawn');
+ assert.equal(typeof h.c.renderCodexConnected,'undefined');
 });
 test('limits renderer never schedules automatic refresh or exposes raw limits JSON',()=>{
  assert.doesNotMatch(source,/setTimeout\(sections\.accounts|setInterval\(/);assert.doesNotMatch(source,/JSON\.stringify\(a\.limits/);
