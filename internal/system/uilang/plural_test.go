@@ -12,8 +12,8 @@ func TestPluralPolishAndEnglish(t *testing.T) {
 		want string
 	}{
 		{"en", 1, "done · 1 line"}, {"en", 4, "done · 4 lines"},
-		{"pl", 1, "gotowe · 1 linia"}, {"pl", 2, "gotowe · 2 linie"}, {"pl", 4, "gotowe · 4 linie"},
-		{"pl", 5, "gotowe · 5 linii"}, {"pl", 12, "gotowe · 12 linii"}, {"pl", 22, "gotowe · 22 linie"},
+		{"pl", 1, "gotowe · 1 wiersz"}, {"pl", 2, "gotowe · 2 wiersze"}, {"pl", 4, "gotowe · 4 wiersze"},
+		{"pl", 5, "gotowe · 5 wierszy"}, {"pl", 12, "gotowe · 12 wierszy"}, {"pl", 22, "gotowe · 22 wiersze"},
 	} {
 		if got := Plural(tc.lang, "tui.view_markers.doneLines", tc.n); got != tc.want {
 			t.Errorf("%s %d: %q want %q", tc.lang, tc.n, got, tc.want)
