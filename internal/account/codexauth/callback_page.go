@@ -59,7 +59,9 @@ type callbackContent struct {
 func callbackPage(c callbackContent) string {
 	autoClose := ""
 	if c.close {
-		autoClose = `<script>setTimeout(function(){window.close();},4000);</script>`
+		// Same as the Claude page: close soon (the user is back in the app);
+		// the visible hint is the fallback when the browser refuses.
+		autoClose = `<script>setTimeout(function(){try{window.close();}catch(e){}},1500);</script>`
 	}
 	return fmt.Sprintf(`<!doctype html>
 <html lang="en">

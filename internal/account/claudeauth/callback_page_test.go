@@ -12,8 +12,19 @@ import (
 
 func TestClaudeCallbackSuccessPageIsLocalizedAndReturnURLIsLocal(t *testing.T) {
 	page := callbackPage(Options{Language: "pl", ReturnURL: "http://127.0.0.1:8765/?code=secret"}, true)
-	if !strings.Contains(page, "Konto Claude połączone") || !strings.Contains(page, `href="http://127.0.0.1:8765/"`) || strings.Contains(page, "secret") {
-		t.Fatal("missing safe localized success page")
+	// Success: the tab closes itself (the user is back in the app); no link.
+	if !strings.Contains(page, "Konto Claude połączone") || strings.Contains(page, `href=`) || !strings.Contains(page, "window.close()") || strings.Contains(page, "secret") {
+		t.Fatal("missing safe localized self-closing success page")
+	}
+	failed := callbackPage(Options{Language: "pl", ReturnURL: "http://127.0.0.1:8765/?code=secret"}, false)
+	if !strings.Contains(failed, `href="http://127.0.0.1:8765/"`) || strings.Contains(failed, "window.close") || strings.Contains(failed, "secret") {
+		t.Fatal("failure page must keep the local return link and stay open")
+	}
+	rec := httptest.NewRecorder()
+	writeCallbackPage(rec, Options{Language: "pl"}, true, http.StatusOK)
+	csp := rec.Header().Get("Content-Security-Policy")
+	if !strings.Contains(csp, "script-src 'nonce-") || !strings.Contains(rec.Body.String(), `<script nonce="`) {
+		t.Fatalf("close script not allowed by a nonce: %q", csp)
 	}
 	for _, address := range []string{"https://attacker.example/", "javascript:alert(1)", "http://user@localhost/", "//localhost/"} {
 		if callbackReturnURL(address) != "" {
