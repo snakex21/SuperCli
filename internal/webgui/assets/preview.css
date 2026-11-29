@@ -23,7 +23,17 @@
   .shell.preview-open .topbar .brand { display: none; }
   .shell.preview-open .project-folder-btn { width: 28px; padding: 0; justify-content: center; }
   .shell.preview-open .project-folder-btn span { display: none; }
-  .shell.preview-open .model-btn { min-width: 0; }
+  /* The model name shrinks with an ellipsis inside its own button; it never
+     runs into the reasoning button next to it. */
+  .shell.preview-open .model-btn { min-width: 64px; flex: 0 1 auto; overflow: hidden; }
+  .shell.preview-open .model-btn .m-name { min-width: 0; }
+  .shell.preview-open .model-btn .m-prov { display: none; }
+  .shell.preview-open .model-btn .chev { flex: none; }
+  /* As in the narrow layout: the reasoning button keeps its label, the
+     level is in its menu and tooltip, so every topbar button stays visible. */
+  .shell.preview-open .topbar { gap: 6px; }
+  .shell.preview-open .think-btn { white-space: nowrap; flex: none; }
+  .shell.preview-open .think-btn .think-level, .shell.preview-open .think-btn .chev { display: none; }
 }
 
 .preview-status { white-space: pre-wrap; overflow-wrap: anywhere; }
