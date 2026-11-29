@@ -28,6 +28,9 @@ type subscriptionUsageView struct {
 	Error string `json:"error,omitempty"`
 	// ResetCredits: banked rate-limit resets available (nil unknown).
 	ResetCredits *int64 `json:"reset_credits,omitempty"`
+	// SessionExpired: the account's login can no longer be renewed (Claude);
+	// the UI offers a new sign-in instead of a refresh.
+	SessionExpired bool                 `json:"session_expired,omitempty"`
 	CapturedAt   *time.Time           `json:"captured_at"`
 	Windows      []subscriptionWindow `json:"windows"`
 }
@@ -77,12 +80,19 @@ func (e *Engine) subscriptionUsage() []subscriptionUsageView {
 		out = append(out, view)
 	}
 	mgr := claudeauth.NewManager(e.dataDir, claudeauth.Options{})
-	if mgr.LoggedIn() {
+	loggedIn := mgr.LoggedIn()
+	expired := !loggedIn && mgr.SessionExpired()
+	if loggedIn || expired {
 		view := subscriptionUsageView{Provider: "Claude", ProviderType: config.ProviderClaude, Windows: []subscriptionWindow{}, Error: e.subUsage.LastClaudeError()}
+		if expired {
+			// Last-known values stay visible (stale) next to a sign-in action.
+			view.SessionExpired = true
+			view.Error = claudeauth.ErrSessionExpired.Error()
+		}
 		if usage := mgr.Usage(); usage != nil {
 			view.CapturedAt = &usage.CapturedAt
 			for _, w := range usage.Windows {
-				view.Windows = append(view.Windows, subscriptionWindow{ID: w.ID, WindowSeconds: w.WindowSeconds, UsedPercent: w.UsedPercent, RemainingPercent: w.RemainingPercent, ResetsAt: w.ResetsAt, Stale: w.Stale})
+				view.Windows = append(view.Windows, subscriptionWindow{ID: w.ID, WindowSeconds: w.WindowSeconds, UsedPercent: w.UsedPercent, RemainingPercent: w.RemainingPercent, ResetsAt: w.ResetsAt, Stale: w.Stale || expired})
 			}
 		}
 		out = append(out, view)

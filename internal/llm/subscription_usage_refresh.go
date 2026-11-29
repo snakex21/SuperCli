@@ -84,6 +84,12 @@ func (r *SubscriptionUsageRefresher) LastClaudeError() string {
 	return r.failed["claude"]
 }
 
+// NoteClaudeResult records the outcome of a user-requested Claude refresh, so
+// statistics show the latest state (and a success clears an old error).
+func (r *SubscriptionUsageRefresher) NoteClaudeResult(err error) {
+	r.noteResult("claude", err)
+}
+
 // allow records an attempt for key when it is outside the throttle window.
 func (r *SubscriptionUsageRefresher) allow(key string, now time.Time) bool {
 	r.mu.Lock()

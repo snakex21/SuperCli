@@ -40,7 +40,7 @@ func TestClaudeAccountStatusAndLogoutNeverExposeCredentials(t *testing.T) {
 
 func TestClaudeAuthEndpointsRejectWrongMethodsAndRemoteAccess(t *testing.T) {
 	srv := newTestServer(t, true)
-	for _, route := range []string{"/api/claude/account", "/api/claude/login", "/api/claude/logout", "/api/claude/usage"} {
+	for _, route := range []string{"/api/claude/account", "/api/claude/login", "/api/claude/logout", "/api/claude/usage", "/api/claude/refresh"} {
 		req := localProviderJSONRequest(http.MethodPost, route, `{}`)
 		if route != "/api/claude/account" {
 			req.Method = http.MethodGet

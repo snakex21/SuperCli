@@ -1,7 +1,9 @@
 package webgui
 
 import (
+	"context"
 	"net/http"
+	"time"
 
 	"supercli/internal/account/claudeauth"
 	"supercli/internal/system/browser"
@@ -65,7 +67,19 @@ func (s *Server) claudeAccountView() map[string]any {
 	loggedIn := mgr.LoggedIn()
 	out := map[string]any{"logged_in": loggedIn}
 	if !loggedIn {
+		// A login the server no longer renews: say so and keep the last
+		// snapshot visible (marked stale) until the user signs in again.
+		if mgr.SessionExpired() {
+			out["session_expired"] = true
+			out["usage_error"] = claudeauth.ErrSessionExpired.Error()
+			if usage := mgr.Usage(); usage != nil {
+				out["usage"] = expiredClaudeUsage(*usage)
+			}
+		}
 		return out
+	}
+	if at := mgr.TokenExpiresAt(); !at.IsZero() {
+		out["token_expires_at"] = at
 	}
 	out["usage"] = mgr.Usage()
 	for _, p := range s.eng.providerManager().ListConfigured(s.eng.caps) {
@@ -92,12 +106,50 @@ func (s *Server) handleClaudeUsage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	_, err := claudeauth.NewManager(s.eng.dataDir, claudeauth.Options{}).RefreshUsage(r.Context())
+	s.writeClaudeRefreshResult(w, err)
+}
+
+// handleClaudeRefresh is the account's "refresh token" action: it renews the
+// OAuth access token now (rotating the refresh token) and then re-reads the
+// subscription usage with it. A rejected refresh token answers with
+// session_expired so the UI offers a new sign-in.
+func (s *Server) handleClaudeRefresh(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store, private")
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	mgr := claudeauth.NewManager(s.eng.dataDir, claudeauth.Options{})
+	_, err := mgr.AccessToken(ctx, true)
+	if err == nil {
+		_, err = mgr.RefreshUsage(ctx)
+	}
+	s.writeClaudeRefreshResult(w, err)
+}
+
+// writeClaudeRefreshResult answers a user-requested refresh with the account
+// view (numbers to patch in place) and records the outcome for statistics.
+func (s *Server) writeClaudeRefreshResult(w http.ResponseWriter, err error) {
+	s.eng.subUsage.NoteClaudeResult(err)
 	out := s.claudeAccountView()
 	out["ok"] = err == nil
 	if err != nil {
 		out["usage_error"] = err.Error()
 	}
 	writeJSON(w, out)
+}
+
+// expiredClaudeUsage marks every window of a snapshot as stale: values from a
+// login that can no longer be renewed are last-known, never current.
+func expiredClaudeUsage(usage claudeauth.UsageSnapshot) claudeauth.UsageSnapshot {
+	usage.Stale = true
+	usage.Windows = append([]claudeauth.UsageWindow(nil), usage.Windows...)
+	for i := range usage.Windows {
+		usage.Windows[i].Stale = true
+	}
+	return usage
 }
 
 func (s *Server) handleClaudeLogout(w http.ResponseWriter, r *http.Request) {
