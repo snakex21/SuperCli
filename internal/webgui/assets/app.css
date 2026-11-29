@@ -2650,6 +2650,9 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
 .subscription-window-line strong { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .subscription-window-meta { display: block; color: var(--faint); font-size: var(--fs-xs); line-height: 1.5; margin-top: 5px; }
 .subscription-window-meta.subscription-error { color: var(--danger); }
+/* Claude: "refresh token" + "refresh usage" (or "sign in again") side by side. */
+.claude-usage-actions { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.subscription-relogin { margin-top: 8px; }
 /* Banked limit resets: text and its button on one row with a gap; the
    button keeps the dialog's .btn look and wraps below on narrow widths. */
 .subscription-window-meta.reset-credits {

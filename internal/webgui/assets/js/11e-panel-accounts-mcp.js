@@ -15,7 +15,8 @@ sections.accounts = async function () {
   await claudeRequest;
   if (seq !== codexAccountsRenderSeq || currentSection !== "accounts") return;
   var nodes = [];
-  var g = el("div", "group");
+  var g = el("div", "group codex-accounts");
+  g.setAttribute("data-patch-key", "codex-accounts");
   var accountsLabel = i18nEl("div", "g-label", "acct.title");
   var reloadAccounts = i18nEl("button", "g-act", "common.refresh");
   reloadAccounts.type = "button";
@@ -24,6 +25,9 @@ sections.accounts = async function () {
   g.appendChild(accountsLabel);
   (got.accounts || []).forEach(function (a) {
     var row = el("div", "list-row");
+    // Keyed by account and state: a patch never moves a button (and its
+    // closure) to another account or another state.
+    row.setAttribute("data-patch-key", "codex-row|" + a.label + "|" + (a.login_in_progress ? "busy" : a.logged_in ? "in" : "out"));
     var main = el("div", "lr-main");
     var title = el("div", "lr-title");
     title.innerHTML = "<strong>" + escHtml(a.label) + "</strong> " +
@@ -61,6 +65,58 @@ sections.accounts = async function () {
     g.appendChild(row);
   });
   nodes.push(g);
+  // The Claude login has its own group ("Claude accounts"), placed like its
+  // usage section below the ChatGPT one: "refresh token" and sign-out, sign
+  // in when logged out, and "sign in again" once the session can't be renewed.
+  if (claude) {
+    var cg = el("div", "group claude-accounts");
+    cg.setAttribute("data-patch-key", "claude-accounts");
+    cg.appendChild(i18nEl("div", "g-label", "acct.claudeTitle"));
+    var cstate = claude.logged_in ? "in" : claude.session_expired ? "expired" : "out";
+    var crow = el("div", "list-row");
+    // The state is in the key: a state change brings fresh buttons/listeners;
+    // the same state only patches the texts in place.
+    crow.setAttribute("data-patch-key", "claude-row|" + cstate);
+    var cmain = el("div", "lr-main");
+    var ctitle = el("div", "lr-title");
+    ctitle.appendChild(el("strong", "", "Claude"));
+    ctitle.appendChild(document.createTextNode(" "));
+    if (claude.logged_in) { var dot = el("span", "", "●"); dot.style.color = "var(--ok)"; ctitle.appendChild(dot); }
+    else if (claude.session_expired) ctitle.appendChild(el("span", "note claude-session-expired", t("claude.sessionExpired")));
+    else ctitle.appendChild(el("span", "note", t("acct.loggedOut")));
+    cmain.appendChild(ctitle);
+    var csub = claude.usage && claude.usage.captured_at ? t("acct.usage.captured").replace("{time}", fmtWhen(claude.usage.captured_at)) : "";
+    cmain.appendChild(el("div", "lr-sub", csub));
+    crow.appendChild(cmain);
+    var cact = el("div", "lr-act");
+    if (claude.logged_in) {
+      var ctok = i18nEl("button", "", "acct.refreshTok");
+      ctok.addEventListener("click", async function () {
+        ctok.disabled = true;
+        try {
+          var res = await jpost("/api/claude/refresh", {});
+          toast(res && res.ok === false && res.usage_error ? res.usage_error : t("common.ok"));
+        } catch (e) { toast(e.message); }
+        sections.accounts();
+        if (typeof renderStats === "function") renderStats();
+      });
+      cact.appendChild(ctok);
+      var cout = i18nEl("button", "danger", "claude.logout");
+      cout.addEventListener("click", async function () {
+        try { await jpost("/api/claude/logout", {}); } catch (e) { toast(e.message); }
+        sections.accounts();
+        if (typeof renderStats === "function") renderStats();
+      });
+      cact.appendChild(cout);
+    } else {
+      var clog = i18nEl("button", "", claude.session_expired ? "claude.relogin" : "acct.login");
+      clog.addEventListener("click", function () { renderClaudeLogin([]); });
+      cact.appendChild(clog);
+    }
+    crow.appendChild(cact);
+    cg.appendChild(crow);
+    nodes.push(cg);
+  }
   nodes.push(renderCodexUsageDashboard(got, sections.accounts));
   if (claude && typeof renderClaudeUsageDashboard === "function") nodes.push(renderClaudeUsageDashboard(claude, sections.accounts));
   else if (claudeError) nodes.push(el("div", "usage-caption", "Claude: " + claudeError.message));

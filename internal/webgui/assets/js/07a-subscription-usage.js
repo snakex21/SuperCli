@@ -190,7 +190,13 @@ function isUsageLimitText(text) {
 }
 // "Use reset (2 left)" where the limit stopped a turn or a worker; hidden
 // without credits. onReset runs after a successful reset.
-function addResetCreditButton(host, onReset) {
+// Banked resets exist only for ChatGPT accounts. `hint` (error text, model)
+// naming a Claude model means the limit is Claude's: no ChatGPT reset there.
+function usageLimitFromClaude(hint) {
+  return /\bclaude\b|anthropic/i.test(String(hint || ""));
+}
+function addResetCreditButton(host, onReset, hint) {
+  if (usageLimitFromClaude(hint)) return null;
   var account = resetCreditBestAccount();
   if (!host || !account || host.querySelector(".reset-credit-inline")) return null;
   var button = el("button", "btn reset-credit-inline", t("reset.useCount").replace("{n}", String(resetCreditCount(account))));
@@ -282,7 +288,16 @@ function renderSubscriptionSummary(accounts, compact) {
     var resets = renderResetCredits(account);
     if (resets) card.appendChild(resets);
     // The last background refresh failed: say so (the bars show the last saved snapshot).
-    if (account.error) card.appendChild(el("span", "subscription-window-meta subscription-error", t("subscription.fetchError").replace("{error}", String(account.error).slice(0, 160))));
+    // A login that can no longer be renewed: the bars are last-known values;
+    // the action is a new sign-in (handled by the Claude panel's listener).
+    if (account.session_expired) {
+      card.appendChild(el("span", "subscription-window-meta subscription-error", t("claude.sessionExpired")));
+      var relogin = el("button", "btn subscription-relogin", t("claude.relogin"));
+      relogin.type = "button";
+      relogin.setAttribute("data-claude-action", "login");
+      relogin.setAttribute("data-patch-key", "claude-action|login");
+      card.appendChild(relogin);
+    } else if (account.error) card.appendChild(el("span", "subscription-window-meta subscription-error", t("subscription.fetchError").replace("{error}", String(account.error).slice(0, 160))));
     root.appendChild(card);
   });
   return root;

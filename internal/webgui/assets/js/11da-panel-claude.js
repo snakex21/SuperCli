@@ -32,7 +32,8 @@ async function renderClaudeLogin(templates) {
     content.innerHTML = "";
     content.appendChild(claudeStatusIcon(!!data.logged_in && !error));
     content.appendChild(el("div", "claude-auth-eyebrow", "Claude"));
-    content.appendChild(el("h2", "claude-auth-title", t(data.logged_in ? "claude.auth.title" : "claude.login")));
+    var expired = !data.logged_in && !!data.session_expired;
+    content.appendChild(el("h2", "claude-auth-title", t(data.logged_in ? "claude.auth.title" : expired ? "claude.sessionExpired" : "claude.login")));
     content.appendChild(el("p", "claude-auth-copy", t(data.logged_in ? "claude.auth.body" : "claude.hint")));
     var status = el("div", "claude-auth-status" + (error ? " error" : ""));
     status.setAttribute("role", error ? "alert" : "status");
@@ -83,7 +84,7 @@ async function renderClaudeLogin(templates) {
       content.appendChild(actions);
       if (typeof renderClaudeUsageDashboard === "function") content.appendChild(renderClaudeUsageDashboard(data));
     } else {
-      var login = el("button", "claude-auth-primary", t("claude.login") + " ↗");
+      var login = el("button", "claude-auth-primary", t(expired ? "claude.relogin" : "claude.login") + " ↗");
       login.type = "button"; login.disabled = !!waiting;
       login.addEventListener("click", async function () {
         draw(null, true);
@@ -112,41 +113,95 @@ async function renderClaudeLogin(templates) {
   catch (e) { draw(e.message); }
 }
 
+// Manual actions on the Claude usage section: "refresh usage", "refresh
+// token" (renews the OAuth token now, then re-reads usage) and a new sign-in
+// when the session expired. One delegated listener reads the section the
+// button is in now, so an in-place patch never leaves a stale closure.
+var claudeUsageBusy = false;
+function openClaudeLogin() {
+  if (typeof overlay === "object" && overlay && overlay.hidden && typeof openPanel === "function") {
+    openPanel("accounts");
+    // The accounts section starts loading; the sign-in screen wins.
+    if (typeof codexAccountsRenderSeq === "number") codexAccountsRenderSeq++;
+  }
+  renderClaudeLogin([]);
+}
+async function runClaudeUsageAction(action, button) {
+  if (action === "login") { openClaudeLogin(); return; }
+  if (claudeUsageBusy) return;
+  claudeUsageBusy = true;
+  var root = button.closest(".claude-usage");
+  var buttons = root ? Array.from(root.querySelectorAll("[data-claude-action]")) : [button];
+  buttons.forEach(function (b) { b.disabled = true; });
+  if (root) root.setAttribute("aria-busy", "true");
+  try {
+    var updated = await jpost(action === "token" ? "/api/claude/refresh" : "/api/claude/usage", {});
+    if (updated && updated.ok === false && updated.usage_error) toast(updated.usage_error);
+    else if (action === "token") toast(t("common.ok"));
+    if (root && root.isConnected) {
+      if (root._onUpdated) await root._onUpdated();
+      // Numbers, captions and button states are patched; nothing is cleared.
+      else if (typeof patchDomInPlace === "function") patchDomInPlace(root, renderClaudeUsageDashboard(updated));
+      else root.replaceWith(renderClaudeUsageDashboard(updated));
+    }
+    if (typeof renderStats === "function") await renderStats();
+  } catch (e) {
+    toast(e.message);
+    buttons.forEach(function (b) { if (b.isConnected) b.disabled = false; });
+  } finally {
+    claudeUsageBusy = false;
+    if (root) root.removeAttribute("aria-busy");
+  }
+}
+if (typeof document === "object" && document && typeof document.addEventListener === "function") {
+  document.addEventListener("click", function (event) {
+    var button = event.target && event.target.closest && event.target.closest("[data-claude-action]");
+    if (!button || button.disabled) return;
+    runClaudeUsageAction(button.getAttribute("data-claude-action"), button);
+  });
+}
+function claudeActionButton(action, label) {
+  var button = el("button", "btn", t(label));
+  button.type = "button";
+  button.setAttribute("data-claude-action", action);
+  button.setAttribute("data-patch-key", "claude-action|" + action);
+  return button;
+}
+
 function renderClaudeUsageDashboard(data, onUpdated) {
   data = data || {};
   var root = el("section", "usage-section claude-usage");
   // Keyed: a refresh patches the shown bars in place instead of rebuilding.
   root.setAttribute("data-patch-key", "claude-usage");
+  if (onUpdated) root._onUpdated = onUpdated;
   var head = el("div", "usage-section-head");
   head.appendChild(el("h3", "usage-section-title", t("claude.usage.title")));
-  var refresh = el("button", "btn", t("subscription.refresh"));
-  refresh.type = "button"; refresh.disabled = !data.logged_in;
-  refresh.addEventListener("click", async function () {
-    refresh.disabled = true;
-    try {
-      var updated = await jpost("/api/claude/usage", {});
-      if (root.isConnected) {
-        if (onUpdated) await onUpdated();
-        else if (typeof patchDomInPlace === "function") patchDomInPlace(root, renderClaudeUsageDashboard(updated));
-        else root.replaceWith(renderClaudeUsageDashboard(updated));
-        if (typeof renderStats === "function") await renderStats();
-      }
-    } catch (e) { if (root.isConnected) { toast(e.message); refresh.disabled = false; } }
-  });
-  head.appendChild(refresh); root.appendChild(head);
-  if (!data.logged_in) {
-    root.appendChild(el("p", "usage-caption", t("claude.disconnected")));
-    var connect = el("button", "btn", t("claude.login")); connect.type = "button";
-    connect.addEventListener("click", function () { renderClaudeLogin([]); });
-    root.appendChild(connect); return root;
+  var expired = !data.logged_in && !!data.session_expired;
+  var actions = el("span", "claude-usage-actions");
+  if (data.logged_in) {
+    actions.appendChild(claudeActionButton("token", "acct.refreshTok"));
+    actions.appendChild(claudeActionButton("usage", "subscription.refresh"));
+  } else {
+    actions.appendChild(claudeActionButton("login", expired ? "claude.relogin" : "claude.login"));
   }
+  head.appendChild(actions); root.appendChild(head);
+  if (!data.logged_in && !expired) {
+    root.appendChild(el("p", "usage-caption", t("claude.disconnected")));
+    return root;
+  }
+  // Order is stable (caption, bars, extras, then messages) so a refresh that
+  // adds or removes a message patches the bars in place instead of shifting them.
   var usage = data.usage || {};
   if (usage.captured_at) root.appendChild(el("p", "usage-caption", t("acct.usage.captured").replace("{time}", fmtDateTime(usage.captured_at))));
-  if (data.usage_error) root.appendChild(el("p", "codex-usage-error", data.usage_error));
   if (!(usage.windows || []).length) root.appendChild(el("p", "usage-caption", t("acct.usage.noSnapshot")));
   else root.appendChild(renderSubscriptionSummary([{provider: "Claude", windows: usage.windows}]));
   if (usage.extra_usage && usage.extra_usage.enabled) {
     root.appendChild(el("p", "usage-caption", t("claude.usage.extra") + ": " + subscriptionPercentText(usage.extra_usage.used_percent)));
   }
+  if (expired) {
+    var notice = el("p", "codex-usage-error claude-session-expired", t("claude.sessionExpired"));
+    notice.setAttribute("role", "alert");
+    root.appendChild(notice);
+  } else if (data.usage_error) root.appendChild(el("p", "codex-usage-error", data.usage_error));
   return root;
 }

@@ -1949,7 +1949,7 @@ function handleEvent(ev, current) {
       if (!/cancel/i.test(String(ev.err || "")) && typeof addContinueButton === "function") addContinueButton(errorLine);
       // Stopped on a usage limit: a banked reset can be used right here;
       // after it, the Continue button above goes on with the turn.
-      if (typeof isUsageLimitText === "function" && isUsageLimitText(ev.err) && typeof addResetCreditButton === "function") addResetCreditButton(typeof eventActions === "function" ? eventActions(errorLine) : errorLine, null);
+      if (typeof isUsageLimitText === "function" && isUsageLimitText(ev.err) && typeof addResetCreditButton === "function") addResetCreditButton(typeof eventActions === "function" ? eventActions(errorLine) : errorLine, null, String(ev.err || "") + " " + (typeof activeModelID === "string" ? activeModelID : ""));
       setRunState("idle", t("common.error"));
       return null;
     default:

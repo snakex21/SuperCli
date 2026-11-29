@@ -1677,7 +1677,7 @@ function appendUsageLimits(box, limits) {
     // row keeps the ordinary label/value layout and font.
     if (typeof addResetCreditButton === "function") {
       var actions = el("div", "usage-limit-actions");
-      if (addResetCreditButton(actions, null)) box.appendChild(actions);
+      if (addResetCreditButton(actions, null, limit.model)) box.appendChild(actions);
     }
   });
 }
