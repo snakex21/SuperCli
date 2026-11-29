@@ -80,7 +80,7 @@ sections.accounts = async function () {
     var cmain = el("div", "lr-main");
     var ctitle = el("div", "lr-title");
     ctitle.appendChild(el("strong", "", "Claude"));
-    ctitle.appendChild(document.createTextNode(" "));
+    ctitle.appendChild(el("span", "", " "));
     if (claude.logged_in) { var dot = el("span", "", "●"); dot.style.color = "var(--ok)"; ctitle.appendChild(dot); }
     else if (claude.session_expired) ctitle.appendChild(el("span", "note claude-session-expired", t("claude.sessionExpired")));
     else ctitle.appendChild(el("span", "note", t("acct.loggedOut")));
