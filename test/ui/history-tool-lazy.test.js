@@ -68,7 +68,7 @@ function harness() {
     return node;
   }
   const c = {
-    $, $$: () => [], el, i18nEl: (tag, cls, key) => el(tag, cls, key), t: key => key,
+    $, $$: () => [], el, i18nEl: (tag, cls, key) => el(tag, cls, key), t: key => key, tn: (key, n, shown) => (shown === undefined ? n : shown) + ' ' + key,
     document: Object.assign(new EventTarget(), {createElement: el, createDocumentFragment: () => domNode('#fragment', 11)}),
     window: {}, superCliUI: {fileMutationTools: {}, mutationKind: () => ''},
     requestAnimationFrame: fn => { calls.push('scroll'); return 1; }, cancelAnimationFrame() {},

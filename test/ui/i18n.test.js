@@ -126,6 +126,32 @@ test('dynamic translations refresh connected owners and stop updating removed pa
  ui.registerLanguageRefresh(active,()=>{active.textContent=ui.t('common.cancel');});ui.applyI18n();
  assert.equal(active.textContent,'Cancel');assert.equal(activeCalls,2,'replaced callbacks stop retaining and updating old content');
 });
+test('counted nouns use the plural forms of the UI language (Polish 1/2/5/22/25)',async()=>{
+ const ui=languageUI(); await ui.loadLanguage('pl');
+ const want={
+  'prov.modelCount':['1 model','2 modele','5 modeli','22 modele','25 modeli'],
+  'telemetry.sampleCount':['1 zmierzona odpowiedź','2 zmierzone odpowiedzi','5 zmierzonych odpowiedzi','22 zmierzone odpowiedzi','25 zmierzonych odpowiedzi'],
+  'telemetry.contextGroupedCount':['1 wywołanie jawnie zgrupowane','2 wywołania jawnie zgrupowane','5 wywołań jawnie zgrupowanych','22 wywołania jawnie zgrupowane','25 wywołań jawnie zgrupowanych'],
+ };
+ for (const [key,forms] of Object.entries(want)) [1,2,5,22,25].forEach((n,i)=>assert.equal(ui.tn(key,n),forms[i],key+' '+n));
+ assert.equal(ui.tn('prov.modelCount',1234,'1 234'),'1 234 modele','a formatted number keeps the form of the raw count');
+ ui.ui.lang='en';
+ assert.equal(ui.tn('prov.modelCount',1),'1 model'); assert.equal(ui.tn('prov.modelCount',5),'5 models');
+ for (const code of languages) {
+  const c=catalog(code), rules=new Intl.PluralRules(code);
+  for (const key of Object.keys(want)) {
+   const forms=new Set([...c[key].matchAll(/(zero|one|two|few|many|other)\s*\{([^{}]*)\}/g)].map(m=>m[1]));
+   for (let n=0;n<120;n++) assert.ok(forms.has(rules.select(n)),code+' '+key+' lacks the '+rules.select(n)+' form');
+  }
+ }
+ // A count glued to a fixed catalog word ("5 " + t("prov.models")) cannot
+ // agree with the number; counted nouns go through tn().
+ for (const file of readDir(assets).filter(name=>name.endsWith('.js'))) {
+  const source=readSource(sourcePath(assets,file),'utf8');
+  const glued=source.match(/(\.length|[Cc]ount\([^()]*\)|fmtInteger\([^()]*\))\s*\+\s*" "\s*\+\s*t\(/);
+  assert.equal(glued,null,file+': count joined to a fixed word: '+(glued&&glued[0]));
+ }
+});
 test('tn picks CLDR plural forms in every language and keeps "#" as the number',async()=>{
  const ui=languageUI(); await ui.loadLanguage('pl');
  assert.equal(ui.tn('run.toolCount',1),'1 narzędzie');

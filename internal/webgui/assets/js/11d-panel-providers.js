@@ -98,7 +98,7 @@ async function renderProvidersList() {
     title.innerHTML = "<strong>" + escHtml(p.Name) + "</strong> <span class='note'>" + escHtml(p.Type || "") + "</span>";
     main.appendChild(title);
     var sub = (p.BaseURL || "") + " · " + (p.Type === "claude" ? t("claude.account") : (p.HasKey ? t("prov.key") : t("prov.noKey"))) +
-      ((p.Models || []).length ? " · " + p.Models.length + " " + t("prov.models") : "");
+      ((p.Models || []).length ? " · " + tn("prov.modelCount", p.Models.length) : "");
     if (p.Disabled) sub = (t("prov.disabledPrefix")) + sub;
     main.appendChild(el("div", "lr-sub", sub));
     row.appendChild(main);
@@ -117,7 +117,7 @@ async function renderProvidersList() {
       bs.textContent = "…";
       try {
         var res = await jpost("/api/provider/scan?name=" + encodeURIComponent(p.Name), {});
-        toast(res.error ? res.error : providerModelCount(res.models) + " " + t("prov.models"));
+        toast(res.error ? res.error : tn("prov.modelCount", providerModelCount(res.models)));
       } catch (e) { toast(e.message); }
       renderProvidersList();
     });
@@ -561,7 +561,7 @@ function renderProviderForm(templates, existing, selectedTemplate) {
           // actually stored without exposing it in the general PUT response.
           await loadStoredKey(body.api_key);
         }
-        status.textContent = res.scan_error ? "scan: " + res.scan_error : t("common.ok") + " · " + (providerModelCount(res.models) + " " + t("prov.models"));
+        status.textContent = res.scan_error ? "scan: " + res.scan_error : t("common.ok") + " · " + (tn("prov.modelCount", providerModelCount(res.models)));
       } else {
         var res2 = await jpost("/api/providers", {
           name: nameI.value.trim(), type: typeI.value, base_url: urlI.value.trim(), api_key: keyI.value, model: modelI.value.trim(),
@@ -569,7 +569,7 @@ function renderProviderForm(templates, existing, selectedTemplate) {
         // A provider kept despite an unfinished scan reports why, so the
         // empty model list does not look like a silent failure.
         if (res2.warnings && res2.warnings.length) toast(uiWarningText(res2.warnings));
-        else toast((res2.type ? res2.type + " · " : "") + t("prov.added") + " " + providerModelCount(res2.models) + " " + t("prov.models"));
+        else toast((res2.type ? res2.type + " · " : "") + t("prov.added") + " " + tn("prov.modelCount", providerModelCount(res2.models)));
         await loadModels();
         await renderProvidersList();
       }

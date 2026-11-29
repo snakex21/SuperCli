@@ -9,6 +9,12 @@ test('context usage remains optional, bounded and explicit about measurement sco
     const catalog = JSON.parse(read('locales/' + lang + '.json'));
     const w = createSandbox({document, window: {}, activeModelID: '', sections: {},
       t: key => catalog[key] || key, registerLanguageRefresh() {},
+      tn(key, n, shown) {
+        const forms = {};
+        for (const m of (catalog[key] || '').matchAll(/(zero|one|two|few|many|other)\s*\{([^{}]*)\}/g)) forms[m[1]] = m[2];
+        const form = forms[new Intl.PluralRules(lang).select(n)] ?? forms.other;
+        return form === undefined ? n + ' ' + key : form.replace(/#/g, shown === undefined ? String(n) : shown);
+      },
       setTimeout() {throw Error('unexpected timer');}, setInterval() {throw Error('unexpected poll');},
     });
     runScript(read('js/00-helpers.js'), w);

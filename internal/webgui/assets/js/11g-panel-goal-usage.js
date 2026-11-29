@@ -52,9 +52,10 @@ function usageFact(label, value, note) {
   return item;
 }
 function messageBreakdown(session) {
-  return fmtInteger(session.userMessages) + " " + t("stats.userMessages") + " · " +
-    fmtInteger(session.assistantMessages) + " " + t("stats.assistantMessages") + " · " +
-    fmtInteger(session.toolMessages) + " " + t("stats.toolMessages");
+  // Role labels, not counted nouns: "user: 3" reads right in every language.
+  return t("stats.userMessages") + ": " + fmtInteger(session.userMessages) + " · " +
+    t("stats.assistantMessages") + ": " + fmtInteger(session.assistantMessages) + " · " +
+    t("stats.toolMessages") + ": " + fmtInteger(session.toolMessages);
 }
 function contextItems(context) {
   return [
@@ -392,7 +393,7 @@ function renderPerformanceTelemetry(telemetry) {
   var head = el("div", "usage-section-head");
   head.appendChild(i18nEl("h3", "usage-section-title", "telemetry.title"));
   if (telemetry.samples) {
-    var sampleLabel = fmtInteger(telemetry.samples) + " " + t("telemetry.samples");
+    var sampleLabel = tn("telemetry.sampleCount", telemetry.samples, fmtInteger(telemetry.samples));
     if (telemetry.scope) sampleLabel += " · " + t("telemetry.scope." + telemetry.scope);
     head.appendChild(el("div", "usage-section-value", sampleLabel));
   }
@@ -479,7 +480,7 @@ function renderContextUsageSources(context) {
   details.appendChild(el("p", "", t("telemetry.contextScope")));
   var facts = el("dl", "usage-facts telemetry-facts");
   facts.appendChild(usageFact(t("telemetry.contextCalls"), fmtInteger(context.logical_calls) + " / " + fmtInteger(context.measured_calls),
-    fmtInteger(context.traced_calls) + " / " + fmtInteger(context.measured_calls) + " " + t("telemetry.contextGrouped")));
+    fmtInteger(context.traced_calls) + " / " + tn("telemetry.contextGroupedCount", context.measured_calls, fmtInteger(context.measured_calls))));
   var coverage = context.text_bytes ? Math.round(100 * context.known_bytes / context.text_bytes) : 0;
   facts.appendChild(usageFact(t("telemetry.contextCoverage"), coverage + "%", fmtInteger(context.known_bytes) + " / " + fmtInteger(context.text_bytes) + " B"));
   facts.appendChild(usageFact(t("telemetry.contextSchemas"), fmtInteger(context.tool_definition_exposures) + " / " + fmtInteger(context.schema_bytes) + " B"));

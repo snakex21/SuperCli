@@ -97,7 +97,7 @@ sections.models = async function () {
   function renderFilteredModels() {
     var filtered = matchingModels();
     rows.innerHTML = "";
-    matchCount.textContent = filtered.length + " / " + providerModels.length + " " + t("prov.models");
+    matchCount.textContent = filtered.length + " / " + tn("prov.modelCount", providerModels.length);
     bulkButtons.forEach(function (item) {
       item.button.disabled = !filtered.length || filtered.every(function (m) { return !!m.hidden === item.hidden; });
     });

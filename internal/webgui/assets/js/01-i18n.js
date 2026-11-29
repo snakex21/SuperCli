@@ -90,13 +90,16 @@ function pluralForms(text) {
   while ((m = re.exec(text))) forms[m[1]] = m[2];
   return forms;
 }
-function tn(key, n) {
+// shown, when given, replaces "#" instead of the raw number, so callers keep
+// their locale digit grouping ("1 234 modele") while n still picks the form.
+function tn(key, n, shown) {
   var lang = normalizeLanguage(ui.lang) || "en";
+  var text = shown === undefined ? String(n) : String(shown);
   var forms = pluralForms(t(key));
   var form = forms[pluralCategory(lang, Math.abs(Number(n) || 0))];
   if (form === undefined) form = forms.other;
-  if (form === undefined) return n + " " + t(key);
-  return form.replace(/#/g, String(n));
+  if (form === undefined) return text + " " + t(key);
+  return form.replace(/#/g, text);
 }
 
 // The agent loop still emits a few fixed English notices and stop messages.

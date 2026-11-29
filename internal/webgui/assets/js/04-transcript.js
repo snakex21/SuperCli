@@ -3284,7 +3284,7 @@ function taskMetrics(note) {
   var model = summary.match(/(?:^|\s·\s)model=([^·]+)/i);
   if (steps) {
     var n = Number(steps[1]);
-    parts.push(fmtInteger(n) + " " + t(n === 1 ? "task.step" : "task.steps"));
+    parts.push(tn("task.stepCount", n, fmtInteger(n)));
   }
   if (tokens) {
     parts.push(fmtCompactNumber(Number(tokens[1])) + " " + t("task.input"));
