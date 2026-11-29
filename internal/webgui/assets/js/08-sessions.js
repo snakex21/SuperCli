@@ -51,8 +51,10 @@ function sessionDateGroup(iso) {
   var startToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   var startDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
   var days = Math.round((startToday - startDate) / 86400000);
-  if (days === 0) return { key: "today", label: t("session.today") };
-  if (days === 1) return { key: "yesterday", label: t("session.yesterday") };
+  // Today/Yesterday keep their catalog key, so a language change (or a
+  // catalog that arrives after the list) relabels them in place.
+  if (days === 0) return { key: "today", label: t("session.today"), i18n: "session.today" };
+  if (days === 1) return { key: "yesterday", label: t("session.yesterday"), i18n: "session.yesterday" };
   var key = date.getFullYear() + "-" + date.getMonth() + "-" + date.getDate();
   var label;
   try {
@@ -94,7 +96,8 @@ async function loadSessions() {
       var dateGroup = sessionDateGroup(activityAt);
       if (dateGroup.key !== currentDateGroup) {
         currentDateGroup = dateGroup.key;
-        if (dateGroup.label) list.appendChild(el("div", "session-date", dateGroup.label));
+        if (dateGroup.i18n) list.appendChild(i18nEl("div", "session-date", dateGroup.i18n));
+        else if (dateGroup.label) list.appendChild(el("div", "session-date", dateGroup.label));
       }
       var b = el("button", "side-item" + (s.id === activeSessionID ? " active" : "") + (backgroundRunIDs()[s.id] || (typeof syncRuns === "object" && syncRuns[s.id]) ? " running" : "") + (failedRunIDs()[s.id] ? " failed" : ""));
       b.type = "button";
@@ -110,9 +113,9 @@ async function loadSessions() {
       b.addEventListener("focusin", syncTitleMarquee);
 
       var sessionMeta = fmtWhen(activityAt) + " · " + s.message_count;
-      if (s.model) sessionMeta += " · " + compactSessionModel(s.model);
+      if (s.model) sessionMeta += " · " + compactSessionModel(modelDisplayName(s.model));
       var meta = el("span", "s", sessionMeta);
-      meta.title = s.model || "";
+      meta.title = selectedModelID(s.model);
       b.appendChild(meta);
       b.addEventListener("click", function () { resumeSession(s.id, s); });
 

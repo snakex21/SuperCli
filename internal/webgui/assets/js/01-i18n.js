@@ -3,6 +3,22 @@
 // English and language metadata are served from the embedded JSON catalog by
 // /locales/en.js. Only the selected additional catalog is loaded on demand.
 var languageLoads = Object.create(null);
+// The server inlines the active catalog (boot_locale.go), so the first
+// render is already in the user's language, with no fetch and no English frame.
+var BOOT_LANG = (function () {
+  if (typeof document === "undefined" || typeof document.getElementById !== "function") return "";
+  var node = document.getElementById("boot-locale");
+  if (!node) return "";
+  try {
+    var catalog = JSON.parse(node.textContent), code = node.getAttribute("data-lang");
+    var safe = Object.create(null);
+    Object.keys(I18N.en).forEach(function (key) {
+      if (typeof catalog[key] === "string" && catalog[key]) safe[key] = catalog[key];
+    });
+    I18N[code] = safe;
+    return code;
+  } catch (e) { return ""; }
+})();
 // Store dynamic refreshers on their DOM owner, so removed panels and their
 // captured report data become collectible without waiting for a language change.
 function registerLanguageRefresh(node, refresh) {
@@ -183,11 +199,6 @@ function localizeSystemText(text) {
   return text;
 }
 
-function selectedModelID(value) {
-  var model = String(value || "").trim();
-  return model.toLowerCase() === "no model" ? "" : model;
-}
-function modelDisplayName(value) { return selectedModelID(value) || t("model.none"); }
 function refreshModelFallback() {
   if (typeof $ !== "function") return;
   if (typeof activeModelID !== "undefined" && selectedModelID(activeModelID)) return;

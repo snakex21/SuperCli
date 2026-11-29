@@ -265,3 +265,11 @@ function appPrompt(title, value, options) {
   options = Object.assign({}, options || {}, { title: title, value: value, input: true });
   return showAppDialog(options);
 }
+
+// The backend reports a missing model as "no model": shown in the UI
+// language everywhere (topbar, statistics, sessions, usage, diagnostics).
+function selectedModelID(value) {
+  var model = String(value || "").trim();
+  return model.toLowerCase() === "no model" ? "" : model;
+}
+function modelDisplayName(value) { return selectedModelID(value) || t("model.none"); }

@@ -10,6 +10,12 @@ function staticCatalogKeys(source) {
  const element=source.matchAll(/\bi18nEl\(\s*[^,\n()]+,\s*[^,\n()]+,\s*"([a-z][\w.-]+)"\s*\)/g);
  return [...direct,...element].map(match=>match[1]);
 }
+// The "no model" display helpers live in 00-helpers.js (shared by stats,
+// sessions and usage); load just them next to the i18n module.
+function modelNameHelpers() {
+ const helpers=readSource(sourcePath(assets,'00-helpers.js'),'utf8');
+ return helpers.slice(helpers.indexOf('function selectedModelID('));
+}
 function languageUI(fetchOverride) {
  const nodes=[]; const requests=[];
  const context={ ui:{lang:'pl'}, document:{documentElement:{}},
@@ -30,6 +36,7 @@ function languageUI(fetchOverride) {
  };
  createSandbox(context);
  runScript(readSource(sourcePath(assets,'01-i18n.js'),'utf8'),context);
+ runScript(modelNameHelpers(),context);
  return context;
 }
 test('switching language preserves nested controls and user drafts',async()=>{

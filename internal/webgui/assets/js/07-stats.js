@@ -299,8 +299,8 @@ function appendActiveContext(parent, active, context, session) {
   var limit = active.window > 0 ?
     (active.windowSource.indexOf("fallback") === 0 ? "~" : "") + fmtCompactNumber(active.window) : "";
   var note = el("div", "stats-note stats-active-context", t("stats.contextWindow") + ": " +
-    (active.model || "—") + (limit ? " · " + limit : ""));
-  note.title = (active.provider ? active.provider + " / " : "") + (active.model || "—") +
+    modelDisplayName(active.model) + (limit ? " · " + limit : ""));
+  note.title = (active.provider ? active.provider + " / " : "") + modelDisplayName(active.model) +
     " · " + (active.window > 0 ? fmtInteger(active.window) : "—");
   parent.appendChild(note);
 }
@@ -396,7 +396,7 @@ function appendUsageOutputCharts(parent, rows) {
   rows.forEach(function (row) {
     var item = el("div", "usage-output-chart");
     var heading = el("div", "usage-chart-heading");
-    var identity = el("div", "usage-chart-model", row.model || "—");
+    var identity = el("div", "usage-chart-model", modelDisplayName(row.model));
     identity.appendChild(el("span", "cost-details-caption", row.provider || "—"));
     heading.appendChild(identity);
     var output = Math.max(0, statNumber(row.output));
@@ -483,7 +483,7 @@ function renderUsageDetails(data) {
     var head = el("thead"); head.appendChild(usageTableHeader("stats.model")); table.appendChild(head);
     var tbody = el("tbody");
     rows.forEach(function (row) {
-      var tr = el("tr"), identity = el("th", "cost-details-model", row.model || "—");
+      var tr = el("tr"), identity = el("th", "cost-details-model", modelDisplayName(row.model));
       identity.setAttribute("scope", "row");
       identity.appendChild(el("span", "cost-details-caption", row.provider || "—"));
       tr.appendChild(identity); appendUsageCells(tr, row); tbody.appendChild(tr);
@@ -692,7 +692,7 @@ function renderCostDetails(data, fetchRates) {
     var tbody = el("tbody");
     rows.forEach(function (row) {
       var tr = el("tr");
-      var identity = el("th", "cost-details-model", row.model || "—");
+      var identity = el("th", "cost-details-model", modelDisplayName(row.model));
       identity.setAttribute("scope", "row");
       identity.appendChild(el("span", "cost-details-caption", row.provider || "—"));
       tr.appendChild(identity);
@@ -900,7 +900,7 @@ function rememberStatsLiveSpeed(turn, session) {
   if (!session || !turn || turn.sessionID !== session || !turn.ev) return;
   var rate = turn.ev.generation_tps;
   if (typeof rate === "number" && Number.isFinite(rate) && rate > 0) {
-    state.live = {rate: rate, model: String(turn.ev.model || "—")};
+    state.live = {rate: rate, model: String(turn.ev.model || "")};
   }
 }
 function statsLiveTurnForSession(session) {
@@ -918,7 +918,7 @@ function appendSessionGenerationSpeed(parent, speed, live, turn) {
   if (!known && live && !generationSpeedText(turn && turn.ev)) {
     var fallback = statRow(t("generation.last_measured_speed"), fmtDecimal1(live.rate) + " tok/s");
     fallback.classList.add("generation-speed", "stats-live-generation-speed");
-    fallback.title = t("generation.speed_hint") + " · " + live.model;
+    fallback.title = t("generation.speed_hint") + " · " + modelDisplayName(live.model);
     parent.appendChild(fallback);
   }
 }
@@ -926,7 +926,8 @@ function appendLastTurnStats(parent, turn) {
   if (!turn || !turn.ev) return;
   parent.appendChild(i18nEl("div", "stats-head", turn.kind === "model_call" ? "usage.lastModelCall" : "stats.turn"));
   var ev = turn.ev;
-  parent.appendChild(statRow(t("stats.model"), ev.model || "—"));
+  // An unknown model of a saved turn stays unknown ("—"); "no model" reads in the UI language.
+  parent.appendChild(statRow(t("stats.model"), ev.model ? modelDisplayName(ev.model) : "—"));
   var evalTok = (ev.tok_in || 0) - (ev.tok_cached || 0);
   if (ev.tok_cached) parent.appendChild(statRow("cache / eval / gen", fmtCompactNumber(ev.tok_cached) + " / " + fmtCompactNumber(evalTok) + " / " + fmtCompactNumber(ev.tok_out)));
   else if (ev.tok_total) parent.appendChild(statRow("in / gen", fmtCompactNumber(ev.tok_in) + " / " + fmtCompactNumber(ev.tok_out)));
@@ -1221,7 +1222,7 @@ async function renderStatsFrom(cachedRaw) {
     appendLastTurnStats(box, turn);
     box.appendChild(i18nEl("div", "stats-head", "stats.sessionSection"));
     if (stats.session.provider) box.appendChild(statRow(t("stats.provider"), stats.session.provider));
-    box.appendChild(statRow(t("stats.model"), stats.session.model || stats.model || "—"));
+    box.appendChild(statRow(t("stats.model"), modelDisplayName(selectedModelID(stats.session.model) || stats.model)));
     if (stats.generationSpeed.rate !== null) speedState.persisted = stats.generationSpeed;
     appendSessionGenerationSpeed(box, stats.generationSpeed, speedState.live, turn);
     appendSidebarUsage(box, stats.tokens);

@@ -34,14 +34,14 @@
         <div class="spacer"></div>
         <button class="icon-btn" id="new-session" type="button" title="New session" data-i18n-title="session.new" data-i18n-aria="session.new">＋</button>
         <button class="model-btn" id="model-btn" type="button" title="Switch model" data-i18n-title="model.switch">
-          <span class="m-name" id="model-name">no model</span>
+          <span class="m-name" id="model-name" data-i18n-boot="model.none">no model</span>
           <span class="m-prov" id="model-prov"></span>
           <span class="chev">▼</span>
         </button>
         <div class="reasoning-control" id="reasoning-control">
           <button class="think-btn" id="reasoning-btn" type="button" aria-haspopup="menu" aria-expanded="false">
             <span data-i18n="model.think">think</span>
-            <span class="think-level" id="reasoning-level">auto</span>
+            <span class="think-level" id="reasoning-level" data-i18n-boot="model.auto">auto</span>
             <span class="chev">▼</span>
           </button>
           <div class="reasoning-menu" id="reasoning-menu" role="menu" aria-label="Reasoning effort" data-i18n-aria="model.reasoning" hidden>
@@ -54,7 +54,7 @@
         <button class="icon-btn" id="open-preview" type="button" data-i18n-title="preview.title" data-i18n-aria="preview.title" aria-expanded="false" aria-controls="site-preview"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="16" height="14" rx="1"/><path d="M2 7h16M5 5h1m2 0h1"/></svg></button>
         <button class="icon-btn" id="open-panel" type="button" title="Control panel (Ctrl+,)" data-i18n-title="panel.title" data-i18n-aria="panel.title">⚙</button>
         <button class="icon-btn" id="toggle-sidebar" type="button" title="Side panel (Ctrl+B)" data-i18n-title="kb.sidebar" data-i18n-aria="kb.sidebar">◧</button>
-        <span class="status-dot" id="status-dot" title="connecting…"></span>
+        <span class="status-dot" id="status-dot" title="connecting…" data-i18n-boot-title="status.connecting"></span>
       </header>
 
       <section class="phone-panel" id="phone-panel" role="dialog" aria-labelledby="phone-title" hidden>
@@ -151,7 +151,7 @@
               <span class="bg-agents-badge" id="background-agents" role="status" aria-live="polite" hidden></span>
               <button type="button" class="stop-run-btn" id="stop-run-btn" data-i18n="composer.stop" hidden>Stop</button>
               <button type="button" class="interrupt-btn" id="interrupt-btn" data-i18n="composer.interrupt" hidden>Interrupt &amp; send</button>
-              <button type="submit" class="send-btn" id="send-btn">Send</button>
+              <button type="submit" class="send-btn" id="send-btn" data-i18n-boot="composer.send">Send</button>
             </div>
           </div>
         </form>

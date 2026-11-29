@@ -18,7 +18,10 @@ function harness() {
   const c={$,$$:()=>[],el,i18nEl:(tag,cls,key)=>el(tag,cls,key),t:key=>locale+':'+key,Date:Clock,Intl,AbortController,
     projectEpoch:1,activeSessionID:'',statsLocale:()=>locale,fmtWhen:()=>String(Math.floor(now/60000)),
     j:async()=>{if(failure)throw failure;return JSON.parse(JSON.stringify(rows));}};
-  createSandbox(c);runScript(readSource(sourcePath(testDir,'../../internal/webgui/assets/js/08-sessions.js'),'utf8'),c);
+  createSandbox(c);
+  const helpers=readSource(sourcePath(testDir,'../../internal/webgui/assets/js/00-helpers.js'),'utf8');
+  runScript(helpers.slice(helpers.indexOf('function selectedModelID(')),c);
+  runScript(readSource(sourcePath(testDir,'../../internal/webgui/assets/js/08-sessions.js'),'utf8'),c);
   return {c,$,rows(v){rows=v;},fail(v){failure=v;},locale(v){locale=v;},tick(ms){now+=ms;},counts(){return {created,cleared};}};
 }
 const rows=()=>[{id:'session-a',first_user_msg:'Fix scrolling',message_count:2,updated_at:'2026-10-01T12:29:00Z',model:'model-a'}];

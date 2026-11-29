@@ -158,6 +158,18 @@ func (a *staticAssets) serveIndex(w http.ResponseWriter, r *http.Request, s *Ser
 	_ = json.Unmarshal(state["/api/settings"], &st)
 	theme, _ := st.Settings["ui.theme"].(string)
 	theme = themeName(theme)
+	// The UI language on the first paint: static text, <html lang> and the
+	// app's catalog inline (boot_locale.go).
+	var health struct {
+		Home  string `json:"home"`
+		Model string `json:"model"`
+	}
+	_ = json.Unmarshal(state["/api/health"], &health)
+	facts := bootFacts{home: health.Home}
+	if m := strings.TrimSpace(health.Model); m != "" && !strings.EqualFold(m, "no model") {
+		facts.model = m
+	}
+	html = localizeIndex(html, bootLanguage(r, st.Settings), facts)
 	html = strings.Replace(html, "<html ", `<html data-theme="`+theme+`" `, 1)
 	html = strings.Replace(html, "<head>", "<head>\n  "+themeHeadStyle(theme), 1)
 	if len(state) > 0 {

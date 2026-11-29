@@ -235,7 +235,7 @@ function renderPriceDetails(stats) {
   form.setAttribute("aria-label", t("price.title"));
   form.appendChild(i18nEl("p", "price-hint", "price.hint"));
   var identity = el("div", "price-identity");
-  identity.appendChild(el("code", "", (stats.session.provider || "—") + " / " + (stats.session.model || stats.model || "—")));
+  identity.appendChild(el("code", "", (stats.session.provider ? stats.session.provider + " / " : "") + modelDisplayName(selectedModelID(stats.session.model) || stats.model)));
   form.appendChild(identity);
   var fields = el("div", "price-fields");
   var inputField = priceField(t("price.input"), "input_per_million", cost.inputPerMillion, true);
@@ -263,7 +263,7 @@ function renderPriceDetails(stats) {
   form.appendChild(actions);
 
   var provider = stats.session.provider || "";
-  var model = stats.session.model || stats.model || "";
+  var model = selectedModelID(stats.session.model) || selectedModelID(stats.model);
   if (!provider || !model) {
     save.disabled = true;
     status.textContent = t("price.identityMissing");
@@ -344,7 +344,7 @@ function renderUsageInspector(stats) {
   factsSection.appendChild(i18nEl("h3", "usage-section-title", "usage.details"));
   var facts = el("dl", "usage-facts");
   facts.appendChild(usageFact(t("stats.provider"), stats.session.provider || "—", stats.session.providerType));
-  facts.appendChild(usageFact(t("stats.model"), stats.session.model || stats.model || "—"));
+  facts.appendChild(usageFact(t("stats.model"), modelDisplayName(selectedModelID(stats.session.model) || stats.model)));
   facts.appendChild(usageFact(t("stats.inputTokens"), fmtInteger(stats.tokens.input)));
   facts.appendChild(usageFact(t("stats.outputTokens"), fmtInteger(stats.tokens.output)));
   if (stats.tokens.hasCached) {

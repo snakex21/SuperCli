@@ -74,6 +74,8 @@ test('startup asks for the session list at once, overlaps health with drafts and
 test('initial health and model discovery keep the empty-model label localized',{timeout:10000},async()=>{
  const assets=sourcePath(testDir,'../../internal/webgui/assets');
  const i18n=readSource(sourcePath(assets,'js/01-i18n.js'),'utf8');
+ const helpers=readSource(sourcePath(assets,'js/00-helpers.js'),'utf8');
+ const modelHelpers=helpers.slice(helpers.indexOf('function selectedModelID('));
  const shell=readSource(sourcePath(assets,'js/06-shell.js'),'utf8');
  const models=readSource(sourcePath(assets,'js/10-models.js'),'utf8');
  const health=shell.slice(shell.indexOf('var reportedStorageRecoveries'),shell.indexOf('/* ═══ side panel: tabs'));
@@ -92,7 +94,7 @@ test('initial health and model discovery keep the empty-model label localized',{
    workspaceDisplayName:value=>value,slimModels:values=>values,saveBlobKey(){},renderModelList(){},renderReasoning(){},
    j:async url=>{calls.push(url);if(url==='/api/health')return {model,home:''};if(url==='/api/models'){assert.equal(node('#model-name').textContent,expected,'health label');return {active:model,provider:'',models:[]};}throw Error('Unexpected request '+url);},
    loadUI:async()=>({}),composerDraftStore:{load:async()=>{}},loadReasoning(){},loadSessions:async()=>{},resumeLastSessionOnStart(){},loadProjects(){},loadPromptQueue(){},loadWorkers(){},renderStats(){},setInterval(){},promptEl:{focus(){}}};
-  createSandbox(c);runScript(i18n,c);runScript(health,c);runScript(discovery,c);
+  createSandbox(c);runScript(i18n,c);runScript(modelHelpers,c);runScript(health,c);runScript(discovery,c);
   const discover=c.loadModels;c.loadModels=()=>discover().then(complete);
   runScript(source,c);await ready;
   assert.deepEqual(calls,['/api/health','/api/models']);

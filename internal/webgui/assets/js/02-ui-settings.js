@@ -3,7 +3,7 @@
 /* ═══ UI settings (server-persisted blob) ═══ */
 
 var ui = {
-  theme: "dark", lang: detectedLanguage(), uiFont: "system", codeFont: "system", uiScale: "auto",
+  theme: "dark", lang: (typeof BOOT_LANG === "string" && BOOT_LANG) || detectedLanguage(), uiFont: "system", codeFont: "system", uiScale: "auto",
   uiFontCustom: "", codeFontCustom: "",
   notifySound: false, notifyDesktop: false, appBadge: true, sidebarHidden: true, rememberSessionRuntime: true,
   toolsExpanded: false, thinkingExpanded: null, showGenerationSpeed: true, resumeLastSession: false,
@@ -178,6 +178,8 @@ async function loadUI() {
   // keep it on the first apply instead of the default or a stale copy.
   var servedTheme = document.documentElement && document.documentElement.dataset && document.documentElement.dataset.theme;
   if (servedTheme) ui.theme = servedTheme;
+  // Likewise the language the server rendered the page in.
+  if (typeof BOOT_LANG === "string" && BOOT_LANG) ui.lang = BOOT_LANG;
   applyUI();
   try {
     var got = await j("/api/settings");
