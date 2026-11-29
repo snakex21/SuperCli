@@ -88,7 +88,7 @@ func (m Model) renderClaudeUsageMenu() string {
 	}
 	if d := m.menu.usage; d != nil {
 		if d.claudeLoading {
-			p.subtitle = m.tr("common.loading")
+			p.subtitle = m.tr("tui.menu_usage.0134e99d31")
 		}
 		if d.claudeError != "" {
 			m.menu.formErr = d.claudeError

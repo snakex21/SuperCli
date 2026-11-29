@@ -271,7 +271,7 @@ func (m Model) renderCodexUsageMenu() string {
 	}
 	if d := m.menu.usage; d != nil {
 		if d.codexLoading {
-			p.subtitle = m.tr("common.loading") + " · " + p.subtitle
+			p.subtitle = m.tr("tui.menu_usage.0134e99d31") + " · " + p.subtitle
 		}
 		if d.codexError != "" {
 			m.menu.formErr = d.codexError
