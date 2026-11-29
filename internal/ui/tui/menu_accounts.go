@@ -3,6 +3,8 @@ package tui
 import (
 	"fmt"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -182,13 +184,15 @@ func (m Model) renderAccountsMenu() string {
 		body.WriteString(m.palette.Dim.Render(m.tr("tui.menu_accounts.ea033c0bc1")))
 	}
 
+	// The card spans the frame like the other menu pages.
 	panel := m.palette.renderColors().renderer.NewStyle().
 		Border(lipgloss.RoundedBorder()).
 		BorderForeground(colorBorderUI).
 		Padding(0, 2).
+		Width(maxInt(24, m.menuWidth()-2)).
 		Render(body.String())
 
-	hint := m.palette.InputHint.Render(truncateText(m.tr("acct.usage.accountsHint")+" · Del "+m.tr("acct.delete"), m.menuWidth()))
+	hint := m.palette.InputHint.Render(truncateText(m.tr("acct.usage.accountsHint")+" · Del "+lowerFirst(m.tr("acct.delete")), m.menuWidth()))
 	return panel + "\n" + hint
 }
 
@@ -251,4 +255,13 @@ func (m Model) accountLabelKey(key string) (tea.Model, tea.Cmd, bool) {
 		}
 	}
 	return m, nil, false
+}
+
+// lowerFirst lowercases the first letter of a catalog label used inside a
+// key hint ("Del delete account"), matching the other hints.
+func lowerFirst(s string) string {
+	for i, r := range s {
+		return string(unicode.ToLower(r)) + s[i+utf8.RuneLen(r):]
+	}
+	return s
 }

@@ -73,7 +73,7 @@ func (m Model) claudeUsageItems() []menuListItem {
 }
 
 func (m Model) renderClaudeUsageMenu() string {
-	p := menuPage{title: m.tr("claude.usage.title"), empty: m.tr("acct.usage.noSnapshot"), footer: "R / Enter · " + m.tr("subscription.refresh") + " · ←→ ChatGPT / Claude"}
+	p := menuPage{title: m.tr("claude.usage.title"), empty: m.tr("acct.usage.noSnapshot"), footer: "R / Enter · " + lowerFirst(m.tr("subscription.refresh")) + " · ←→ ChatGPT / Claude"}
 	labels := []string{m.tr("tui.menu_usage.34a04b78fc")}
 	if m.loadedSessionID != "" {
 		labels = append(labels, m.tr("tui.menu_usage.20844222e7"))

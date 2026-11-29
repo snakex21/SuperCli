@@ -464,9 +464,20 @@ func welcomeAtWidth(opts Options, p Palette, width int) string {
 func welcomeAtSize(opts Options, p Palette, width, height int) string {
 	language := normalizeLanguage(opts.Language)
 	tr := func(key string) string { return textFor(language, key) }
-	model := tr("tui.model_view.9f33f06843")
+	// Without a model the cards say "no model", as the header does.
+	model := ""
 	if opts.LLM != nil {
 		model = opts.LLM.Name()
+	}
+	modelLine := func(maxWidth int) string {
+		if model == "" {
+			return p.StatusValue.Render(tr("tui.model_view.be46ce0c28"))
+		}
+		value := model
+		if maxWidth > 0 {
+			value = truncateVisible(model, maxWidth)
+		}
+		return p.Dim.Render(tr("tui.model_view.4e383de876")) + p.StatusValue.Render(value)
 	}
 	if width <= 0 {
 		width = 80
@@ -481,7 +492,7 @@ func welcomeAtSize(opts Options, p Palette, width, height int) string {
 		lines := []string{
 			p.PanelTitle.Render("> SuperCli") + " " + p.PanelMuted.Render(tr("tui.model_view.d0b3443b7e")),
 			p.Bold.Render(tr("tui.model_view.6621249514")) + " " + p.Dim.Render(tr("tui.model_view.4098febb87")),
-			p.Dim.Render(tr("tui.model_view.4e383de876")) + p.StatusValue.Render(truncateVisible(model, modelWidth)),
+			modelLine(modelWidth),
 			p.HeaderMode.Render("Tab") + p.Dim.Render(tr("tui.model_view.1b8bc93bc3")) + p.HeaderMode.Render("@") + p.Dim.Render(tr("tui.model_view.ff05c4eb5b")) + p.HeaderMode.Render("/") + p.Dim.Render(tr("tui.model_view.1a4939ac0b")),
 		}
 		for i := range lines {
@@ -511,7 +522,7 @@ func welcomeAtSize(opts Options, p Palette, width, height int) string {
 			p.PanelMuted.Render(tr("tui.model_view.670cf9649b")) + "\n\n" +
 			p.Bold.Render(tr("tui.model_view.6621249514")) + "\n" +
 			tr("tui.model_view.3b4d65ae64") + "\n\n" +
-			p.Dim.Render(tr("tui.model_view.4e383de876")) + p.StatusValue.Render(model)
+			modelLine(0)
 	rightContent :=
 		p.PanelTitle.Render(tr("tui.model_view.2adc964c08")) + "\n\n" +
 			p.HeaderMode.Render("Tab") + p.Dim.Render(tr("tui.model_view.3b6d9c1440")) + "\n" +
@@ -521,6 +532,14 @@ func welcomeAtSize(opts Options, p Palette, width, height int) string {
 			p.Dim.Render(tr("tui.model_view.00dac47b56"))
 	left := p.Panel.Width(cardWidth).Render(leftContent)
 	right := p.Panel.Width(cardWidth).Render(rightContent)
+	// Side by side, both cards get the height of the taller one.
+	if hl, hr := lipgloss.Height(left), lipgloss.Height(right); hl != hr {
+		if hl < hr {
+			left = p.Panel.Width(cardWidth).Render(leftContent + strings.Repeat("\n", hr-hl))
+		} else {
+			right = p.Panel.Width(cardWidth).Render(rightContent + strings.Repeat("\n", hl-hr))
+		}
+	}
 	horizontal := lipgloss.JoinHorizontal(lipgloss.Top, left, " ", right)
 	if lipgloss.Width(horizontal) <= width {
 		if height > 0 && lipgloss.Height(horizontal) > height {

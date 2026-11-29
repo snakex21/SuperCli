@@ -162,7 +162,8 @@ func renderPhoneQR(code *qrcode.Code) string {
 // letting the generic menu frame truncate either the QR or its quiet zone.
 func (m Model) renderPhoneView() string {
 	width := maxInt(1, m.width)
-	wrap := func(s string) string { return ansi.Hardwrap(s, width, true) }
+	// Text wraps between words; only the link (one long token) is cut.
+	wrap := func(s string) string { return ansi.Wrap(s, width, "") }
 	status := m.tr("phone.off")
 	if m.phone.status != "" {
 		status = m.tr(m.phone.status)
@@ -181,7 +182,7 @@ func (m Model) renderPhoneView() string {
 	footer := wrap(status) + "\n" + wrap(m.tr("phone.hint"))
 	link := ""
 	if m.phone.url != "" {
-		link = wrap(m.phone.url) + "\n"
+		link = ansi.Hardwrap(m.phone.url, width, true) + "\n"
 	}
 	title := wrap(m.tr("phone.title")) + "\n"
 	body := ""

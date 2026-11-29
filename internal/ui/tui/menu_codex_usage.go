@@ -252,7 +252,7 @@ func (m Model) codexUsageRows() []codexUsageMenuRow {
 }
 
 func (m Model) renderCodexUsageMenu() string {
-	p := menuPage{title: m.tr("acct.usage.title"), subtitle: m.tr("acct.usage.aggregateHint"), footer: m.tr("acct.usage.refreshHint") + " · Enter " + m.tr("acct.usage.refresh"), empty: m.tr("acct.usage.noAccounts")}
+	p := menuPage{title: m.tr("acct.usage.title"), subtitle: m.tr("acct.usage.aggregateHint"), footer: m.tr("acct.usage.refreshHint") + " · Enter " + lowerFirst(m.tr("acct.usage.refresh")), empty: m.tr("acct.usage.noAccounts")}
 	labels, selected := []string{m.tr("tui.menu_usage.34a04b78fc"), m.tr("acct.title")}, 1
 	if m.loadedSessionID != "" {
 		labels, selected = []string{labels[0], m.tr("tui.menu_usage.20844222e7"), labels[1]}, 2

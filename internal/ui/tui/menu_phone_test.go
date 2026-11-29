@@ -382,7 +382,8 @@ func TestPhoneSmallTerminalKeepsWholeLink(t *testing.T) {
 		if strings.Contains(view, "\x1b[0;38;2;0;0;0;48;2;255;255;255m") == tooSmall {
 			t.Fatalf("wrong QR visibility at %v", dimensions)
 		}
-		if tooSmall && !strings.Contains(strings.ReplaceAll(plain, "\n", ""), m.tr("phone.small")) {
+		// Text wraps between words, so compare word sequences.
+		if tooSmall && !strings.Contains(strings.Join(strings.Fields(plain), " "), strings.Join(strings.Fields(m.tr("phone.small")), " ")) {
 			t.Fatal("missing resize explanation")
 		}
 	}

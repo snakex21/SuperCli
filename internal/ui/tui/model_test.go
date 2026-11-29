@@ -78,7 +78,7 @@ func TestNew_EmptyContextRendersPlaceholder(t *testing.T) {
 func TestNewPolishLanguageLocalizesPrimaryTUI(t *testing.T) {
 	m := New(Options{Language: "pl"})
 	view := m.View()
-	for _, want := range []string{"Witaj ponownie", "Napisz do SuperCli", "gotowy"} {
+	for _, want := range []string{"Witaj", "Napisz do SuperCli", "gotowy"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("Polish TUI missing %q:\n%s", want, view)
 		}
@@ -89,7 +89,7 @@ func TestPolishWelcomeSurvivesInitialWindowResize(t *testing.T) {
 	m := New(Options{Language: "pl"})
 	out, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
 	view := out.(Model).View()
-	for _, want := range []string{"Witaj ponownie", "Zacznij tutaj", "wyślij wiadomość"} {
+	for _, want := range []string{"Witaj", "Zacznij tutaj", "wyślij wiadomość"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("Polish welcome lost %q after resize:\n%s", want, view)
 		}

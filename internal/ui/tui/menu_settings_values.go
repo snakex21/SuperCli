@@ -364,9 +364,9 @@ func (m Model) settingValueSource(r settingRow, c *config.TomlConfig) (value, so
 		}
 		return strings.Join(c.VerifyCommands, " ; "), "manual"
 	case "default_model":
-		return dashIfEmpty(c.DefaultModel), "set via /model"
+		return m.notSetIfEmpty(c.DefaultModel), "set via /model"
 	case "default_provider":
-		return dashIfEmpty(c.DefaultProvider), "set via /providers"
+		return m.notSetIfEmpty(c.DefaultProvider), "set via /providers"
 	}
 	return "", ""
 }
@@ -431,9 +431,10 @@ func (m Model) settingStateDisplay(state string) string {
 	}
 }
 
-func dashIfEmpty(s string) string {
+// notSetIfEmpty names a missing startup model/provider in words, not "-".
+func (m Model) notSetIfEmpty(s string) string {
 	if strings.TrimSpace(s) == "" {
-		return "-"
+		return m.tr("tui.setting_value.notset")
 	}
 	return s
 }

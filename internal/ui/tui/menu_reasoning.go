@@ -79,7 +79,7 @@ func (m Model) reasoningModelName() string {
 	if m.llm != nil {
 		return m.llm.Name()
 	}
-	return "no-model"
+	return m.tr("tui.model_view.be46ce0c28")
 }
 
 func (m Model) selectReasoningEffort() (tea.Model, tea.Cmd) {
