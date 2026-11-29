@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/netip"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"unicode"
@@ -113,5 +114,30 @@ func Open(raw string) error {
 	if err != nil {
 		return err
 	}
+	if DevRedirect(normalized) {
+		return nil
+	}
 	return openURL(normalized)
+}
+
+// DevOpenLogEnv names a development/test-only file: when set, URLs SuperCli
+// would open in the system browser (OAuth sign-in pages) are appended to
+// that file instead, so an end-to-end test can drive them in its own
+// browser without touching the user's default browser.
+const DevOpenLogEnv = "SUPERCLI_DEV_BROWSER_LOG"
+
+// DevRedirect appends raw to the DevOpenLogEnv file and reports true when
+// that test hook is enabled; otherwise it does nothing and reports false.
+func DevRedirect(raw string) bool {
+	path := os.Getenv(DevOpenLogEnv)
+	if path == "" {
+		return false
+	}
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	_, _ = f.WriteString(raw + "\n")
+	return true
 }

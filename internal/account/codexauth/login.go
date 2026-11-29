@@ -14,6 +14,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"supercli/internal/system/browser"
 )
 
 // Default callback ports — keep in sync with the Codex CLI's
@@ -222,6 +224,9 @@ func IsHeadless() bool {
 // openBrowser launches the system browser. Failure is non-fatal:
 // the auth URL is always printed for manual use.
 func openBrowser(u string) error {
+	if browser.DevRedirect(u) {
+		return nil
+	}
 	switch runtime.GOOS {
 	case "windows":
 		return exec.Command("rundll32", "url.dll,FileProtocolHandler", u).Start()

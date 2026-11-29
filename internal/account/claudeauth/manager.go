@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 )
@@ -74,7 +75,24 @@ type Manager struct {
 	err   error
 }
 
+// DevAuthBaseEnv is a development/test-only override: when set (e.g. to a
+// local mock server), the Claude sign-in, token and usage endpoints are
+// <base>/oauth/authorize, <base>/v1/oauth/token and <base>/api/oauth/usage
+// instead of claude.ai / platform.claude.com / api.anthropic.com.
+const DevAuthBaseEnv = "SUPERCLI_DEV_CLAUDE_AUTH_BASE"
+
 func NewManager(dataDir string, opts Options) *Manager {
+	if base := strings.TrimRight(os.Getenv(DevAuthBaseEnv), "/"); base != "" {
+		if opts.AuthorizeURL == "" {
+			opts.AuthorizeURL = base + "/oauth/authorize"
+		}
+		if opts.TokenURL == "" {
+			opts.TokenURL = base + "/v1/oauth/token"
+		}
+		if opts.UsageURL == "" {
+			opts.UsageURL = base + "/api/oauth/usage"
+		}
+	}
 	if opts.ClientID == "" {
 		opts.ClientID = ClientID
 	}
@@ -134,6 +152,19 @@ func (m *Manager) SessionExpired() bool {
 	defer m.state.mu.Unlock()
 	t, err := m.load()
 	return err == nil && (t.ReauthRequired || (t.RefreshToken == "" && !time.Now().Before(t.ExpiresAt)))
+}
+
+// Identity is an opaque, non-secret id of the current login (a hash; ""
+// when not logged in). It changes with every new sign-in, so state tied to
+// an earlier login (a failed refresh, a snapshot) is recognisably stale.
+func (m *Manager) Identity() string {
+	m.state.mu.Lock()
+	defer m.state.mu.Unlock()
+	t, err := m.load()
+	if err != nil {
+		return ""
+	}
+	return tokenIdentity(t)
 }
 
 // TokenExpiresAt is the saved access token's expiry (zero when not logged in).
