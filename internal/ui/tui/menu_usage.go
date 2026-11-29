@@ -225,7 +225,7 @@ func (m Model) handleUsageKey(key tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if m.loadedSessionID != "" {
 			categories = []int{0, 1, 2}
 		}
-		if claudeauth.NewManager(m.dataDir, claudeauth.Options{}).LoggedIn() {
+		if claudeUsageTabVisible(m.dataDir) {
 			categories = append(categories, 3)
 		}
 		index := 0
@@ -375,7 +375,7 @@ func (m Model) renderUsageMenu() string {
 	} else {
 		p.footer += " · ←→ " + m.tr("tui.menu_usage.5f161c9149")
 	}
-	if claudeauth.NewManager(m.dataDir, claudeauth.Options{}).LoggedIn() {
+	if claudeUsageTabVisible(m.dataDir) {
 		labels := []string{m.tr("tui.menu_usage.34a04b78fc")}
 		if m.loadedSessionID != "" {
 			labels = append(labels, m.tr("tui.menu_usage.20844222e7"))

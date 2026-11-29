@@ -8,7 +8,6 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"supercli/internal/account/claudeauth"
 	"supercli/internal/account/codexauth"
 	"supercli/internal/llm"
 )
@@ -258,7 +257,7 @@ func (m Model) renderCodexUsageMenu() string {
 	if m.loadedSessionID != "" {
 		labels, selected = []string{labels[0], m.tr("tui.menu_usage.20844222e7"), labels[1]}, 2
 	}
-	if claudeauth.NewManager(m.dataDir, claudeauth.Options{}).LoggedIn() {
+	if claudeUsageTabVisible(m.dataDir) {
 		labels = append(labels, "Claude")
 	}
 	p.tabs = m.menuTabs(labels, selected)

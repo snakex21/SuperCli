@@ -22,7 +22,11 @@ func (m Model) beginClaudeUsage(refresh bool) (tea.Model, tea.Cmd) {
 	return m, func() tea.Msg {
 		mgr := claudeauth.NewManager(dataDir, claudeauth.Options{})
 		out := &usageSnapshot{claudeUsage: mgr.Usage()}
-		if refresh {
+		if mgr.SessionExpired() {
+			// No request with a login the server no longer renews; the last
+			// snapshot stays visible and the error says how to fix it.
+			out.claudeError = claudeauth.ErrSessionExpired.Error()
+		} else if refresh {
 			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 			defer cancel()
 			usage, err := mgr.RefreshUsage(ctx)
@@ -136,6 +140,13 @@ func (m Model) subscriptionRemainingLabel() string {
 // tuiSubscriptionRefresher is process-wide: Model is a value type, while the
 // throttle and single-flight state must survive menu reopenings.
 var tuiSubscriptionRefresher llm.SubscriptionUsageRefresher
+
+// claudeUsageTabVisible: the Claude usage tab is shown for a working login
+// and for one whose session expired (it then says to sign in again).
+func claudeUsageTabVisible(dataDir string) bool {
+	mgr := claudeauth.NewManager(dataDir, claudeauth.Options{})
+	return mgr.LoggedIn() || mgr.SessionExpired()
+}
 
 // subscriptionAccountLoggedIn reads only local account metadata.
 func subscriptionAccountLoggedIn(dataDir string) bool {
