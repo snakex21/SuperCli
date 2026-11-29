@@ -1474,5 +1474,9 @@
   "tool.thunderbird_mail": "Pošta Thunderbird",
   "tool.web_search": "Iskanje po spletu",
   "tool.worker_auto_resume": "Samodejno nadaljevanje",
-  "doctor.noProviders": "ni nastavljenih ponudnikov · znani modeli: {n}"
+  "doctor.noProviders": "ni nastavljenih ponudnikov · znani modeli: {n}",
+  "effort.hint.advisor": "Raven razmišljanja svetovalca. Prazno: kot glavni model. Ne spremeni nastavitve glavnega modela.",
+  "effort.hint.review": "Raven razmišljanja pri preverjanju odgovorov. Prazno: kot glavni model. Ne spremeni nastavitve glavnega modela.",
+  "effort.hint.darwin": "Raven razmišljanja Darwin kandidatov in ocenjevalca. Prazno: kot glavni model. Ne spremeni nastavitve glavnega modela.",
+  "task.stepCount": "one {# korak} two {# koraka} few {# koraki} other {# korakov}"
 }

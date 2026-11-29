@@ -45,7 +45,7 @@ sections.settings = async function () {
   reset.addEventListener("click", async function () {
     await jpost("/api/config", { reset_all: true }).catch(function (e) { toast(e.message); });
     if (typeof refreshMemoryIndicator === "function") refreshMemoryIndicator();
-    sections.settings();
+    await refreshKnobRowsInPlace().catch(function (e) { toast(e.message); });
     renderStats();
     refreshCostDetails();
   });
@@ -57,6 +57,7 @@ sections.settings = async function () {
 
 // Knobs grouped by topic in both Settings and Modes (display only; keys and storage unchanged).
 function appendKnobGroups(parent, knobs, currencies, section) {
+  liveKnobRows = [];
   var placed = Object.create(null);
   function addGroup(label, rows) {
     if (!rows.length) return;
@@ -106,6 +107,11 @@ function knobDisplayValue(k) {
   // Reasoning levels and on/off in the UI language; other values as stored.
   return typeof knobValueLabel === "function" ? knobValueLabel(k.value) : k.value;
 }
+// A field's placeholder stays short enough to read in the field ("default
+// (2)"); a long default description is the field's tooltip instead.
+function knobPlaceholder(k, full) {
+  return String(full || "").length <= 24 ? full : t("set.state.default");
+}
 function knobSourceLabel(k) {
   var key = ({"set via model picker":"set.source.modelPicker", "set via providers":"set.source.providers"})[k.source];
   return t(key || "set.source." + k.source);
@@ -150,11 +156,32 @@ sections.modes = async function () {
   }
 };
 
+function setTextIfChanged(node, text) {
+  if (node.textContent !== text) node.textContent = text;
+}
+// After a change the rows update in place from the saved config: no section
+// rebuild, no scroll jump, focus and open pickers survive.
+// The rows of the open Settings/Modes section (renewed when one renders).
+var liveKnobRows = [];
+async function refreshKnobRowsInPlace() {
+  var got = await j("/api/config");
+  var byKey = Object.create(null);
+  (got.knobs || []).forEach(function (k) { byKey[k.key] = k; });
+  liveKnobRows.forEach(function (row) {
+    var k = byKey[row._knobKey];
+    if (k) row._applyKnob(k);
+  });
+  return got;
+}
+
 function knobRow(k, currencyCodes, section) {
   var row = el("div", "knob-row" + (k.kind === "currency" ? " knob-row-currency" : ""));
+  row.dataset.knob = k.key;
+  var cur = k;
   var copy = settingCopy(k);
   var effortLabels = { advisor_reasoning_effort: "effort.advisor", review_reasoning_effort: "effort.review", darwin_reasoning_effort: "effort.darwin" };
-  if (effortLabels[k.key]) copy = [t(effortLabels[k.key]), t("effort.hint")];
+  var effortHints = { advisor_reasoning_effort: "effort.hint.advisor", review_reasoning_effort: "effort.hint.review", darwin_reasoning_effort: "effort.hint.darwin" };
+  if (effortLabels[k.key]) copy = [t(effortLabels[k.key]), t(effortHints[k.key])];
   else if (section === "modes") copy = [k.key === "review_model" ? t("modes.review") : copy[0], t("modes.desc." + k.key)];
   var name = el("div", "k-name", copy[0]);
   name.title = "config.toml · " + k.key;
@@ -170,17 +197,18 @@ function knobRow(k, currencyCodes, section) {
     })) return;
     jpost("/api/config", { key: k.key, value: value })
       .then(function () {
-        if (!section || currentSection === section) sections[section || "settings"]();
         if (k.key === "cost_currency") { renderStats(); refreshCostDetails(); }
         if (k.key === "memory" && typeof refreshMemoryIndicator === "function") refreshMemoryIndicator();
+        return refreshKnobRowsInPlace();
       })
       .catch(function (e) { toast(e.message); });
   }
 
+  var apply = function () {};
   if (k.kind === "tri" || k.kind === "tri_auto" || k.kind === "nav") {
     var states = k.kind === "tri" ? ["default", "on", "off"] : ["auto", "on", "off"];
     var seg = el("span", "seg");
-    states.forEach(function (st) {
+    var segButtons = states.map(function (st) {
       var label = t("set.state." + st);
       if (k.key === "orchestrator") {
         label = st === "default" ? t("stats.orchAuto") : (st === "on" ? t("stats.orchOn") : t("stats.orchOff"));
@@ -190,23 +218,38 @@ function knobRow(k, currencyCodes, section) {
       }
       var b = el("button", "", label);
       b.type = "button";
-      if (st === (k.state || "default") || (st === "auto" && (k.state || "default") === "default")) b.classList.add("on");
+      b.dataset.state = st;
       b.addEventListener("click", function () { post(st === "auto" ? "default" : st); });
       seg.appendChild(b);
+      return b;
     });
-    row.appendChild(el("span", "k-val", k.source === "default" ? knobDisplayValue(k) : ""));
+    var triVal = el("span", "k-val", "");
+    row.appendChild(triVal);
     row.appendChild(seg);
+    apply = function (k) {
+      var state = k.state || "default";
+      segButtons.forEach(function (b) {
+        var st = b.dataset.state;
+        b.classList.toggle("on", st === state || (st === "auto" && state === "default"));
+      });
+      setTextIfChanged(triVal, k.source === "default" ? knobDisplayValue(k) : "");
+    };
   } else if (k.kind === "queue_merge") {
     // Two choices: the same segmented buttons as the other settings, no dropdown.
     var mergeSeg = el("span", "seg");
-    ["off", "auto"].forEach(function (value) {
-      var b = el("button", value === (k.raw || "off") ? "on" : "", t("set.state." + value));
+    var mergeButtons = ["off", "auto"].map(function (value) {
+      var b = el("button", "", t("set.state." + value));
       b.type = "button";
+      b.dataset.state = value;
       b.addEventListener("click", function () { post(value); if (typeof queueMergeMode !== "undefined") queueMergeMode = value; });
       mergeSeg.appendChild(b);
+      return b;
     });
     row.appendChild(el("span", "k-val", ""));
     row.appendChild(mergeSeg);
+    apply = function (k) {
+      mergeButtons.forEach(function (b) { b.classList.toggle("on", b.dataset.state === (k.raw || "off")); });
+    };
   } else if (k.kind === "currency") {
     var currency = el("select", "field-select k-currency");
     currency.setAttribute("aria-label", copy[0]);
@@ -219,14 +262,22 @@ function knobRow(k, currencyCodes, section) {
     codes.forEach(function (code) {
       var option = el("option", "", currencyOptionLabel(code, currencyNames)); option.value = code; currency.appendChild(option);
     });
-    currency.value = selected;
     currency.addEventListener("change", function () { post(currency.value); });
     row.appendChild(currency);
+    apply = function (k) { currency.value = k.raw || k.value || "USD"; };
   } else if (k.key === "orchestrator_model") {
     // Compact model-palette-style picker — pick, never type a model id.
     var wrap = el("span", "k-edit-wrap");
     supercliOrchPicker(wrap, k, function (v) { post(v); });
     row.appendChild(wrap);
+    var pickedRaw = k.raw || "";
+    apply = function (k) {
+      if ((k.raw || "") === pickedRaw) return;
+      pickedRaw = k.raw || "";
+      // Only this picker's own contents change; the row stays.
+      wrap.textContent = "";
+      supercliOrchPicker(wrap, k, function (v) { post(v); });
+    };
   } else if (/_reasoning_effort$/.test(k.key)) {
     // A reasoning level is picked from the same levels as the main model
     // selector, never typed; the stored value stays the English level.
@@ -237,35 +288,50 @@ function knobRow(k, currencyCodes, section) {
       option.value = level;
       effort.appendChild(option);
     });
-    effort.value = k.raw || "";
     effort.addEventListener("change", function () { post(effort.value); });
     row.appendChild(effort);
+    apply = function (k) { effort.value = k.raw || ""; };
   } else if (k.kind === "int" || k.kind === "text") {
     var input = el("input", "k-edit");
-    input.value = k.raw || "";
     input.setAttribute("aria-label", copy[0]);
-    input.placeholder = k.source === "default" ? knobDisplayValue(k) : "";
-    // The full default stays readable on hover where the field is narrow.
-    input.title = k.source === "default" ? input.placeholder : (k.raw || "");
     input.addEventListener("keydown", function (e) {
       if (e.key === "Enter") { e.preventDefault(); post(input.value.trim()); }
-      if (e.key === "Escape") { input.value = k.raw || ""; input.blur(); }
+      if (e.key === "Escape") { input.value = cur.raw || ""; input.blur(); }
     });
     input.addEventListener("blur", function () {
-      if (input.value.trim() !== (k.raw || "")) post(input.value.trim());
+      if (input.value.trim() !== (cur.raw || "")) post(input.value.trim());
     });
     row.appendChild(input);
     // Many parallel agents: rate limits (429), cost, local servers serialize.
-    if (k.key === "max_parallel_agents" && parallelAgentsHigh(k.raw)) {
-      var warn = el("div", "k-warn", t("setting.max_parallel_agents.warn"));
-      warn.setAttribute("role", "note");
-      name.appendChild(warn);
-    }
+    var warn = el("div", "k-warn", t("setting.max_parallel_agents.warn"));
+    warn.setAttribute("role", "note");
+    warn.hidden = true;
+    if (k.key === "max_parallel_agents") name.appendChild(warn);
+    apply = function (k) {
+      // A field the user is typing in keeps its text.
+      if (document.activeElement !== input) input.value = k.raw || "";
+      var full = k.source === "default" ? knobDisplayValue(k) : "";
+      input.placeholder = k.source === "default" ? knobPlaceholder(k, full) : "";
+      // The full default stays readable on hover where the field is narrow.
+      input.title = k.source === "default" ? full : (k.raw || "");
+      warn.hidden = !(k.key === "max_parallel_agents" && parallelAgentsHigh(k.raw));
+    };
   } else {
-    row.appendChild(el("span", "k-val", knobDisplayValue(k)));
+    var plainVal = el("span", "k-val", "");
+    row.appendChild(plainVal);
+    apply = function (k) { setTextIfChanged(plainVal, knobDisplayValue(k)); };
   }
-  var src = el("span", "k-src" + (k.source !== "default" ? " manual" : ""), knobSourceLabel(k));
+  var src = el("span", "k-src", "");
   row.appendChild(src);
+  row._applyKnob = function (k) {
+    cur = k;
+    apply(k);
+    setTextIfChanged(src, knobSourceLabel(k));
+    src.classList.toggle("manual", k.source !== "default");
+  };
+  row._applyKnob(k);
+  row._knobKey = k.key;
+  liveKnobRows.push(row);
   return row;
 }
 

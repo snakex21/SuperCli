@@ -1474,5 +1474,9 @@
   "tool.thunderbird_mail": "Thunderbird postası",
   "tool.web_search": "Web araması",
   "tool.worker_auto_resume": "Otomatik sürdürme",
-  "doctor.noProviders": "yapılandırılmış sağlayıcı yok · bilinen model: {n}"
+  "doctor.noProviders": "yapılandırılmış sağlayıcı yok · bilinen model: {n}",
+  "effort.hint.advisor": "Danışmanın akıl yürütme düzeyi. Boş: ana modelle aynı. Ana modelin ayarını değiştirmez.",
+  "effort.hint.review": "Yanıtları denetlerken akıl yürütme düzeyi. Boş: ana modelle aynı. Ana modelin ayarını değiştirmez.",
+  "effort.hint.darwin": "Darwin adaylarının ve değerlendiricinin akıl yürütme düzeyi. Boş: ana modelle aynı. Ana modelin ayarını değiştirmez.",
+  "task.stepCount": "one {# adım} other {# adım}"
 }

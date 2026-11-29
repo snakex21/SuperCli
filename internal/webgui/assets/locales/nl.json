@@ -1474,5 +1474,9 @@
   "tool.thunderbird_mail": "Thunderbird-mail",
   "tool.web_search": "Zoeken op het web",
   "tool.worker_auto_resume": "Automatisch hervatten",
-  "doctor.noProviders": "geen providers ingesteld · {n} bekende modellen"
+  "doctor.noProviders": "geen providers ingesteld · {n} bekende modellen",
+  "effort.hint.advisor": "Denkniveau van de adviseur. Leeg: zoals het hoofdmodel. Wijzigt de instelling van het hoofdmodel niet.",
+  "effort.hint.review": "Denkniveau bij het controleren van antwoorden. Leeg: zoals het hoofdmodel. Wijzigt de instelling van het hoofdmodel niet.",
+  "effort.hint.darwin": "Denkniveau van de Darwin-kandidaten en de beoordelaar. Leeg: zoals het hoofdmodel. Wijzigt de instelling van het hoofdmodel niet.",
+  "task.stepCount": "one {# stap} other {# stappen}"
 }

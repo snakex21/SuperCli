@@ -1474,5 +1474,9 @@
   "tool.thunderbird_mail": "Courrier Thunderbird",
   "tool.web_search": "Recherche web",
   "tool.worker_auto_resume": "Reprise automatique",
-  "doctor.noProviders": "aucun fournisseur configuré · {n} modèles connus"
+  "doctor.noProviders": "aucun fournisseur configuré · {n} modèles connus",
+  "effort.hint.advisor": "Niveau de réflexion du conseiller. Vide : comme le modèle principal. Ne modifie pas le réglage du modèle principal.",
+  "effort.hint.review": "Niveau de réflexion pour la vérification des réponses. Vide : comme le modèle principal. Ne modifie pas le réglage du modèle principal.",
+  "effort.hint.darwin": "Niveau de réflexion des candidats Darwin et du juge. Vide : comme le modèle principal. Ne modifie pas le réglage du modèle principal.",
+  "task.stepCount": "one {# étape} other {# étapes}"
 }

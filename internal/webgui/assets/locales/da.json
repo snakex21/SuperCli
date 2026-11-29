@@ -1474,5 +1474,9 @@
   "tool.thunderbird_mail": "Thunderbird-mail",
   "tool.web_search": "Websøgning",
   "tool.worker_auto_resume": "Automatisk genoptagelse",
-  "doctor.noProviders": "ingen udbydere sat op · {n} kendte modeller"
+  "doctor.noProviders": "ingen udbydere sat op · {n} kendte modeller",
+  "effort.hint.advisor": "Tænkeniveau for rådgiveren. Tom: som hovedmodellen. Ændrer ikke hovedmodellens indstilling.",
+  "effort.hint.review": "Tænkeniveau ved kontrol af svar. Tom: som hovedmodellen. Ændrer ikke hovedmodellens indstilling.",
+  "effort.hint.darwin": "Tænkeniveau for Darwins kandidater og dommer. Tom: som hovedmodellen. Ændrer ikke hovedmodellens indstilling.",
+  "task.stepCount": "one {# trin} other {# trin}"
 }

@@ -1474,5 +1474,9 @@
   "tool.thunderbird_mail": "Pošta Thunderbird",
   "tool.web_search": "Vyhledávání na webu",
   "tool.worker_auto_resume": "Automatické obnovení",
-  "doctor.noProviders": "žádní poskytovatelé · známé modely: {n}"
+  "doctor.noProviders": "žádní poskytovatelé · známé modely: {n}",
+  "effort.hint.advisor": "Úroveň uvažování poradce. Prázdné: stejně jako hlavní model. Nastavení hlavního modelu nemění.",
+  "effort.hint.review": "Úroveň uvažování při kontrole odpovědí. Prázdné: stejně jako hlavní model. Nastavení hlavního modelu nemění.",
+  "effort.hint.darwin": "Úroveň uvažování kandidátů Darwinu a hodnotitele. Prázdné: stejně jako hlavní model. Nastavení hlavního modelu nemění.",
+  "task.stepCount": "one {# krok} few {# kroky} many {# kroku} other {# kroků}"
 }

@@ -1474,5 +1474,9 @@
   "tool.thunderbird_mail": "Thunderbird-Mail",
   "tool.web_search": "Websuche",
   "tool.worker_auto_resume": "Automatisch fortsetzen",
-  "doctor.noProviders": "keine Anbieter eingerichtet · {n} bekannte Modelle"
+  "doctor.noProviders": "keine Anbieter eingerichtet · {n} bekannte Modelle",
+  "effort.hint.advisor": "Denkaufwand des Beraters. Leer: wie das Hauptmodell. Ändert die Einstellung des Hauptmodells nicht.",
+  "effort.hint.review": "Denkaufwand beim Prüfen von Antworten. Leer: wie das Hauptmodell. Ändert die Einstellung des Hauptmodells nicht.",
+  "effort.hint.darwin": "Denkaufwand der Darwin-Kandidaten und des Bewertungsmodells. Leer: wie das Hauptmodell. Ändert die Einstellung des Hauptmodells nicht.",
+  "task.stepCount": "one {# Schritt} other {# Schritte}"
 }

@@ -1474,5 +1474,9 @@
   "tool.thunderbird_mail": "Poczta Thunderbird",
   "tool.web_search": "Wyszukiwanie w sieci",
   "tool.worker_auto_resume": "Automatyczne wznawianie",
-  "doctor.noProviders": "brak skonfigurowanych dostawców · znane modele: {n}"
+  "doctor.noProviders": "brak skonfigurowanych dostawców · znane modele: {n}",
+  "effort.hint.advisor": "Poziom rozumowania doradcy. Puste pole: jak model główny. Nie zmienia ustawienia modelu głównego.",
+  "effort.hint.review": "Poziom rozumowania przy sprawdzaniu odpowiedzi. Puste pole: jak model główny. Nie zmienia ustawienia modelu głównego.",
+  "effort.hint.darwin": "Poziom rozumowania kandydatów Darwina i oceniającego. Puste pole: jak model główny. Nie zmienia ustawienia modelu głównego.",
+  "task.stepCount": "one {# krok} few {# kroki} many {# kroków} other {# kroku}"
 }

@@ -1474,5 +1474,9 @@
   "tool.thunderbird_mail": "E-mail do Thunderbird",
   "tool.web_search": "Pesquisa na web",
   "tool.worker_auto_resume": "Retomada automática",
-  "doctor.noProviders": "nenhum provedor configurado · {n} modelos conhecidos"
+  "doctor.noProviders": "nenhum provedor configurado · {n} modelos conhecidos",
+  "effort.hint.advisor": "Nível de raciocínio do consultor. Vazio: igual ao modelo principal. Não altera a configuração do modelo principal.",
+  "effort.hint.review": "Nível de raciocínio na verificação das respostas. Vazio: igual ao modelo principal. Não altera a configuração do modelo principal.",
+  "effort.hint.darwin": "Nível de raciocínio dos candidatos do Darwin e do juiz. Vazio: igual ao modelo principal. Não altera a configuração do modelo principal.",
+  "task.stepCount": "one {# etapa} other {# etapas}"
 }

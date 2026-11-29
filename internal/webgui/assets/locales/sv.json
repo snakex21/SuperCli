@@ -1474,5 +1474,9 @@
   "tool.thunderbird_mail": "Thunderbird-e-post",
   "tool.web_search": "Webbsökning",
   "tool.worker_auto_resume": "Automatisk återupptagning",
-  "doctor.noProviders": "inga leverantörer konfigurerade · {n} kända modeller"
+  "doctor.noProviders": "inga leverantörer konfigurerade · {n} kända modeller",
+  "effort.hint.advisor": "Resonemangsnivå för rådgivaren. Tomt: samma som huvudmodellen. Ändrar inte huvudmodellens inställning.",
+  "effort.hint.review": "Resonemangsnivå vid kontroll av svar. Tomt: samma som huvudmodellen. Ändrar inte huvudmodellens inställning.",
+  "effort.hint.darwin": "Resonemangsnivå för Darwins kandidater och domare. Tomt: samma som huvudmodellen. Ändrar inte huvudmodellens inställning.",
+  "task.stepCount": "one {# steg} other {# steg}"
 }

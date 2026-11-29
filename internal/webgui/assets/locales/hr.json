@@ -1474,5 +1474,9 @@
   "tool.thunderbird_mail": "Thunderbird pošta",
   "tool.web_search": "Pretraživanje weba",
   "tool.worker_auto_resume": "Automatski nastavak",
-  "doctor.noProviders": "nema postavljenih pružatelja · poznati modeli: {n}"
+  "doctor.noProviders": "nema postavljenih pružatelja · poznati modeli: {n}",
+  "effort.hint.advisor": "Razina razmišljanja savjetnika. Prazno: kao glavni model. Ne mijenja postavku glavnog modela.",
+  "effort.hint.review": "Razina razmišljanja pri provjeri odgovora. Prazno: kao glavni model. Ne mijenja postavku glavnog modela.",
+  "effort.hint.darwin": "Razina razmišljanja Darwin kandidata i ocjenjivača. Prazno: kao glavni model. Ne mijenja postavku glavnog modela.",
+  "task.stepCount": "one {# korak} few {# koraka} other {# koraka}"
 }

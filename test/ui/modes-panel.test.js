@@ -3,8 +3,8 @@ const assets = sourcePath(testDir, '../../internal/webgui/assets');
 const read = file => readSource(sourcePath(assets, file), 'utf8');
 const catalog = JSON.parse(read('locales/en.json'));
 function node(tag, cls, text) {
-  return { tag, className: cls || '', textContent: text || '', children: [], style: {}, events: {}, attrs: {}, value: '',
-    classList: {add() {}}, appendChild(n) {this.children.push(n); return n;},
+  return { tag, className: cls || '', textContent: text || '', children: [], style: {}, events: {}, attrs: {}, value: '', dataset: {},
+    classList: {add() {}, toggle() {}, contains() {return false;}}, appendChild(n) {this.children.push(n); return n;},
     addEventListener(type, fn) {this.events[type] = fn;}, setAttribute(key, val) {this.attrs[key] = val;},
     set innerHTML(value) {this.children = [];}, blur() {},
   };
@@ -35,7 +35,7 @@ test('Modes has the TUI run modes, localized descriptions and cost hints; reload
   assert.deepEqual(Array.from(h.w.modeKeys), expected);
   for (const key of expected) {
     const row = rowFor(h, key); assert.ok(row, key);
-    assert.equal(row.children[0].children[0].textContent, catalog[['advisor_reasoning_effort','review_reasoning_effort','darwin_reasoning_effort'].includes(key) ? 'effort.hint' : 'modes.desc.' + key]);
+    assert.equal(row.children[0].children[0].textContent, catalog[{advisor_reasoning_effort: 'effort.hint.advisor', review_reasoning_effort: 'effort.hint.review', darwin_reasoning_effort: 'effort.hint.darwin'}[key] || 'modes.desc.' + key]);
   }
   assert.equal(rowFor(h, 'review_model').children[0].textContent, 'Check after work');
   assert.match(catalog['modes.desc.darwin'], /N×.*default off/);

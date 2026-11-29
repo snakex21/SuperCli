@@ -1474,5 +1474,9 @@
   "tool.thunderbird_mail": "Thunderbird mail",
   "tool.web_search": "Web search",
   "tool.worker_auto_resume": "Automatic resume",
-  "doctor.noProviders": "no providers configured · {n} known models"
+  "doctor.noProviders": "no providers configured · {n} known models",
+  "effort.hint.advisor": "Thinking level for the advisor. Empty: same as the main model. Does not change the main model's setting.",
+  "effort.hint.review": "Thinking level for checking replies. Empty: same as the main model. Does not change the main model's setting.",
+  "effort.hint.darwin": "Thinking level for Darwin's candidates and judge. Empty: same as the main model. Does not change the main model's setting.",
+  "task.stepCount": "one {# step} other {# steps}"
 }

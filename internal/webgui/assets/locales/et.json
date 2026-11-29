@@ -1474,5 +1474,9 @@
   "tool.thunderbird_mail": "Thunderbirdi post",
   "tool.web_search": "Veebiotsing",
   "tool.worker_auto_resume": "Automaatne jätkamine",
-  "doctor.noProviders": "teenusepakkujaid pole seadistatud · teadaolevaid mudeleid: {n}"
+  "doctor.noProviders": "teenusepakkujaid pole seadistatud · teadaolevaid mudeleid: {n}",
+  "effort.hint.advisor": "Nõustaja arutlustase. Tühi: sama mis põhimudelil. Ei muuda põhimudeli seadet.",
+  "effort.hint.review": "Arutlustase vastuste kontrollimisel. Tühi: sama mis põhimudelil. Ei muuda põhimudeli seadet.",
+  "effort.hint.darwin": "Darwini kandidaatide ja hindaja arutlustase. Tühi: sama mis põhimudelil. Ei muuda põhimudeli seadet.",
+  "task.stepCount": "one {# samm} other {# sammu}"
 }

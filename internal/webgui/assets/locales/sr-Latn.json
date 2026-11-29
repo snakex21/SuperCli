@@ -1474,5 +1474,9 @@
   "tool.thunderbird_mail": "Thunderbird pošta",
   "tool.web_search": "Pretraga veba",
   "tool.worker_auto_resume": "Automatski nastavak",
-  "doctor.noProviders": "nema podešenih provajdera · poznati modeli: {n}"
+  "doctor.noProviders": "nema podešenih provajdera · poznati modeli: {n}",
+  "effort.hint.advisor": "Nivo razmišljanja savetnika. Prazno: kao glavni model. Ne menja podešavanje glavnog modela.",
+  "effort.hint.review": "Nivo razmišljanja pri proveri odgovora. Prazno: kao glavni model. Ne menja podešavanje glavnog modela.",
+  "effort.hint.darwin": "Nivo razmišljanja Darwin kandidata i ocenjivača. Prazno: kao glavni model. Ne menja podešavanje glavnog modela.",
+  "task.stepCount": "one {# korak} few {# koraka} other {# koraka}"
 }

@@ -388,7 +388,8 @@ test('currency selection writes one global setting and refreshes open details an
   select.value = 'EUR'; h.event(select, 'change'); await completeHandlers();
   assert.equal(h.posts.length, 1); assert.equal(h.posts[0].url, '/api/config');
   assert.deepEqual(JSON.parse(JSON.stringify(h.posts[0].body)), {key: 'cost_currency', value: 'EUR'});
-  assert.equal(h.counts.settings, 1); assert.equal(h.counts.stats, 1); assert.equal(h.requests.length, 2);
+  assert.equal(h.counts.settings, 0, 'the row updates in place; the section is not rebuilt'); assert.equal(h.counts.stats, 1);
+  assert.equal(h.requests.length, 3); assert.equal(h.requests.filter(r => r.url === '/api/config').length, 1, 'one config read refreshes the rows in place');
 });
 
 test('settings currency choices come from the API with localized names and a selected-value fallback', async () => {

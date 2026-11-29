@@ -1474,5 +1474,9 @@
   "tool.thunderbird_mail": "Thunderbird pasts",
   "tool.web_search": "Meklēšana tīmeklī",
   "tool.worker_auto_resume": "Automātiska atsākšana",
-  "doctor.noProviders": "nav konfigurētu pakalpojumu sniedzēju · zināmi modeļi: {n}"
+  "doctor.noProviders": "nav konfigurētu pakalpojumu sniedzēju · zināmi modeļi: {n}",
+  "effort.hint.advisor": "Konsultanta spriešanas līmenis. Tukšs: kā galvenajam modelim. Galvenā modeļa iestatījumu nemaina.",
+  "effort.hint.review": "Spriešanas līmenis, pārbaudot atbildes. Tukšs: kā galvenajam modelim. Galvenā modeļa iestatījumu nemaina.",
+  "effort.hint.darwin": "Darwin kandidātu un vērtētāja spriešanas līmenis. Tukšs: kā galvenajam modelim. Galvenā modeļa iestatījumu nemaina.",
+  "task.stepCount": "zero {# soļu} one {# solis} other {# soļi}"
 }

@@ -1474,5 +1474,9 @@
   "tool.thunderbird_mail": "Thunderbird-posti",
   "tool.web_search": "Verkkohaku",
   "tool.worker_auto_resume": "Automaattinen jatko",
-  "doctor.noProviders": "ei määritettyjä palveluntarjoajia · tunnettuja malleja: {n}"
+  "doctor.noProviders": "ei määritettyjä palveluntarjoajia · tunnettuja malleja: {n}",
+  "effort.hint.advisor": "Neuvonantajan päättelytaso. Tyhjä: sama kuin päämallissa. Ei muuta päämallin asetusta.",
+  "effort.hint.review": "Päättelytaso vastausten tarkistuksessa. Tyhjä: sama kuin päämallissa. Ei muuta päämallin asetusta.",
+  "effort.hint.darwin": "Darwinin ehdokkaiden ja arvioijan päättelytaso. Tyhjä: sama kuin päämallissa. Ei muuta päämallin asetusta.",
+  "task.stepCount": "one {# vaihe} other {# vaihetta}"
 }

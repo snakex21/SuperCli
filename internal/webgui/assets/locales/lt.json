@@ -1474,5 +1474,9 @@
   "tool.thunderbird_mail": "Thunderbird paštas",
   "tool.web_search": "Paieška internete",
   "tool.worker_auto_resume": "Automatinis tęsimas",
-  "doctor.noProviders": "nėra sukonfigūruotų tiekėjų · žinomi modeliai: {n}"
+  "doctor.noProviders": "nėra sukonfigūruotų tiekėjų · žinomi modeliai: {n}",
+  "effort.hint.advisor": "Patarėjo mąstymo lygis. Tuščia: kaip pagrindinio modelio. Pagrindinio modelio nustatymo nekeičia.",
+  "effort.hint.review": "Mąstymo lygis tikrinant atsakymus. Tuščia: kaip pagrindinio modelio. Pagrindinio modelio nustatymo nekeičia.",
+  "effort.hint.darwin": "Darwin kandidatų ir vertintojo mąstymo lygis. Tuščia: kaip pagrindinio modelio. Pagrindinio modelio nustatymo nekeičia.",
+  "task.stepCount": "one {# žingsnis} few {# žingsniai} many {# žingsnio} other {# žingsnių}"
 }

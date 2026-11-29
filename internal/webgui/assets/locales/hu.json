@@ -1474,5 +1474,9 @@
   "tool.thunderbird_mail": "Thunderbird-levelezés",
   "tool.web_search": "Webes keresés",
   "tool.worker_auto_resume": "Automatikus folytatás",
-  "doctor.noProviders": "nincs beállított szolgáltató · ismert modellek: {n}"
+  "doctor.noProviders": "nincs beállított szolgáltató · ismert modellek: {n}",
+  "effort.hint.advisor": "A tanácsadó gondolkodási szintje. Üres: ugyanaz, mint a fő modellé. A fő modell beállítását nem módosítja.",
+  "effort.hint.review": "Gondolkodási szint a válaszok ellenőrzésénél. Üres: ugyanaz, mint a fő modellé. A fő modell beállítását nem módosítja.",
+  "effort.hint.darwin": "A Darwin-jelöltek és a bíráló gondolkodási szintje. Üres: ugyanaz, mint a fő modellé. A fő modell beállítását nem módosítja.",
+  "task.stepCount": "one {# lépés} other {# lépés}"
 }

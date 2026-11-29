@@ -1474,5 +1474,9 @@
   "tool.thunderbird_mail": "Posta Thunderbird",
   "tool.web_search": "Ricerca web",
   "tool.worker_auto_resume": "Ripresa automatica",
-  "doctor.noProviders": "nessun provider configurato · {n} modelli noti"
+  "doctor.noProviders": "nessun provider configurato · {n} modelli noti",
+  "effort.hint.advisor": "Livello di ragionamento del consulente. Vuoto: come il modello principale. Non modifica l'impostazione del modello principale.",
+  "effort.hint.review": "Livello di ragionamento nella verifica delle risposte. Vuoto: come il modello principale. Non modifica l'impostazione del modello principale.",
+  "effort.hint.darwin": "Livello di ragionamento dei candidati Darwin e del giudice. Vuoto: come il modello principale. Non modifica l'impostazione del modello principale.",
+  "task.stepCount": "one {# passo} other {# passi}"
 }

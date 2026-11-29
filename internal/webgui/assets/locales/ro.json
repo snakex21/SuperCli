@@ -1474,5 +1474,9 @@
   "tool.thunderbird_mail": "E-mail Thunderbird",
   "tool.web_search": "Căutare web",
   "tool.worker_auto_resume": "Reluare automată",
-  "doctor.noProviders": "niciun furnizor configurat · modele cunoscute: {n}"
+  "doctor.noProviders": "niciun furnizor configurat · modele cunoscute: {n}",
+  "effort.hint.advisor": "Nivelul de raționament al consilierului. Gol: la fel ca modelul principal. Nu modifică setarea modelului principal.",
+  "effort.hint.review": "Nivelul de raționament la verificarea răspunsurilor. Gol: la fel ca modelul principal. Nu modifică setarea modelului principal.",
+  "effort.hint.darwin": "Nivelul de raționament al candidaților Darwin și al evaluatorului. Gol: la fel ca modelul principal. Nu modifică setarea modelului principal.",
+  "task.stepCount": "one {# pas} few {# pași} other {# de pași}"
 }
