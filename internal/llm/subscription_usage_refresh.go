@@ -2,6 +2,7 @@ package llm
 
 import (
 	"context"
+	"strings"
 	"sync"
 	"time"
 
@@ -77,17 +78,34 @@ func (r *SubscriptionUsageRefresher) LastError(label string) string {
 	return r.failed["codex:"+label]
 }
 
-// LastClaudeError is LastError for the Claude subscription.
-func (r *SubscriptionUsageRefresher) LastClaudeError() string {
+// LastClaudeError is LastError for the Claude login `identity`
+// (claudeauth.Manager.Identity). Failures are bound to the login they
+// happened with: after a new sign-in (possibly in another SuperCli process)
+// an error of the previous login, such as "session expired", is never shown.
+func (r *SubscriptionUsageRefresher) LastClaudeError(identity string) string {
+	if identity == "" {
+		return ""
+	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return r.failed["claude"]
+	return r.failed["claude:"+identity]
 }
 
-// NoteClaudeResult records the outcome of a user-requested Claude refresh, so
-// statistics show the latest state (and a success clears an old error).
-func (r *SubscriptionUsageRefresher) NoteClaudeResult(err error) {
-	r.noteResult("claude", err)
+// NoteClaudeResult records the outcome of a user-requested Claude refresh or
+// sign-in for the login `identity`, so statistics show the latest state; a
+// success clears the errors of every earlier login too.
+func (r *SubscriptionUsageRefresher) NoteClaudeResult(identity string, err error) {
+	if err == nil {
+		r.mu.Lock()
+		for key := range r.failed {
+			if strings.HasPrefix(key, "claude:") {
+				delete(r.failed, key)
+			}
+		}
+		r.mu.Unlock()
+		return
+	}
+	r.noteResult("claude:"+identity, err)
 }
 
 // allow records an attempt for key when it is outside the throttle window.
@@ -181,7 +199,10 @@ func (r *SubscriptionUsageRefresher) RefreshDue(ctx context.Context, dataDir str
 				stale = stale || w.Stale
 			}
 		}
-		if SubscriptionRefreshDue(captured, stale, forceProvider == subscriptionProviderClaude, now) && r.allow("claude", now) {
+		// Throttle and errors are per login: a new sign-in is refreshed at
+		// once and never inherits the previous login's failure.
+		identity := mgr.Identity()
+		if SubscriptionRefreshDue(captured, stale, forceProvider == subscriptionProviderClaude, now) && r.allow("claude:"+identity, now) {
 			refreshClaude := r.Claude
 			if refreshClaude == nil {
 				refreshClaude = func(ctx context.Context, _ string) error {
@@ -190,7 +211,7 @@ func (r *SubscriptionUsageRefresher) RefreshDue(ctx context.Context, dataDir str
 				}
 			}
 			err := refreshClaude(ctx, dataDir)
-			r.noteResult("claude", err)
+			r.NoteClaudeResult(identity, err)
 			if err == nil {
 				refreshed = true
 			}

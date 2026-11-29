@@ -83,7 +83,7 @@ func (e *Engine) subscriptionUsage() []subscriptionUsageView {
 	loggedIn := mgr.LoggedIn()
 	expired := !loggedIn && mgr.SessionExpired()
 	if loggedIn || expired {
-		view := subscriptionUsageView{Provider: "Claude", ProviderType: config.ProviderClaude, Windows: []subscriptionWindow{}, Error: e.subUsage.LastClaudeError()}
+		view := subscriptionUsageView{Provider: "Claude", ProviderType: config.ProviderClaude, Windows: []subscriptionWindow{}, Error: e.subUsage.LastClaudeError(mgr.Identity())}
 		if expired {
 			// Last-known values stay visible (stale) next to a sign-in action.
 			view.SessionExpired = true

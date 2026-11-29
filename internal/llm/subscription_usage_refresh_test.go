@@ -118,3 +118,43 @@ func TestSubscriptionRefreshRemembersTheLastError(t *testing.T) {
 		t.Fatal("a success did not clear the error")
 	}
 }
+
+// Expired session -> new sign-in: the new login is refreshed at once (not
+// throttled by the old login's attempt) and the old login's error is gone.
+func TestSubscriptionRefreshNewLoginClearsExpiredError(t *testing.T) {
+	dir := t.TempDir()
+	expired, _ := json.Marshal(claudeauth.Tokens{AccessToken: "fixture", RefreshToken: "r", LoginID: "old-login", ExpiresAt: time.Now().Add(-time.Hour), ReauthRequired: true})
+	if err := os.WriteFile(filepath.Join(dir, "claude-auth.json"), expired, 0600); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	var calls atomic.Int32
+	fail := true
+	r := &SubscriptionUsageRefresher{Now: func() time.Time { return now }, Claude: func(context.Context, string) error {
+		calls.Add(1)
+		if fail {
+			return claudeauth.ErrSessionExpired
+		}
+		return nil
+	}}
+	oldID := claudeauth.NewManager(dir, claudeauth.Options{}).Identity()
+	// The expired login is not refreshed in the background; a manual attempt
+	// recorded the expiry for it.
+	r.RefreshDue(context.Background(), dir, codexauth.Options{}, "claude")
+	if calls.Load() != 0 {
+		t.Fatal("expired login refreshed in the background")
+	}
+	r.NoteClaudeResult(oldID, claudeauth.ErrSessionExpired)
+	writeClaudeLogin(t, dir, nil) // signed in again (new login id)
+	newID := claudeauth.NewManager(dir, claudeauth.Options{}).Identity()
+	if newID == oldID || r.LastClaudeError(newID) != "" {
+		t.Fatal("new login inherited the expired error")
+	}
+	fail = false
+	if refreshed, _ := r.RefreshDue(context.Background(), dir, codexauth.Options{}, ""); !refreshed || calls.Load() != 1 {
+		t.Fatalf("new login not refreshed at once: calls=%d", calls.Load())
+	}
+	if r.LastClaudeError(oldID) != "" {
+		t.Fatal("successful refresh kept the old login's error")
+	}
+}

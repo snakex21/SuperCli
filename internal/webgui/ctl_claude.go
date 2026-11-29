@@ -45,7 +45,11 @@ func (s *Server) handleClaudeLogin(w http.ResponseWriter, r *http.Request) {
 			response["scan_error"] = scan.Err.Error()
 		}
 	}
-	if usage, usageErr := mgr.RefreshUsage(r.Context()); usageErr == nil {
+	// A new sign-in starts clean: the previous login's failure ("session
+	// expired") is dropped and the usage is fetched now for this login.
+	usage, usageErr := mgr.RefreshUsage(r.Context())
+	s.eng.subUsage.NoteClaudeResult(mgr.Identity(), usageErr)
+	if usageErr == nil {
 		response["usage"] = usage
 	} else {
 		response["usage_error"] = usageErr.Error()
@@ -132,7 +136,7 @@ func (s *Server) handleClaudeRefresh(w http.ResponseWriter, r *http.Request) {
 // writeClaudeRefreshResult answers a user-requested refresh with the account
 // view (numbers to patch in place) and records the outcome for statistics.
 func (s *Server) writeClaudeRefreshResult(w http.ResponseWriter, err error) {
-	s.eng.subUsage.NoteClaudeResult(err)
+	s.eng.subUsage.NoteClaudeResult(claudeauth.NewManager(s.eng.dataDir, claudeauth.Options{}).Identity(), err)
 	out := s.claudeAccountView()
 	out["ok"] = err == nil
 	if err != nil {
