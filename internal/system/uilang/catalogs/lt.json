@@ -1124,6 +1124,10 @@
   "effort.hint.darwin": "Darwin kandidatų ir vertintojo mąstymo lygis. Tuščia: kaip pagrindinio modelio. Pagrindinio modelio nustatymo nekeičia.",
   "task.stepCount": "one {# žingsnis} few {# žingsniai} other {# žingsnių}",
   "acct.claudeTitle": "Claude paskyros",
-  "acct.active": "aktyvi",
-  "tui.accounts.claudeHint": "užklausos naudoja aktyvią paskyrą · keisti ar pridėti galima GUI skiltyje Paskyros"
+  "acct.state.rotation": "Rotacijoje",
+  "acct.state.limitedUntil": "Apribota iki {time}",
+  "acct.state.limited": "Limitas pasiektas",
+  "acct.state.reauth": "Reikia prisijungti iš naujo",
+  "acct.state.excluded": "Pašalinta iš rotacijos",
+  "tui.accounts.rotationHint": "visos prisijungusios paskyros naudojamos paeiliui · paskyras pridėkite arba išjunkite GUI skydelyje Paskyros"
 }

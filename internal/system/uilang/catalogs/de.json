@@ -1124,6 +1124,10 @@
   "effort.hint.darwin": "Denkaufwand der Darwin-Kandidaten und des Bewertungsmodells. Leer: wie das Hauptmodell. Ändert die Einstellung des Hauptmodells nicht.",
   "task.stepCount": "one {# Schritt} other {# Schritte}",
   "acct.claudeTitle": "Claude-Konten",
-  "acct.active": "aktiv",
-  "tui.accounts.claudeHint": "Anfragen verwenden das aktive Konto · Wechseln oder Hinzufügen im GUI-Bereich Konten"
+  "acct.state.rotation": "In Rotation",
+  "acct.state.limitedUntil": "Limit bis {time}",
+  "acct.state.limited": "Limit erreicht",
+  "acct.state.reauth": "Neue Anmeldung nötig",
+  "acct.state.excluded": "Aus der Rotation genommen",
+  "tui.accounts.rotationHint": "alle angemeldeten Konten werden abwechselnd verwendet · Konten im GUI-Bereich Konten hinzufügen oder ausschalten"
 }

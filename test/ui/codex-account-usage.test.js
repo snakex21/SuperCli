@@ -96,3 +96,13 @@ test('GUI removal names the selected local account and uses scoped logout',async
  const buttons=h.c.panelContent.all('danger');assert.equal(buttons.length,2);assert.equal(buttons[1].textContent,'Remove account');
  await buttons[1].click();assert.deepEqual(JSON.parse(JSON.stringify(h.requests[0])),{url:'/api/codex/logout',body:{label:'work'}});
 });
+
+test('GUI rotation switch posts the account label and its new state',async()=>{
+ const h=fixture();h.c.setAccountsTab('codex');
+ h.c.j=async url=>url==='/api/claude/accounts'?{accounts:[]}:({accounts:[{label:'personal',logged_in:true,rotation:'rotation'},{label:'work',logged_in:true,rotation:'excluded'}],usage_summary:{accounts:2}});
+ await h.c.sections.accounts();
+ const toggles=h.c.panelContent.all('accounts-rotation-toggle');assert.equal(toggles.length,2);
+ assert.equal(toggles[0].textContent,copy['acct.exclude']);assert.equal(toggles[1].textContent,copy['acct.include']);
+ assert.match(h.c.panelContent.text(),new RegExp(copy['acct.state.excluded']));
+ await toggles[1].click();assert.deepEqual(JSON.parse(JSON.stringify(h.requests[0])),{url:'/api/codex/rotation',body:{label:'work',excluded:false}});
+});

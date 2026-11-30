@@ -1124,6 +1124,10 @@
   "effort.hint.darwin": "Darwinin ehdokkaiden ja arvioijan ajattelun taso. Tyhjä: sama kuin päämallilla. Ei muuta päämallin asetusta.",
   "task.stepCount": "one {# vaihe} other {# vaihetta}",
   "acct.claudeTitle": "Claude-tilit",
-  "acct.active": "aktiivinen",
-  "tui.accounts.claudeHint": "pyynnöt käyttävät aktiivista tiliä · vaihda tai lisää GUI:n Tilit-paneelissa"
+  "acct.state.rotation": "Kierrossa",
+  "acct.state.limitedUntil": "Rajoitettu klo {time} asti",
+  "acct.state.limited": "Raja saavutettu",
+  "acct.state.reauth": "Vaatii uuden kirjautumisen",
+  "acct.state.excluded": "Pois kierrosta",
+  "tui.accounts.rotationHint": "kaikkia kirjautuneita tilejä käytetään vuorotellen · lisää tai poista tilejä käytöstä GUI:n Tilit-paneelissa"
 }

@@ -1124,6 +1124,10 @@
   "effort.hint.darwin": "Nivo razmišljanja za Darwin kandidate i sudiju. Prazno: kao glavni model. Ne menja podešavanje glavnog modela.",
   "task.stepCount": "one {# korak} few {# koraka} other {# koraka}",
   "acct.claudeTitle": "Claude nalozi",
-  "acct.active": "aktivan",
-  "tui.accounts.claudeHint": "zahtevi koriste aktivni nalog · promena i dodavanje u GUI panelu Nalozi"
+  "acct.state.rotation": "U rotaciji",
+  "acct.state.limitedUntil": "Ograničeno do {time}",
+  "acct.state.limited": "Ograničenje dostignuto",
+  "acct.state.reauth": "Potrebna je nova prijava",
+  "acct.state.excluded": "Isključeno iz rotacije",
+  "tui.accounts.rotationHint": "svi prijavljeni nalozi koriste se naizmenično · naloge dodajte ili isključite na panelu Nalozi u GUI-ju"
 }

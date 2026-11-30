@@ -1124,6 +1124,10 @@
   "effort.hint.darwin": "Darwini kandidaatide ja hindaja mõtlemistase. Tühi: sama mis põhimudelil. Ei muuda põhimudeli seadet.",
   "task.stepCount": "one {# samm} other {# sammu}",
   "acct.claudeTitle": "Claude’i kontod",
-  "acct.active": "aktiivne",
-  "tui.accounts.claudeHint": "päringud kasutavad aktiivset kontot · vahetamine ja lisamine GUI paneelis Kontod"
+  "acct.state.rotation": "Rotatsioonis",
+  "acct.state.limitedUntil": "Piiratud kuni {time}",
+  "acct.state.limited": "Limiit täis",
+  "acct.state.reauth": "Vajab uut sisselogimist",
+  "acct.state.excluded": "Rotatsioonist väljas",
+  "tui.accounts.rotationHint": "kõiki sisselogitud kontosid kasutatakse kordamööda · lisa või lülita kontosid välja GUI paneelis Kontod"
 }

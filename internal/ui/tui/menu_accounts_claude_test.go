@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"supercli/internal/account/claudeauth"
+	"supercli/internal/account/rotation"
+	"supercli/internal/llm"
 )
 
 // writeClaudeLogin saves a synthetic Claude login (no network) the way a
@@ -26,31 +28,55 @@ func writeClaudeLogin(t *testing.T, dir, label, email string) {
 	}
 }
 
-// Several Claude accounts are listed in the accounts menu with the active
-// one marked; the ChatGPT rows (cursor, Enter, d) are unchanged.
-func TestAccountsMenuListsClaudeAccountsWithActiveMarker(t *testing.T) {
+// Several Claude accounts are listed in the accounts menu with their place
+// in the request rotation (no single active account); the ChatGPT rows
+// (cursor, Enter, d) are unchanged.
+func TestAccountsMenuListsClaudeAccountsWithRotationState(t *testing.T) {
 	m := New(Options{DataDir: t.TempDir(), Language: "en"})
 	writeClaudeLogin(t, m.dataDir, claudeauth.DefaultAccount, "alice@example.test")
 	writeClaudeLogin(t, m.dataDir, "account-2", "bob@example.test")
-	if err := claudeauth.SetActiveAccount(m.dataDir, "account-2"); err != nil {
+	writeClaudeLogin(t, m.dataDir, "account-3", "carol@example.test")
+	writeClaudeLogin(t, m.dataDir, "account-4", "dave@example.test")
+	reauth := `{"access_token":"synthetic","refresh_token":"synthetic-refresh","reauth_required":true,"email":"dave@example.test"}`
+	if err := os.WriteFile(filepath.Join(m.dataDir, "claude-auth-account-4.json"), []byte(reauth), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	if err := rotation.SetExcluded(m.dataDir, rotation.Claude, "account-2", true); err != nil {
+		t.Fatal(err)
+	}
+	until := time.Now().Add(90 * time.Minute)
+	llm.NoteAccountCooldown(llm.ClaudeCooldownKey("account-3"), until)
+	t.Cleanup(func() { llm.NoteAccountCooldown(llm.ClaudeCooldownKey("account-3"), time.Now()) })
 	m.enterMenu(interactiveMenu{kind: menuAccounts})
 	view := m.renderAccountsMenu()
-	if !strings.Contains(view, "Claude accounts") || !strings.Contains(view, "alice@example.test") || !strings.Contains(view, "bob@example.test") {
+	if !strings.Contains(view, "Claude accounts") {
 		t.Fatalf("Claude accounts missing from the accounts menu:\n%s", view)
 	}
-	var activeLine string
-	for _, line := range strings.Split(view, "\n") {
-		if strings.Contains(line, "· active") {
-			if activeLine != "" {
-				t.Fatalf("more than one active Claude account:\n%s", view)
+	want := map[string]string{
+		"alice@example.test": "· In rotation",
+		"bob@example.test":   "· Out of rotation",
+		"carol@example.test": "· Limited until " + until.Local().Format("15:04"),
+		"dave@example.test":  "· Needs a new sign-in",
+	}
+	if until.Local().YearDay() != time.Now().YearDay() {
+		want["carol@example.test"] = "· Limited until " + until.Local().Format("2006-01-02 15:04")
+	}
+	for email, state := range want {
+		found := false
+		for _, line := range strings.Split(view, "\n") {
+			if strings.Contains(line, email) {
+				found = true
+				if !strings.Contains(line, state) {
+					t.Fatalf("%s: want %q in %q\n%s", email, state, line, view)
+				}
 			}
-			activeLine = line
+		}
+		if !found {
+			t.Fatalf("%s not listed:\n%s", email, view)
 		}
 	}
-	if !strings.Contains(activeLine, "bob@example.test") {
-		t.Fatalf("the active marker is not on the active account: %q\n%s", activeLine, view)
+	if strings.Contains(view, "· active") || !strings.Contains(view, "used in turn") {
+		t.Fatalf("an active account or no rotation hint:\n%s", view)
 	}
 	if rows := m.accountRows(); len(rows) != 1 || !rows[0].isAdd {
 		t.Fatalf("Claude accounts must not become ChatGPT menu rows: %+v", rows)

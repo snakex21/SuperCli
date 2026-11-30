@@ -2,6 +2,7 @@ package tui
 
 import (
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -10,6 +11,8 @@ import (
 
 	"supercli/internal/account/claudeauth"
 	"supercli/internal/account/codexauth"
+	"supercli/internal/account/rotation"
+	"supercli/internal/llm"
 )
 
 // menu_accounts.go is the graphical front for the multi-account
@@ -197,16 +200,20 @@ func (m Model) renderAccountsMenu() string {
 	return panel + "\n" + hint
 }
 
-// claudeAccountLine is one saved Claude account in the accounts menu.
+// claudeAccountLine is one saved Claude account in the accounts menu with
+// its place in the request rotation: every signed-in account is used in turn.
 type claudeAccountLine struct {
-	label, email     string
-	loggedIn, active bool
-	expired          bool
+	label, email string
+	// state: "rotation", "limited" (until, when known), "reauth" (needs a
+	// new sign-in) or "excluded" (switched off by the user).
+	state string
+	until time.Time
 }
 
-// claudeAccountLines lists the saved Claude accounts (default first) and
-// which one is active, i.e. used for Claude requests. Local files only.
-func claudeAccountLines(dataDir string) []claudeAccountLine {
+// claudeAccountLines lists the saved Claude accounts (default first) with
+// their rotation state, as the GUI Accounts panel shows it. Local files and
+// the process-wide cooldowns only; never the network.
+func claudeAccountLines(dataDir string, now time.Time) []claudeAccountLine {
 	if dataDir == "" {
 		return nil
 	}
@@ -214,51 +221,84 @@ func claudeAccountLines(dataDir string) []claudeAccountLine {
 	if err != nil || len(labels) == 0 {
 		return nil
 	}
-	active := claudeauth.ActiveAccount(dataDir)
+	excluded := rotation.Excluded(dataDir, rotation.Claude)
 	out := make([]claudeAccountLine, 0, len(labels))
 	for _, label := range labels {
 		mgr := claudeauth.NewManagerFor(dataDir, label, claudeauth.Options{})
-		out = append(out, claudeAccountLine{label: label, email: mgr.Email(), loggedIn: mgr.LoggedIn(),
-			expired: mgr.SessionExpired(), active: label == active})
+		line := claudeAccountLine{label: label, email: mgr.Email(), state: "rotation"}
+		switch {
+		case !mgr.LoggedIn():
+			line.state = "reauth"
+		case excluded[label]:
+			line.state = "excluded"
+		default:
+			if until, ok := llm.AccountCooldown(llm.ClaudeCooldownKey(label), now); ok {
+				line.state, line.until = "limited", until
+			} else if until, limited := mgr.UnavailableUntil(now); limited {
+				line.state, line.until = "limited", until
+			}
+		}
+		out = append(out, line)
 	}
 	return out
 }
 
+// claudeRotationText is the localized rotation state of one account.
+func (m Model) claudeRotationText(l claudeAccountLine, now time.Time) string {
+	switch l.state {
+	case "limited":
+		if l.until.IsZero() {
+			return m.tr("acct.state.limited")
+		}
+		at := l.until.Local()
+		layout := "15:04"
+		if y, mo, d := at.Date(); y != now.Local().Year() || mo != now.Local().Month() || d != now.Local().Day() {
+			layout = "2006-01-02 15:04"
+		}
+		return strings.ReplaceAll(m.tr("acct.state.limitedUntil"), "{time}", at.Format(layout))
+	case "reauth":
+		return m.tr("acct.state.reauth")
+	case "excluded":
+		return m.tr("acct.state.excluded")
+	}
+	return m.tr("acct.state.rotation")
+}
+
 // renderClaudeAccountsSection: the Claude accounts below the ChatGPT ones,
-// read-only, with the active account marked. They are not menu rows (the
-// cursor and Enter/d keep acting on ChatGPT accounts only); several Claude
-// accounts are switched and added in the GUI Accounts panel, and the TUI's
-// /login claude, /logout claude and usage tabs act on the active one.
+// each with its rotation state (in rotation, limited until, needs a new
+// sign-in, switched off). They are not menu rows (the cursor and Enter/d keep
+// acting on ChatGPT accounts); Claude accounts are added and switched off in
+// the GUI Accounts panel.
 func (m Model) renderClaudeAccountsSection(width int) string {
-	lines := claudeAccountLines(m.dataDir)
+	now := time.Now()
+	lines := claudeAccountLines(m.dataDir, now)
 	if len(lines) == 0 {
 		return ""
 	}
 	var b strings.Builder
 	b.WriteString("\n\n" + m.palette.PanelTitle.Render(m.tr("acct.claudeTitle")) + "\n")
 	for _, l := range lines {
-		state := "[on] "
-		switch {
-		case l.expired:
-			state = "[!] "
-		case !l.loggedIn:
-			state = "[off] "
+		mark := "[on] "
+		switch l.state {
+		case "reauth":
+			mark = "[!] "
+		case "limited":
+			mark = "[~] "
+		case "excluded":
+			mark = "[off] "
 		}
 		name := l.label
 		if l.email != "" {
 			name += "  (" + l.email + ")"
 		}
-		line := "  " + state + name
-		if l.active {
-			line += "  · " + m.tr("acct.active")
-			b.WriteString(m.palette.Success.Render(truncateText(line, width)) + "\n")
+		line := truncateText("  "+mark+name+"  · "+m.claudeRotationText(l, now), width)
+		if l.state == "rotation" {
+			b.WriteString(m.palette.Success.Render(line) + "\n")
 			continue
 		}
-		b.WriteString(m.palette.Dim.Render(truncateText(line, width)) + "\n")
+		b.WriteString(m.palette.Dim.Render(line) + "\n")
 	}
-	if len(lines) > 1 {
-		b.WriteString(m.palette.Dim.Render(truncateText(m.tr("tui.accounts.claudeHint"), width)))
-	}
+	b.WriteString(m.palette.Dim.Render(truncateText(m.tr("tui.accounts.rotationHint"), width)))
 	return strings.TrimRight(b.String(), "\n")
 }
 

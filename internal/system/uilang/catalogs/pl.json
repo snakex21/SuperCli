@@ -1124,6 +1124,10 @@
   "effort.hint.darwin": "Poziom rozumowania kandydatów Darwina i oceniającego. Puste pole: jak model główny. Nie zmienia ustawienia modelu głównego.",
   "task.stepCount": "one {# krok} few {# kroki} many {# kroków} other {# kroków}",
   "acct.claudeTitle": "Konta Claude",
-  "acct.active": "aktywne",
-  "tui.accounts.claudeHint": "zapytania korzystają z aktywnego konta · zmiana i dodawanie w panelu Konta w GUI"
+  "acct.state.rotation": "W rotacji",
+  "acct.state.limitedUntil": "Limit do {time}",
+  "acct.state.limited": "Limit osiągnięty",
+  "acct.state.reauth": "Wymaga ponownego logowania",
+  "acct.state.excluded": "Wyłączone z rotacji",
+  "tui.accounts.rotationHint": "wszystkie zalogowane konta są używane na zmianę · dodawanie i wyłączanie kont w panelu Konta w GUI"
 }

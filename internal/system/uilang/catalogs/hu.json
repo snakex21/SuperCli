@@ -1124,6 +1124,10 @@
   "effort.hint.darwin": "A Darwin-jelöltek és a bíráló gondolkodási szintje. Üres: ugyanaz, mint a főmodellé. A főmodell beállítását nem módosítja.",
   "task.stepCount": "one {# lépés} other {# lépés}",
   "acct.claudeTitle": "Claude-fiókok",
-  "acct.active": "aktív",
-  "tui.accounts.claudeHint": "a kérések az aktív fiókot használják · váltás és hozzáadás a GUI Fiókok paneljén"
+  "acct.state.rotation": "Rotációban",
+  "acct.state.limitedUntil": "Korlátozva eddig: {time}",
+  "acct.state.limited": "Korlát elérve",
+  "acct.state.reauth": "Új bejelentkezés szükséges",
+  "acct.state.excluded": "Rotáción kívül",
+  "tui.accounts.rotationHint": "minden bejelentkezett fiók felváltva használatos · fiókokat a GUI Fiókok paneljén adhat hozzá vagy kapcsolhat ki"
 }

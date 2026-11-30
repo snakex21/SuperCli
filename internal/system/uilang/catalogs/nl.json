@@ -1124,6 +1124,10 @@
   "effort.hint.darwin": "Denkniveau van de Darwin-kandidaten en de beoordelaar. Leeg: zoals het hoofdmodel. Wijzigt de instelling van het hoofdmodel niet.",
   "task.stepCount": "one {# stap} other {# stappen}",
   "acct.claudeTitle": "Claude-accounts",
-  "acct.active": "actief",
-  "tui.accounts.claudeHint": "verzoeken gebruiken het actieve account · wisselen of toevoegen in het GUI-paneel Accounts"
+  "acct.state.rotation": "In rotatie",
+  "acct.state.limitedUntil": "Beperkt tot {time}",
+  "acct.state.limited": "Limiet bereikt",
+  "acct.state.reauth": "Opnieuw aanmelden vereist",
+  "acct.state.excluded": "Uit rotatie",
+  "tui.accounts.rotationHint": "alle aangemelde accounts worden om de beurt gebruikt · voeg accounts toe of schakel ze uit in het GUI-paneel Accounts"
 }

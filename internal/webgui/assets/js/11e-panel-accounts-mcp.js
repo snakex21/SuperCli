@@ -103,6 +103,46 @@ function accountStateMark(state) {
   if (state === "expired") return el("span", "note claude-session-expired", t("claude.sessionExpired"));
   return el("span", "note", t("acct.loggedOut"));
 }
+// An account's place in the request rotation (every signed-in account is
+// used in turn): in rotation, limited (until a time, when known), needs a new
+// sign-in, switched off by the user, or (ChatGPT) signed out.
+function accountRotationState(a, loggedIn) {
+  var state = String(a.rotation || "");
+  if (["rotation", "limited", "reauth", "excluded", "signed_out"].indexOf(state) >= 0) return state;
+  return loggedIn ? "rotation" : "reauth";
+}
+function accountLimitTime(iso) {
+  var d = new Date(iso);
+  if (!iso || isNaN(d)) return "";
+  var now = new Date(), sameDay = d.toDateString() === now.toDateString();
+  try {
+    return statsFormatter(sameDay ? "acctClock" : "acctClockDay", sameDay ? {timeStyle: "short"} : {dateStyle: "short", timeStyle: "short"}, true).format(d);
+  } catch (e) { return sameDay ? d.toLocaleTimeString() : d.toLocaleString(); }
+}
+function accountRotationBadge(state, until) {
+  var text = state === "rotation" ? t("acct.state.rotation")
+    : state === "limited" ? (accountLimitTime(until) ? t("acct.state.limitedUntil").replace("{time}", accountLimitTime(until)) : t("acct.state.limited"))
+    : state === "reauth" ? t("acct.state.reauth")
+    : state === "excluded" ? t("acct.state.excluded")
+    : t("acct.loggedOut");
+  var badge = el("span", "acct-badge acct-state rot-" + state + (state === "reauth" ? " claude-session-expired" : ""), text);
+  badge.setAttribute("data-rotation", state);
+  return badge;
+}
+// "Take out of rotation" / "Put back in rotation" for one account.
+function accountRotationToggle(state, post) {
+  if (state !== "rotation" && state !== "limited" && state !== "excluded") return null;
+  var exclude = state !== "excluded";
+  var button = accountActionButton(exclude ? "acct.exclude" : "acct.include", "accounts-rotation-toggle", function () { return post(exclude); });
+  button.setAttribute("data-exclude", exclude ? "true" : "false");
+  return button;
+}
+function accountsRotationNote(provider, accounts) {
+  if (!accounts.length) return null;
+  var note = el("div", "note accounts-hint", t("acct.rotationNote"));
+  note.setAttribute("data-patch-key", provider + "-rotation-note");
+  return note;
+}
 function accountActionButton(key, cls, run) {
   var button = i18nEl("button", cls || "", key);
   button.type = "button";
@@ -137,14 +177,16 @@ function accountsAddRow(provider, busy, onAdd, onCancel) {
   return row;
 }
 
-/* Claude: several saved accounts, exactly one active (used for requests). */
+/* Claude: every signed-in account is used in turn (rotation with failover);
+   there is no single active account. */
 function claudeAccountsNodes(data) {
   if (data.claudeError) return [accountsErrorNote("claude-accounts-error", data.claudeError)];
   var view = data.claude || {}, accounts = Array.isArray(view.accounts) ? view.accounts : [];
   var g = el("div", "group claude-accounts");
   g.setAttribute("data-patch-key", "claude-accounts");
   g.appendChild(accountsGroupLabel("acct.claudeTitle"));
-  if (accounts.length > 1) g.appendChild(el("div", "note accounts-hint", t("acct.claudeHint")));
+  var note = accountsRotationNote("claude", accounts);
+  if (note) g.appendChild(note);
   accounts.forEach(function (a) { g.appendChild(claudeAccountRow(a)); });
   var busy = typeof claudeLogin === "object" && claudeLogin.busy;
   g.appendChild(accountsAddRow("claude", busy && claudeLogin.add, function () { startClaudeLogin({add: true}); }, function () { cancelClaudeLogin(); }));
@@ -161,18 +203,19 @@ function claudeAccountRow(a) {
   var label = String(a.account || "");
   var loginBusy = typeof claudeLogin === "object" && claudeLogin.busy;
   var busy = loginBusy && !claudeLogin.add && claudeLogin.account === label;
-  var state = busy ? "busy" : a.logged_in ? "in" : a.session_expired ? "expired" : "out";
-  var row = el("div", "list-row claude-account-row" + (a.active ? " active-account" : ""));
-  // Keyed by account, state and "active": a change brings fresh buttons
+  var rot = accountRotationState(a, a.logged_in);
+  var state = busy ? "busy" : rot;
+  var row = el("div", "list-row claude-account-row");
+  // Keyed by account and rotation state: a change brings fresh buttons
   // (closures); the same key only patches texts in place.
-  row.setAttribute("data-patch-key", "claude-row|" + label + "|" + state + "|" + (a.active ? "active" : ""));
+  row.setAttribute("data-patch-key", "claude-row|" + label + "|" + state);
   row.setAttribute("data-account", label);
+  row.setAttribute("data-rotation", rot);
   var main = el("div", "lr-main");
   var title = el("div", "lr-title");
   title.appendChild(el("strong", "", accountDisplayName(label, a.email)));
   title.appendChild(el("span", "", " "));
-  if (a.active) { title.appendChild(el("span", "acct-badge active", t("acct.active"))); title.appendChild(el("span", "", " ")); }
-  title.appendChild(accountStateMark(state));
+  title.appendChild(busy ? accountStateMark("busy") : accountRotationBadge(rot, a.limited_until));
   main.appendChild(title);
   var sub = [a.email ? (label === "default" ? t("acct.defaultName") : label) : "",
     a.usage && a.usage.captured_at ? t("acct.usage.captured").replace("{time}", fmtWhen(a.usage.captured_at)) : ""].filter(Boolean).join(" · ");
@@ -185,11 +228,11 @@ function claudeAccountRow(a) {
     cancel.addEventListener("click", function () { cancelClaudeLogin(); });
     act.appendChild(cancel);
   } else {
-    if (a.logged_in && !a.active) act.appendChild(accountActionButton("acct.activate", "accounts-activate", async function () {
-      await jpost("/api/claude/activate", {account: label});
-      toast(t("acct.activated").replace("{name}", accountDisplayName(label, a.email)));
+    var toggle = a.logged_in && accountRotationToggle(rot, async function (exclude) {
+      await jpost("/api/claude/rotation", {account: label, excluded: exclude});
       refreshClaudeAccountViews();
-    }));
+    });
+    if (toggle) act.appendChild(toggle);
     if (a.logged_in) act.appendChild(accountActionButton("acct.refreshTok", "", async function () {
       var res = await jpost("/api/claude/refresh", {account: label});
       toast(res && res.ok === false && res.usage_error ? res.usage_error : t("common.ok"));
@@ -213,15 +256,15 @@ function claudeAccountRow(a) {
 }
 
 /* ChatGPT (Codex): every signed-in account is used in rotation (round-robin
-   pool); there is no single active one, so none is marked as such. */
+   pool with failover); there is no single active one. */
 function codexAccountsNodes(data) {
   if (data.codexError) return [accountsErrorNote("codex-accounts-error", data.codexError)];
   var got = data.codex || {}, accounts = Array.isArray(got.accounts) ? got.accounts : [];
   var g = el("div", "group codex-accounts");
   g.setAttribute("data-patch-key", "codex-accounts");
   g.appendChild(accountsGroupLabel("acct.title"));
-  var signedIn = accounts.filter(function (a) { return a.logged_in; }).length;
-  if (signedIn) g.appendChild(el("div", "note accounts-hint", t("acct.rotationHint")));
+  var note = accountsRotationNote("codex", accounts);
+  if (note) g.appendChild(note);
   var known = {};
   accounts.forEach(function (a) { known[a.label] = true; g.appendChild(codexAccountRow(a)); });
   // Sign-ins of new accounts: in progress, or failed before anything was saved.
@@ -247,17 +290,18 @@ function codexAccountsNodes(data) {
 }
 function codexAccountRow(a) {
   var state = a.login_in_progress ? "busy" : a.logged_in ? "in" : a.failed ? "failed" : "out";
+  var rot = a.logged_in ? accountRotationState(a, true) : "signed_out";
   var row = el("div", "list-row codex-account-row");
-  // Keyed by account and state: a patch never moves a button (and its
-  // closure) to another account or another state.
-  row.setAttribute("data-patch-key", "codex-row|" + a.label + "|" + state);
+  // Keyed by account, state and rotation: a patch never moves a button (and
+  // its closure) to another account or another state.
+  row.setAttribute("data-patch-key", "codex-row|" + a.label + "|" + state + "|" + rot);
   row.setAttribute("data-account", a.label);
+  if (state === "in") row.setAttribute("data-rotation", rot);
   var main = el("div", "lr-main");
   var title = el("div", "lr-title");
   title.appendChild(el("strong", "", accountDisplayName(a.label, a.email)));
   title.appendChild(el("span", "", " "));
-  if (state === "in") { title.appendChild(el("span", "acct-badge rotation", t("acct.rotation"))); title.appendChild(el("span", "", " ")); }
-  title.appendChild(accountStateMark(state));
+  title.appendChild(state === "in" ? accountRotationBadge(rot, a.limited_until) : accountStateMark(state));
   main.appendChild(title);
   var sub = [a.email ? (a.label === "default" ? t("acct.defaultName") : a.label) : "", a.plan_type, a.last_refresh ? t("acct.usage.captured").replace("{time}", fmtWhen(a.last_refresh)) : ""].filter(Boolean).join(" · ");
   if (a.login_error) sub = t("common.error") + ": " + a.login_error;
@@ -265,6 +309,11 @@ function codexAccountRow(a) {
   row.appendChild(main);
   var act = el("div", "lr-act");
   if (state === "in") {
+    var toggle = accountRotationToggle(rot, async function (exclude) {
+      await jpost("/api/codex/rotation", {label: a.label, excluded: exclude});
+      sections.accounts();
+    });
+    if (toggle) act.appendChild(toggle);
     var br = i18nEl("button", "", "acct.refreshTok");
     br.addEventListener("click", async function () {
       try { await jpost("/api/codex/refresh", { label: a.label }); toast(t("common.ok")); } catch (e) { toast(e.message); }

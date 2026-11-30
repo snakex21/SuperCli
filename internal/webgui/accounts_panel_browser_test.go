@@ -2,6 +2,7 @@ package webgui
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http/httptest"
 	"os"
@@ -11,23 +12,27 @@ import (
 
 	"supercli/internal/account/claudeauth"
 	"supercli/internal/account/codexauth"
+	"supercli/internal/account/rotation"
+	"supercli/internal/llm"
 	"supercli/internal/system/browser"
 	"supercli/internal/testbrowser"
 )
 
 // Accounts panel (Konta) driven in a real browser against the real GUI and
-// API: two Claude sign-ins with "Add account", a switch of the active
-// account and a removal, then two ChatGPT sign-ins, and Providers showing
-// the account in use. Sign-in pages, tokens and usage come from the local
-// mock only (accountsMock); nothing reaches a real service.
+// API: three Claude sign-ins with "Add account", one switched out of the
+// rotation and back, the rotation states (in rotation, limited until, needs
+// a new sign-in) and a removal, then two ChatGPT sign-ins with one switched
+// off, and Providers counting the accounts in rotation. Sign-in pages,
+// tokens and usage come from the local mock only (accountsMock); nothing
+// reaches a real service.
 // SUPERCLI_UI_SHOTS_ACCOUNTS=<dir> saves screenshots of both tabs and Providers.
-func TestAccountsPanelAddSwitchRemoveNativeBrowser(t *testing.T) {
+func TestAccountsPanelAddRotationRemoveNativeBrowser(t *testing.T) {
 	if codexauth.IsHeadless() {
 		t.Skip("no desktop session for the ChatGPT OAuth flow")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
-	mock := newAccountsMock(t, "alice", "bob", "erin", "frank")
+	mock := newAccountsMock(t, "alice", "bob", "carol", "erin", "frank")
 	openLog := filepath.Join(t.TempDir(), "open.log")
 	t.Setenv(claudeauth.DevAuthBaseEnv, mock.URL)
 	t.Setenv(browser.DevOpenLogEnv, openLog)
@@ -65,6 +70,8 @@ function check(ok,why){if(!ok)throw Error(why);}
 async function until(fn,why,ms){var end=Date.now()+(ms||20000);for(;;){var v=fn();if(v)return v;if(Date.now()>end)throw Error('timeout: '+why);await new Promise(r=>setTimeout(r,40));}}
 function rows(){return Array.from(document.querySelectorAll('#panel-content .claude-account-row, #panel-content .codex-account-row'));}
 function addButton(){return document.querySelector('#panel-content .accounts-add-button');}
+function state(r){var b=r.querySelector('.acct-state');return b&&b.getAttribute('data-rotation');}
+function noActive(){check(!document.querySelector('#panel-content .acct-badge.active, #panel-content .accounts-activate')&&!/Ustaw jako aktywne|Aktywne/.test(document.querySelector('#panel-content').textContent),'an active account is still shown');}
 ` + body + `
 return '';
 }catch(e){return e.stack||String(e);}})()`
@@ -110,61 +117,96 @@ await until(()=>document.querySelector('#panel-content .accounts-add .lr-title')
 `)
 	signIn(1)
 	run("first Claude account", `
-await until(()=>rows().length===1&&rows()[0].querySelector('.acct-badge.active')&&!addButton().disabled,'alice signed in and active');
+await until(()=>rows().length===1&&state(rows()[0])==='rotation'&&!addButton().disabled,'alice signed in and in rotation');
 check(rows()[0].textContent.includes('alice@example.test'),'alice e-mail: '+rows()[0].textContent);
+check(rows()[0].textContent.includes('W rotacji'),'state text: '+rows()[0].textContent);
+noActive();
 window.__claudeGroup=document.querySelector('#panel-content .claude-accounts');
 addButton().click();
 await until(()=>addButton().disabled,'second sign-in started');
 `)
 	signIn(2)
-	run("second Claude account, then switch", `
+	run("second Claude account", `
 await until(()=>rows().length===2&&!addButton().disabled,'bob listed');
 check(document.querySelector('#panel-content .claude-accounts')===window.__claudeGroup,'the list was re-rendered instead of patched');
-var r=rows();
-check(r[0].querySelector('.acct-badge.active')&&!r[1].querySelector('.acct-badge.active'),'adding changed the active account');
-check(r[1].textContent.includes('bob@example.test'),'bob e-mail');
-r[1].querySelector('.accounts-activate').click();
-await until(()=>rows()[1].querySelector('.acct-badge.active')&&!rows()[0].querySelector('.acct-badge.active'),'bob active');
-check(document.querySelectorAll('#panel-content .claude-usage').length===2,'usage per account');
+check(rows().every(r=>state(r)==='rotation'),'both accounts in rotation: '+rows().map(state));
+check(rows()[1].textContent.includes('bob@example.test'),'bob e-mail');
+addButton().click();
+await until(()=>addButton().disabled,'third sign-in started');
 `)
-	var active map[string]any
-	getJSON(t, api.URL, "/api/claude/account", &active)
-	if active["email"] != "bob@example.test" {
-		t.Fatalf("the switch did not reach the API: %v", active)
+	signIn(3)
+	run("third Claude account, then switch one out of rotation and back", `
+await until(()=>rows().length===3&&!addButton().disabled,'carol listed');
+var bob=rows()[1];
+bob.querySelector('.accounts-rotation-toggle').click();
+await until(()=>state(rows()[1])==='excluded','bob out of rotation');
+check(rows()[1].textContent.includes('Wyłączone z rotacji')&&rows()[1].querySelector('.accounts-rotation-toggle').textContent.includes('Włącz do rotacji'),'excluded row: '+rows()[1].textContent);
+check(document.querySelector('#panel-content .claude-accounts')===window.__claudeGroup,'re-rendered on the switch');
+window.__excluded=true;
+`)
+	if !rotation.Excluded(srv.eng.dataDir, rotation.Claude)["account-2"] {
+		t.Fatalf("the switch did not reach the rotation list: %v", rotation.Excluded(srv.eng.dataDir, rotation.Claude))
 	}
+	run("back into rotation", `
+rows()[1].querySelector('.accounts-rotation-toggle').click();
+await until(()=>state(rows()[1])==='rotation','bob back in rotation');
+check(document.querySelectorAll('#panel-content .claude-usage').length===3,'usage per account');
+`)
+	if len(rotation.Excluded(srv.eng.dataDir, rotation.Claude)) != 0 {
+		t.Fatalf("still out of rotation: %v", rotation.Excluded(srv.eng.dataDir, rotation.Claude))
+	}
+	// Bob hits a limit (a 429 cooldown, as the router records it) and
+	// carol's session can no longer be renewed.
+	limitedUntil := time.Now().Add(90 * time.Minute)
+	llm.NoteAccountCooldown(llm.ClaudeCooldownKey("account-2"), limitedUntil)
+	t.Cleanup(func() { llm.NoteAccountCooldown(llm.ClaudeCooldownKey("account-2"), time.Now()) })
+	markClaudeReauth(t, srv.eng.dataDir, "account-3")
+	run("states: in rotation, limited, needs a new sign-in", `
+document.querySelector('#panel-content .claude-accounts .g-act').click();
+await until(()=>rows().map(state).join()==='rotation,limited,reauth','states: '+rows().map(state));
+check(/Limit do [^·]*\d{1,2}:\d{2}/.test(rows()[1].textContent),'limited row: '+rows()[1].textContent); // a reset after midnight also names the day
+check(rows()[2].textContent.includes('Wymaga ponownego logowania'),'reauth row: '+rows()[2].textContent);
+check(!rows()[2].querySelector('.accounts-rotation-toggle'),'a switch on an account that needs a sign-in');
+check(Array.from(rows()[2].querySelectorAll('button')).some(b=>b.textContent.includes('Zaloguj ponownie')||b.textContent.includes('Zaloguj')),'no sign-in-again action: '+rows()[2].textContent);
+check(document.querySelector('#panel-content .claude-accounts')===window.__claudeGroup,'re-rendered on refresh');
+noActive();
+`)
 	shot("konta-claude.png")
-	run("remove the first Claude account", `
-var alice=rows().find(r=>r.textContent.includes('alice@example.test'));
-alice.querySelector('button.danger').click();
-await until(()=>rows().length===1,'alice removed');
-check(rows()[0].textContent.includes('bob@example.test')&&rows()[0].querySelector('.acct-badge.active'),'bob stays active');
+	run("remove the third Claude account", `
+var carol=rows().find(r=>r.textContent.includes('carol@example.test'));
+carol.querySelector('button.danger').click();
+await until(()=>rows().length===2,'carol removed');
 check(document.querySelector('#panel-content .claude-accounts')===window.__claudeGroup,'re-rendered on removal');
 document.querySelectorAll('#panel-content .accounts-tabs [role="tab"]')[1].click();
 await until(()=>document.querySelector('#panel-content .codex-accounts'),'ChatGPT tab');
-check(rows().every(r=>!r.querySelector('.acct-badge.rotation')),'ChatGPT account in rotation before any sign-in');
+check(rows().every(r=>!r.getAttribute('data-rotation')),'ChatGPT account in rotation before any sign-in');
 addButton().click();
 await until(()=>rows().length===1&&rows()[0].getAttribute('data-account')==='default','pending ChatGPT sign-in listed');
 `)
-	signIn(3)
+	signIn(4)
 	run("first ChatGPT account", `
-await until(()=>rows().length===1&&rows()[0].querySelector('.acct-badge.rotation'),'erin signed in',30000);
+await until(()=>rows().length===1&&rows()[0].getAttribute('data-rotation')==='rotation','erin signed in',30000);
 addButton().click();
 await until(()=>rows().length===2,'second ChatGPT sign-in listed');
 `)
-	signIn(4)
-	run("second ChatGPT account", `
-await until(()=>rows().length===2&&rows().every(r=>r.querySelector('.acct-badge.rotation')),'frank signed in',30000);
+	signIn(5)
+	run("second ChatGPT account, then out of rotation", `
+await until(()=>rows().length===2&&rows().every(r=>r.getAttribute('data-rotation')==='rotation'),'frank signed in',30000);
 var text=rows().map(r=>r.textContent).join(' | ');
-check(text.includes('erin@example.test')&&text.includes('frank@example.test'),'ChatGPT e-mails: '+rows().map(r=>r.textContent).join(' | '));
-check(!document.querySelector('#panel-content .acct-badge.active'),'a ChatGPT account marked active');
+check(text.includes('erin@example.test')&&text.includes('frank@example.test'),'ChatGPT e-mails: '+text);
+var frank=rows().find(r=>r.textContent.includes('frank@example.test'));
+frank.querySelector('.accounts-rotation-toggle').click();
+await until(()=>rows().find(r=>r.textContent.includes('frank@example.test')).getAttribute('data-rotation')==='excluded','frank out of rotation');
+noActive();
 `)
 	shot("konta-chatgpt.png")
 	run("Providers summary and link", `
 openPanel('providers');
 var row=n=>Array.from(document.querySelectorAll('#panel-content .list-row')).find(r=>r.querySelector('.note')&&r.querySelector('.note').textContent===n);
 await until(()=>row('claude')&&row('codex'),'OAuth provider rows');
-check(row('claude').querySelector('.lr-sub').textContent.includes('Konto: bob@example.test'),'Claude row: '+row('claude').querySelector('.lr-sub').textContent);
-check(row('codex').querySelector('.lr-sub').textContent.includes('2 konta w rotacji'),'ChatGPT row: '+row('codex').querySelector('.lr-sub').textContent);
+check(row('claude').querySelector('.lr-sub').textContent.includes('1 konto w rotacji'),'Claude row: '+row('claude').querySelector('.lr-sub').textContent);
+check(!row('claude').querySelector('.lr-sub').textContent.includes('Konto:'),'Claude row names one account');
+check(row('codex').querySelector('.lr-sub').textContent.includes('1 konto w rotacji'),'ChatGPT row: '+row('codex').querySelector('.lr-sub').textContent);
 check(row('claude').querySelector('.provider-accounts-link'),'no link to Konta');
 `)
 	shot("dostawcy.png")
@@ -175,11 +217,31 @@ await until(()=>document.querySelector('#panel-content .claude-accounts'),'Claud
 check(currentSection==='accounts','not on Konta');
 `)
 	labels, _ := claudeauth.ListAccounts(srv.eng.dataDir)
-	if len(labels) != 1 || claudeauth.ActiveAccount(srv.eng.dataDir) != labels[0] {
-		t.Fatalf("Claude accounts after removal: %v active %s", labels, claudeauth.ActiveAccount(srv.eng.dataDir))
+	if len(labels) != 2 {
+		t.Fatalf("Claude accounts after removal: %v", labels)
 	}
 	codexLabels, _ := codexauth.ListAccounts(srv.eng.dataDir)
-	if len(codexLabels) != 2 {
-		t.Fatalf("ChatGPT accounts: %v", codexLabels)
+	if len(codexLabels) != 2 || !rotation.Excluded(srv.eng.dataDir, rotation.Codex)["account-2"] {
+		t.Fatalf("ChatGPT accounts: %v, out of rotation %v", codexLabels, rotation.Excluded(srv.eng.dataDir, rotation.Codex))
+	}
+}
+
+// markClaudeReauth makes a saved Claude login one that can no longer be
+// renewed (as after a rejected refresh token): it needs a new sign-in.
+func markClaudeReauth(t *testing.T, dataDir, label string) {
+	t.Helper()
+	path := filepath.Join(dataDir, "claude-auth-"+label+".json")
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tokens map[string]any
+	if err := json.Unmarshal(b, &tokens); err != nil {
+		t.Fatal(err)
+	}
+	tokens["reauth_required"] = true
+	b, _ = json.Marshal(tokens)
+	if err := os.WriteFile(path, b, 0o600); err != nil {
+		t.Fatal(err)
 	}
 }

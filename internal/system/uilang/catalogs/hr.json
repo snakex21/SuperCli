@@ -1124,6 +1124,10 @@
   "effort.hint.darwin": "Razina razmišljanja Darwin kandidata i suca. Prazno: kao glavni model. Ne mijenja postavku glavnog modela.",
   "task.stepCount": "one {# korak} few {# koraka} other {# koraka}",
   "acct.claudeTitle": "Claude računi",
-  "acct.active": "aktivan",
-  "tui.accounts.claudeHint": "zahtjevi koriste aktivni račun · promjena i dodavanje u GUI panelu Računi"
+  "acct.state.rotation": "U rotaciji",
+  "acct.state.limitedUntil": "Ograničeno do {time}",
+  "acct.state.limited": "Ograničenje dosegnuto",
+  "acct.state.reauth": "Potrebna je nova prijava",
+  "acct.state.excluded": "Isključeno iz rotacije",
+  "tui.accounts.rotationHint": "svi prijavljeni računi koriste se naizmjence · račune dodajte ili isključite na ploči Računi u GUI-ju"
 }

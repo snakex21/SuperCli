@@ -1124,6 +1124,10 @@
   "effort.hint.darwin": "Nível de raciocínio dos candidatos do Darwin e do juiz. Vazio: igual ao modelo principal. Não altera a configuração do modelo principal.",
   "task.stepCount": "one {# etapa} other {# etapas}",
   "acct.claudeTitle": "Contas do Claude",
-  "acct.active": "ativa",
-  "tui.accounts.claudeHint": "as solicitações usam a conta ativa · troque ou adicione no painel Contas da GUI"
+  "acct.state.rotation": "Em rodízio",
+  "acct.state.limitedUntil": "Limitada até {time}",
+  "acct.state.limited": "Limite atingido",
+  "acct.state.reauth": "Requer novo login",
+  "acct.state.excluded": "Fora do rodízio",
+  "tui.accounts.rotationHint": "todas as contas conectadas são usadas em revezamento · adicione ou desative contas no painel Contas da GUI"
 }

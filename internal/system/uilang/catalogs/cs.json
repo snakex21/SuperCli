@@ -1124,6 +1124,10 @@
   "effort.hint.darwin": "Úroveň uvažování kandidátů Darwinu a hodnotitele. Prázdné: stejně jako hlavní model. Nastavení hlavního modelu nemění.",
   "task.stepCount": "one {# krok} few {# kroky} many {# kroku} other {# kroků}",
   "acct.claudeTitle": "Účty Claude",
-  "acct.active": "aktivní",
-  "tui.accounts.claudeHint": "požadavky používají aktivní účet · přepnutí a přidání v panelu Účty v GUI"
+  "acct.state.rotation": "V rotaci",
+  "acct.state.limitedUntil": "Omezeno do {time}",
+  "acct.state.limited": "Limit vyčerpán",
+  "acct.state.reauth": "Vyžaduje nové přihlášení",
+  "acct.state.excluded": "Vyřazeno z rotace",
+  "tui.accounts.rotationHint": "všechny přihlášené účty se používají střídavě · účty přidáte nebo vypnete v panelu Účty v GUI"
 }

@@ -1124,6 +1124,10 @@
   "effort.hint.darwin": "Darwin kandidātu un vērtētāja domāšanas līmenis. Tukšs: kā galvenajam modelim. Galvenā modeļa iestatījumu nemaina.",
   "task.stepCount": "zero {# soļi} one {# solis} other {# soļi}",
   "acct.claudeTitle": "Claude konti",
-  "acct.active": "aktīvs",
-  "tui.accounts.claudeHint": "pieprasījumi izmanto aktīvo kontu · mainīt vai pievienot var GUI sadaļā Konti"
+  "acct.state.rotation": "Rotācijā",
+  "acct.state.limitedUntil": "Ierobežots līdz {time}",
+  "acct.state.limited": "Limits sasniegts",
+  "acct.state.reauth": "Nepieciešama atkārtota pieteikšanās",
+  "acct.state.excluded": "Izslēgts no rotācijas",
+  "tui.accounts.rotationHint": "visi pieteiktie konti tiek izmantoti pēc kārtas · pievienojiet vai izslēdziet kontus GUI panelī Konti"
 }

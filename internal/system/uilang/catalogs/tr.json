@@ -1124,6 +1124,10 @@
   "effort.hint.darwin": "Darwin adaylarının ve hakeminin akıl yürütme düzeyi. Boş: ana modelle aynı. Ana modelin ayarını değiştirmez.",
   "task.stepCount": "one {# adım} other {# adım}",
   "acct.claudeTitle": "Claude hesapları",
-  "acct.active": "etkin",
-  "tui.accounts.claudeHint": "istekler etkin hesabı kullanır · değiştirme ve ekleme GUI'deki Hesaplar panelinde"
+  "acct.state.rotation": "Rotasyonda",
+  "acct.state.limitedUntil": "{time} saatine kadar sınırlı",
+  "acct.state.limited": "Sınıra ulaşıldı",
+  "acct.state.reauth": "Yeniden oturum açılması gerekiyor",
+  "acct.state.excluded": "Rotasyon dışı",
+  "tui.accounts.rotationHint": "oturum açılmış tüm hesaplar sırayla kullanılır · hesapları GUI'deki Hesaplar panelinde ekleyin veya kapatın"
 }

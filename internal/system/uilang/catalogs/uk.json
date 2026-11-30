@@ -1124,6 +1124,10 @@
   "effort.hint.darwin": "Рівень міркувань кандидатів і судді Darwin. Порожньо: як в основної моделі. Не змінює налаштування основної моделі.",
   "task.stepCount": "one {# крок} few {# кроки} many {# кроків} other {# кроку}",
   "acct.claudeTitle": "Облікові записи Claude",
-  "acct.active": "активний",
-  "tui.accounts.claudeHint": "запити використовують активний обліковий запис · зміна й додавання в розділі «Облікові записи» GUI"
+  "acct.state.rotation": "У ротації",
+  "acct.state.limitedUntil": "Ліміт до {time}",
+  "acct.state.limited": "Ліміт вичерпано",
+  "acct.state.reauth": "Потрібен повторний вхід",
+  "acct.state.excluded": "Виключено з ротації",
+  "tui.accounts.rotationHint": "усі підключені акаунти використовуються по черзі · додавайте або вимикайте акаунти в панелі «Акаунти» GUI"
 }

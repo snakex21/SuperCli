@@ -73,8 +73,9 @@ function providerIconEl(p) {
 }
 
 // Subscription (OAuth) providers sign in with accounts, not API keys: their
-// row says which account is used and links to the Accounts panel, where
-// accounts are added, switched and removed. Nothing is signed in from here.
+// row says how many accounts are in the request rotation (all signed-in
+// accounts are used in turn) and links to the Accounts panel, where accounts
+// are added, switched off and removed. Nothing is signed in from here.
 var PROVIDER_ACCOUNT_TABS = {claude: "claude", codex: "codex"};
 async function providerAccountsSummary(provs) {
   var out = {};
@@ -90,18 +91,9 @@ function providerAccountText(type, summary) {
   var view = summary && summary[type];
   if (!view) return type === "claude" ? t("claude.account") : "";
   var accounts = (view.accounts || []).filter(function (a) { return a.logged_in; });
-  function name(a) {
-    var label = type === "claude" ? a.account : a.label;
-    return a.email || (label === "default" ? t("acct.defaultName") : String(label || ""));
-  }
-  if (type === "claude") {
-    var active = accounts.find(function (a) { return a.active; });
-    return active ? t("prov.account").replace("{name}", name(active)) : t("prov.noAccount");
-  }
-  // ChatGPT accounts are used together in rotation: no single active one.
   if (!accounts.length) return t("prov.noAccount");
-  if (accounts.length === 1) return t("prov.account").replace("{name}", name(accounts[0]));
-  return tn("prov.accountsRotation", accounts.length);
+  var inRotation = accounts.filter(function (a) { return (a.rotation || "rotation") === "rotation"; }).length;
+  return tn("prov.accountsRotation", inRotation);
 }
 
 async function renderProvidersList() {

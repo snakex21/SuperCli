@@ -9,25 +9,38 @@ choose an available model in **Models** or `/model`. The browser confirmation
 has a **Return to SuperCli** button and appears after credentials are saved.
 
 Several Claude accounts can be signed in: **Add account** adds another one and
-never replaces a saved login. Exactly one account is active (marked
-**Active**) and used for Claude requests; **Set as active** switches to another
-account, and the next request uses it. Each account shows its own usage, and
-has **Refresh token** and **Remove account**; an account whose session expired
-offers **Sign in again**. The **Providers** section only shows which account
-is in use (`Account: <e-mail>`) and links to **Accounts** (**Manage in
-Accounts**); API keys of other providers stay in **Providers**.
+never replaces a saved login. There is no single active account: every
+signed-in account is used in turn (rotation), and a conversation stays on its
+account while that account is healthy so its cached prompt is reused. An
+account that reached a usage limit (or got a 429) is skipped until its reset
+and shows **Limited until HH:MM** (or **Limit reached** when the time is not
+known); one whose session expired shows **Needs a new sign-in** with **Sign in
+again** and is skipped until then. Requests fail over to the next account
+before any output; with no usable account the error says when the first one is
+back. **Take out of rotation** switches an account off without signing it out
+(**Out of rotation**); **Put back in rotation** switches it on again. The list
+of switched-off accounts is kept per provider in
+`supercli-data/account-rotation.json`. Each account shows its own usage, and
+has **Refresh token** and **Remove account**. The **Providers** section only
+shows how many accounts are in rotation (`2 accounts in rotation`) and links
+to **Accounts** (**Manage in Accounts**); API keys of other providers stay in
+**Providers**.
 
 ChatGPT (Codex) accounts are on the **ChatGPT (Codex)** tab of **Accounts**,
-also with **Add account** for a second and further account. All signed-in
-ChatGPT accounts are used in rotation (round-robin), so none of them is marked
-active. The terminal's `/accounts` menu lists the ChatGPT accounts and, below
-them, the saved Claude accounts with the active one marked.
+also with **Add account** for a second and further account. They rotate the
+same way, with the same states and **Take out of rotation** /
+**Put back in rotation**; a signed-out account is skipped. The default account
+is listed first. The terminal's `/accounts` menu lists the ChatGPT accounts
+and, below them, the saved Claude accounts with their rotation state (in
+rotation, limited until, needs a new sign-in, out of rotation); Claude
+accounts are added and switched off in the GUI.
 
 OAuth credentials are stored only in the portable data folder, beside the
 application: the first Claude account in `supercli-data/claude-auth.json`,
-further ones in `claude-auth-<label>.json`, and `claude-active.json` names the
-active one. Access tokens refresh automatically. Use **Remove account** in the
-GUI, or `/logout claude` in the terminal (the active account), to remove saved
+further ones in `claude-auth-<label>.json`; `claude-active.json` only names the
+account the terminal's `/login claude` and `/logout claude` act on (requests
+use every account in rotation). Access tokens refresh automatically. Use
+**Remove account** in the GUI, or `/logout claude` in the terminal, to remove saved
 credentials. Moving the application folder moves the logins with it. Login
 waits for the browser callback without status polling.
 

@@ -1124,6 +1124,10 @@
   "effort.hint.darwin": "Tenkenivå for Darwins kandidater og dommer. Tomt: som hovedmodellen. Endrer ikke hovedmodellens innstilling.",
   "task.stepCount": "one {# trinn} other {# trinn}",
   "acct.claudeTitle": "Claude-kontoer",
-  "acct.active": "aktiv",
-  "tui.accounts.claudeHint": "forespørsler bruker den aktive kontoen · bytt eller legg til i GUI-panelet Kontoer"
+  "acct.state.rotation": "I rotasjon",
+  "acct.state.limitedUntil": "Begrenset til {time}",
+  "acct.state.limited": "Grensen er nådd",
+  "acct.state.reauth": "Krever ny pålogging",
+  "acct.state.excluded": "Ute av rotasjon",
+  "tui.accounts.rotationHint": "alle påloggede kontoer brukes etter tur · legg til eller slå av kontoer i GUI-panelet Kontoer"
 }

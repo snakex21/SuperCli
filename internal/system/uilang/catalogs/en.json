@@ -1013,8 +1013,7 @@
   "acct.usage.durationSeconds": "{n} s",
   "acct.usage.durationMinutes": "{n} min",
   "acct.usage.durationHours": "{n} h",
-  "acct.usage.durationDays": "{n} days"
-,
+  "acct.usage.durationDays": "{n} days",
   "acct.delete": "Remove account",
   "hostPower.title": "Host shutdown",
   "hostPower.armed": "Shutdown is armed for this job. Waiting for verified completion.",
@@ -1125,6 +1124,10 @@
   "effort.hint.darwin": "Thinking level for Darwin's candidates and judge. Empty: same as the main model. Does not change the main model's setting.",
   "task.stepCount": "one {# step} other {# steps}",
   "acct.claudeTitle": "Claude accounts",
-  "acct.active": "active",
-  "tui.accounts.claudeHint": "requests use the active account · switch or add in the GUI Accounts panel"
+  "acct.state.rotation": "In rotation",
+  "acct.state.limitedUntil": "Limited until {time}",
+  "acct.state.limited": "Limit reached",
+  "acct.state.reauth": "Needs a new sign-in",
+  "acct.state.excluded": "Out of rotation",
+  "tui.accounts.rotationHint": "all signed-in accounts are used in turn · add or switch off accounts in the GUI Accounts panel"
 }

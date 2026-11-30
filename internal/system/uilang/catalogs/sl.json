@@ -1124,6 +1124,10 @@
   "effort.hint.darwin": "Raven razmišljanja kandidatov in ocenjevalca Darwin. Prazno: kot glavni model. Ne spremeni nastavitve glavnega modela.",
   "task.stepCount": "one {# korak} two {# koraka} few {# koraki} other {# korakov}",
   "acct.claudeTitle": "Računi Claude",
-  "acct.active": "aktiven",
-  "tui.accounts.claudeHint": "zahteve uporabljajo aktivni račun · zamenjava in dodajanje v GUI-plošči Računi"
+  "acct.state.rotation": "V rotaciji",
+  "acct.state.limitedUntil": "Omejeno do {time}",
+  "acct.state.limited": "Omejitev dosežena",
+  "acct.state.reauth": "Potrebna je ponovna prijava",
+  "acct.state.excluded": "Izključeno iz rotacije",
+  "tui.accounts.rotationHint": "vsi prijavljeni računi se uporabljajo izmenično · račune dodate ali izklopite v plošči Računi v GUI"
 }

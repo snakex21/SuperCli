@@ -1124,6 +1124,10 @@
   "effort.hint.darwin": "Nivelul de raționament al candidaților Darwin și al evaluatorului. Gol: la fel ca modelul principal. Nu modifică setarea modelului principal.",
   "task.stepCount": "one {# pas} few {# pași} other {# de pași}",
   "acct.claudeTitle": "Conturi Claude",
-  "acct.active": "activ",
-  "tui.accounts.claudeHint": "cererile folosesc contul activ · schimbă sau adaugă în panoul Conturi din GUI"
+  "acct.state.rotation": "În rotație",
+  "acct.state.limitedUntil": "Limitat până la {time}",
+  "acct.state.limited": "Limită atinsă",
+  "acct.state.reauth": "Necesită o nouă autentificare",
+  "acct.state.excluded": "Scos din rotație",
+  "tui.accounts.rotationHint": "toate conturile conectate sunt folosite pe rând · adaugă sau dezactivează conturi în panoul Conturi din GUI"
 }

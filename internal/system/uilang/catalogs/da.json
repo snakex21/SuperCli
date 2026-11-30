@@ -1124,6 +1124,10 @@
   "effort.hint.darwin": "Tænkeniveau for Darwins kandidater og dommer. Tom: som hovedmodellen. Ændrer ikke hovedmodellens indstilling.",
   "task.stepCount": "one {# trin} other {# trin}",
   "acct.claudeTitle": "Claude-konti",
-  "acct.active": "aktiv",
-  "tui.accounts.claudeHint": "anmodninger bruger den aktive konto · skift eller tilføj i GUI-panelet Konti"
+  "acct.state.rotation": "I rotation",
+  "acct.state.limitedUntil": "Begrænset til {time}",
+  "acct.state.limited": "Grænse nået",
+  "acct.state.reauth": "Kræver nyt login",
+  "acct.state.excluded": "Ude af rotation",
+  "tui.accounts.rotationHint": "alle konti, der er logget ind, bruges på skift · tilføj eller slå konti fra i GUI-panelet Konti"
 }
