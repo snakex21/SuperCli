@@ -8,6 +8,7 @@ var ui = {
   notifySound: false, notifyDesktop: false, appBadge: true, sidebarHidden: true, rememberSessionRuntime: true,
   toolsExpanded: false, thinkingExpanded: null, showGenerationSpeed: true, resumeLastSession: false,
   assistantEdit: false, assistantEditModelSees: false,
+  accountsTab: "", // Accounts panel: the provider tab last opened ("claude" / "codex")
   keybinds: { panel: "Ctrl+,", sidebar: "Ctrl+B", focus: "/", thinking: "Shift+T", tools: "Shift+E" },
 };
 var uiBlob = {}; // last blob seen from the server (read-only mirror)

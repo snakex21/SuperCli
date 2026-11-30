@@ -1531,5 +1531,18 @@
   "files.empty": "Den här mappen är tom.",
   "phone.allow": "Tillåt åtkomst från min telefon",
   "data.clearSessionsHint": "Tar bort alla konversationer permanent. Projektfiler, inställningar och API-nycklar finns kvar.",
-  "data.clearMemoryHint": "Rensar det globala minnet och projektminnet för AI permanent. Konversationer, projektfiler och API-nycklar finns kvar."
+  "data.clearMemoryHint": "Rensar det globala minnet och projektminnet för AI permanent. Konversationer, projektfiler och API-nycklar finns kvar.",
+  "acct.tabs": "Konton per leverantör",
+  "acct.add": "Lägg till konto",
+  "acct.activate": "Gör aktivt",
+  "acct.active": "Aktivt",
+  "acct.rotation": "i rotation",
+  "acct.rotationHint": "Inloggade ChatGPT-konton används i tur och ordning (rotation); det finns inget enskilt aktivt konto.",
+  "acct.claudeHint": "Förfrågningar till Claude använder det aktiva kontot; de andra kontona förblir inloggade och kan när som helst göras aktiva.",
+  "acct.newAccount": "Nytt konto",
+  "acct.activated": "Aktivt Claude-konto: {name}",
+  "prov.account": "Konto: {name}",
+  "prov.noAccount": "inget konto inloggat",
+  "prov.accountsRotation": "one {# konto i rotation} other {# konton i rotation}",
+  "prov.manageAccounts": "Hantera under Konton"
 }

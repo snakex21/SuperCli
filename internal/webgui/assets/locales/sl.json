@@ -1531,5 +1531,18 @@
   "files.empty": "Ta mapa je prazna.",
   "phone.allow": "Dovoli dostop z mojega telefona",
   "data.clearSessionsHint": "Trajno izbriše vse pogovore. Datoteke projektov, nastavitve in ključi API ostanejo.",
-  "data.clearMemoryHint": "Trajno počisti globalni in projektni spomin AI. Pogovori, datoteke projektov in ključi API ostanejo."
+  "data.clearMemoryHint": "Trajno počisti globalni in projektni spomin AI. Pogovori, datoteke projektov in ključi API ostanejo.",
+  "acct.tabs": "Računi po ponudniku",
+  "acct.add": "Dodaj račun",
+  "acct.activate": "Nastavi kot aktivnega",
+  "acct.active": "Aktiven",
+  "acct.rotation": "v rotaciji",
+  "acct.rotationHint": "Prijavljeni računi ChatGPT se uporabljajo izmenično (rotacija); enega samega aktivnega računa ni.",
+  "acct.claudeHint": "Zahteve za Claude uporabljajo aktivni račun; drugi računi ostanejo prijavljeni in jih je mogoče kadar koli nastaviti kot aktivne.",
+  "acct.newAccount": "Nov račun",
+  "acct.activated": "Aktivni račun Claude: {name}",
+  "prov.account": "Račun: {name}",
+  "prov.noAccount": "noben račun ni prijavljen",
+  "prov.accountsRotation": "one {# račun v rotaciji} two {# računa v rotaciji} few {# računi v rotaciji} other {# računov v rotaciji}",
+  "prov.manageAccounts": "Upravljaj v Računih"
 }

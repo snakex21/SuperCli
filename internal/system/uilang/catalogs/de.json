@@ -1122,5 +1122,8 @@
   "effort.hint.advisor": "Denkaufwand des Beraters. Leer: wie das Hauptmodell. Ändert die Einstellung des Hauptmodells nicht.",
   "effort.hint.review": "Denkaufwand beim Prüfen von Antworten. Leer: wie das Hauptmodell. Ändert die Einstellung des Hauptmodells nicht.",
   "effort.hint.darwin": "Denkaufwand der Darwin-Kandidaten und des Bewertungsmodells. Leer: wie das Hauptmodell. Ändert die Einstellung des Hauptmodells nicht.",
-  "task.stepCount": "one {# Schritt} other {# Schritte}"
+  "task.stepCount": "one {# Schritt} other {# Schritte}",
+  "acct.claudeTitle": "Claude-Konten",
+  "acct.active": "aktiv",
+  "tui.accounts.claudeHint": "Anfragen verwenden das aktive Konto · Wechseln oder Hinzufügen im GUI-Bereich Konten"
 }

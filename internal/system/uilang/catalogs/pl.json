@@ -1122,5 +1122,8 @@
   "effort.hint.advisor": "Poziom rozumowania doradcy. Puste pole: jak model główny. Nie zmienia ustawienia modelu głównego.",
   "effort.hint.review": "Poziom rozumowania przy sprawdzaniu odpowiedzi. Puste pole: jak model główny. Nie zmienia ustawienia modelu głównego.",
   "effort.hint.darwin": "Poziom rozumowania kandydatów Darwina i oceniającego. Puste pole: jak model główny. Nie zmienia ustawienia modelu głównego.",
-  "task.stepCount": "one {# krok} few {# kroki} many {# kroków} other {# kroków}"
+  "task.stepCount": "one {# krok} few {# kroki} many {# kroków} other {# kroków}",
+  "acct.claudeTitle": "Konta Claude",
+  "acct.active": "aktywne",
+  "tui.accounts.claudeHint": "zapytania korzystają z aktywnego konta · zmiana i dodawanie w panelu Konta w GUI"
 }

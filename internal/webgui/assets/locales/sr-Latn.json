@@ -1531,5 +1531,18 @@
   "files.empty": "Ova fascikla je prazna.",
   "phone.allow": "Dozvoli pristup sa mog telefona",
   "data.clearSessionsHint": "Trajno briše sve razgovore. Datoteke projekata, podešavanja i API ključevi ostaju.",
-  "data.clearMemoryHint": "Trajno briše globalnu i projektnu AI memoriju. Razgovori, datoteke projekata i API ključevi ostaju."
+  "data.clearMemoryHint": "Trajno briše globalnu i projektnu AI memoriju. Razgovori, datoteke projekata i API ključevi ostaju.",
+  "acct.tabs": "Nalozi po dobavljaču",
+  "acct.add": "Dodaj nalog",
+  "acct.activate": "Postavi kao aktivan",
+  "acct.active": "Aktivan",
+  "acct.rotation": "u rotaciji",
+  "acct.rotationHint": "Prijavljeni ChatGPT nalozi koriste se naizmenično (rotacija); ne postoji jedan aktivni nalog.",
+  "acct.claudeHint": "Zahtevi ka Claude-u koriste aktivni nalog; ostali nalozi ostaju prijavljeni i u svakom trenutku mogu postati aktivni.",
+  "acct.newAccount": "Novi nalog",
+  "acct.activated": "Aktivni Claude nalog: {name}",
+  "prov.account": "Nalog: {name}",
+  "prov.noAccount": "nijedan nalog nije prijavljen",
+  "prov.accountsRotation": "one {# nalog u rotaciji} few {# naloga u rotaciji} other {# naloga u rotaciji}",
+  "prov.manageAccounts": "Upravljaj u Nalozima"
 }

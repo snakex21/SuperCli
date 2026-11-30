@@ -1122,5 +1122,8 @@
   "effort.hint.advisor": "Danışmanın akıl yürütme düzeyi. Boş: ana modelle aynı. Ana modelin ayarını değiştirmez.",
   "effort.hint.review": "Yanıtları denetlerken akıl yürütme düzeyi. Boş: ana modelle aynı. Ana modelin ayarını değiştirmez.",
   "effort.hint.darwin": "Darwin adaylarının ve hakeminin akıl yürütme düzeyi. Boş: ana modelle aynı. Ana modelin ayarını değiştirmez.",
-  "task.stepCount": "one {# adım} other {# adım}"
+  "task.stepCount": "one {# adım} other {# adım}",
+  "acct.claudeTitle": "Claude hesapları",
+  "acct.active": "etkin",
+  "tui.accounts.claudeHint": "istekler etkin hesabı kullanır · değiştirme ve ekleme GUI'deki Hesaplar panelinde"
 }

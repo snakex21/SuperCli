@@ -1531,5 +1531,18 @@
   "files.empty": "See kaust on tühi.",
   "phone.allow": "Luba juurdepääs minu telefonist",
   "data.clearSessionsHint": "Kustutab jäädavalt kõik vestlused. Projektifailid, seaded ja API-võtmed jäävad alles.",
-  "data.clearMemoryHint": "Tühjendab jäädavalt globaalse ja projekti AI-mälu. Vestlused, projektifailid ja API-võtmed jäävad alles."
+  "data.clearMemoryHint": "Tühjendab jäädavalt globaalse ja projekti AI-mälu. Vestlused, projektifailid ja API-võtmed jäävad alles.",
+  "acct.tabs": "Kontod teenusepakkuja järgi",
+  "acct.add": "Lisa konto",
+  "acct.activate": "Määra aktiivseks",
+  "acct.active": "Aktiivne",
+  "acct.rotation": "rotatsioonis",
+  "acct.rotationHint": "Sisselogitud ChatGPT kontosid kasutatakse kordamööda (rotatsioon); ühte aktiivset kontot pole.",
+  "acct.claudeHint": "Claude’i päringud kasutavad aktiivset kontot; teised kontod jäävad sisselogituks ja neid saab igal ajal aktiivseks määrata.",
+  "acct.newAccount": "Uus konto",
+  "acct.activated": "Aktiivne Claude’i konto: {name}",
+  "prov.account": "Konto: {name}",
+  "prov.noAccount": "ükski konto pole sisse logitud",
+  "prov.accountsRotation": "one {# konto rotatsioonis} other {# kontot rotatsioonis}",
+  "prov.manageAccounts": "Halda jaotises Kontod"
 }

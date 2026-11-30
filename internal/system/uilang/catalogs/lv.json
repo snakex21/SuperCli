@@ -1122,5 +1122,8 @@
   "effort.hint.advisor": "Padomdevēja domāšanas līmenis. Tukšs: kā galvenajam modelim. Galvenā modeļa iestatījumu nemaina.",
   "effort.hint.review": "Domāšanas līmenis atbilžu pārbaudei. Tukšs: kā galvenajam modelim. Galvenā modeļa iestatījumu nemaina.",
   "effort.hint.darwin": "Darwin kandidātu un vērtētāja domāšanas līmenis. Tukšs: kā galvenajam modelim. Galvenā modeļa iestatījumu nemaina.",
-  "task.stepCount": "zero {# soļi} one {# solis} other {# soļi}"
+  "task.stepCount": "zero {# soļi} one {# solis} other {# soļi}",
+  "acct.claudeTitle": "Claude konti",
+  "acct.active": "aktīvs",
+  "tui.accounts.claudeHint": "pieprasījumi izmanto aktīvo kontu · mainīt vai pievienot var GUI sadaļā Konti"
 }

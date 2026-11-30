@@ -1122,5 +1122,8 @@
   "effort.hint.advisor": "Neuvonantajan ajattelun taso. Tyhjä: sama kuin päämallilla. Ei muuta päämallin asetusta.",
   "effort.hint.review": "Vastausten tarkistuksen ajattelun taso. Tyhjä: sama kuin päämallilla. Ei muuta päämallin asetusta.",
   "effort.hint.darwin": "Darwinin ehdokkaiden ja arvioijan ajattelun taso. Tyhjä: sama kuin päämallilla. Ei muuta päämallin asetusta.",
-  "task.stepCount": "one {# vaihe} other {# vaihetta}"
+  "task.stepCount": "one {# vaihe} other {# vaihetta}",
+  "acct.claudeTitle": "Claude-tilit",
+  "acct.active": "aktiivinen",
+  "tui.accounts.claudeHint": "pyynnöt käyttävät aktiivista tiliä · vaihda tai lisää GUI:n Tilit-paneelissa"
 }

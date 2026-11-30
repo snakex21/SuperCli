@@ -2,18 +2,34 @@
 
 ## Claude account login
 
-In the GUI, open **Providers → Add → Claude → Sign in with Claude**. In the
-terminal, select **Claude** from `/providers` or run `/login claude`. Finish
-the login in the browser, then choose an available model in **Models** or
-`/model`. The success screen also offers a model selector and **Chat with
-Claude**, which selects that model and opens the chat. The browser confirmation
+In the GUI, open the control panel's **Accounts** section, choose the
+**Claude** tab and click **Add account**. In the terminal, select **Claude**
+from `/providers` or run `/login claude`. Finish the login in the browser, then
+choose an available model in **Models** or `/model`. The browser confirmation
 has a **Return to SuperCli** button and appears after credentials are saved.
 
-OAuth credentials are stored only in `supercli-data/claude-auth.json`, beside
-the application. Access tokens refresh automatically. Use the Claude provider's
-**Edit → Sign out of Claude** action in the GUI, or `/logout claude` in the
-terminal, to remove the saved credentials. Moving the application folder moves
-the login with it. Login waits for the browser callback without status polling.
+Several Claude accounts can be signed in: **Add account** adds another one and
+never replaces a saved login. Exactly one account is active (marked
+**Active**) and used for Claude requests; **Set as active** switches to another
+account, and the next request uses it. Each account shows its own usage, and
+has **Refresh token** and **Remove account**; an account whose session expired
+offers **Sign in again**. The **Providers** section only shows which account
+is in use (`Account: <e-mail>`) and links to **Accounts** (**Manage in
+Accounts**); API keys of other providers stay in **Providers**.
+
+ChatGPT (Codex) accounts are on the **ChatGPT (Codex)** tab of **Accounts**,
+also with **Add account** for a second and further account. All signed-in
+ChatGPT accounts are used in rotation (round-robin), so none of them is marked
+active. The terminal's `/accounts` menu lists the ChatGPT accounts and, below
+them, the saved Claude accounts with the active one marked.
+
+OAuth credentials are stored only in the portable data folder, beside the
+application: the first Claude account in `supercli-data/claude-auth.json`,
+further ones in `claude-auth-<label>.json`, and `claude-active.json` names the
+active one. Access tokens refresh automatically. Use **Remove account** in the
+GUI, or `/logout claude` in the terminal (the active account), to remove saved
+credentials. Moving the application folder moves the logins with it. Login
+waits for the browser callback without status polling.
 
 The separate **Anthropic** preset continues to accept API keys. The Claude
 account preset sends OAuth credentials only to `https://api.anthropic.com/v1`;
@@ -26,10 +42,12 @@ account keeps its own observed periods and reset times; remaining percentages
 are never combined across accounts or periods. Detailed subscription usage is
 available in **Usage** and **Accounts**, with **Refresh usage** for a manual
 refresh. Claude also reads usage headers from real responses without making an
-extra request. The terminal's usage tabs provide the same saved Claude windows.
+extra request. The terminal's usage tabs show the saved windows of the active
+Claude account.
 
-Claude usage snapshots stay in `supercli-data/claude-usage.json` and are bound
-to the saved login. Missing or expired observations are shown as unavailable or
+Claude usage snapshots stay in `supercli-data/claude-usage.json`
+(`claude-usage-<label>.json` for further accounts) and are bound to the saved
+login. Missing or expired observations are shown as unavailable or
 stale, rather than assuming the subscription has refilled. Signing out removes
 both the credentials and that account's saved usage snapshot.
 

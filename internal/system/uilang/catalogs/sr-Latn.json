@@ -1122,5 +1122,8 @@
   "effort.hint.advisor": "Nivo razmišljanja savetnika. Prazno: kao glavni model. Ne menja podešavanje glavnog modela.",
   "effort.hint.review": "Nivo razmišljanja pri pregledu odgovora. Prazno: kao glavni model. Ne menja podešavanje glavnog modela.",
   "effort.hint.darwin": "Nivo razmišljanja za Darwin kandidate i sudiju. Prazno: kao glavni model. Ne menja podešavanje glavnog modela.",
-  "task.stepCount": "one {# korak} few {# koraka} other {# koraka}"
+  "task.stepCount": "one {# korak} few {# koraka} other {# koraka}",
+  "acct.claudeTitle": "Claude nalozi",
+  "acct.active": "aktivan",
+  "tui.accounts.claudeHint": "zahtevi koriste aktivni nalog · promena i dodavanje u GUI panelu Nalozi"
 }

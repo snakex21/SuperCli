@@ -1531,5 +1531,18 @@
   "files.empty": "Bu klasör boş.",
   "phone.allow": "Telefonumdan erişime izin ver",
   "data.clearSessionsHint": "Tüm konuşmaları kalıcı olarak siler. Proje dosyaları, ayarlar ve API anahtarları kalır.",
-  "data.clearMemoryHint": "Genel ve proje AI belleğini kalıcı olarak temizler. Konuşmalar, proje dosyaları ve API anahtarları kalır."
+  "data.clearMemoryHint": "Genel ve proje AI belleğini kalıcı olarak temizler. Konuşmalar, proje dosyaları ve API anahtarları kalır.",
+  "acct.tabs": "Sağlayıcıya göre hesaplar",
+  "acct.add": "Hesap ekle",
+  "acct.activate": "Etkin yap",
+  "acct.active": "Etkin",
+  "acct.rotation": "rotasyonda",
+  "acct.rotationHint": "Oturum açılmış ChatGPT hesapları sırayla kullanılır (rotasyon); tek bir etkin hesap yoktur.",
+  "acct.claudeHint": "Claude istekleri etkin hesabı kullanır; diğer hesaplar oturumu açık kalır ve istenildiği zaman etkin yapılabilir.",
+  "acct.newAccount": "Yeni hesap",
+  "acct.activated": "Etkin Claude hesabı: {name}",
+  "prov.account": "Hesap: {name}",
+  "prov.noAccount": "oturum açılmış hesap yok",
+  "prov.accountsRotation": "one {Rotasyonda # hesap} other {Rotasyonda # hesap}",
+  "prov.manageAccounts": "Hesaplar bölümünde yönet"
 }

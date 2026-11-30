@@ -1122,5 +1122,8 @@
   "effort.hint.advisor": "Tänkenivå för rådgivaren. Tomt: samma som huvudmodellen. Ändrar inte huvudmodellens inställning.",
   "effort.hint.review": "Tänkenivå vid granskning av svar. Tomt: samma som huvudmodellen. Ändrar inte huvudmodellens inställning.",
   "effort.hint.darwin": "Tänkenivå för Darwins kandidater och domare. Tomt: samma som huvudmodellen. Ändrar inte huvudmodellens inställning.",
-  "task.stepCount": "one {# steg} other {# steg}"
+  "task.stepCount": "one {# steg} other {# steg}",
+  "acct.claudeTitle": "Claude-konton",
+  "acct.active": "aktivt",
+  "tui.accounts.claudeHint": "förfrågningar använder det aktiva kontot · byt eller lägg till i GUI-panelen Konton"
 }

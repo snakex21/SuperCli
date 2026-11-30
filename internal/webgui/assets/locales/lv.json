@@ -1531,5 +1531,18 @@
   "files.empty": "Šī mape ir tukša.",
   "phone.allow": "Atļaut piekļuvi no mana tālruņa",
   "data.clearSessionsHint": "Neatgriezeniski izdzēš visas sarunas. Projekta faili, iestatījumi un API atslēgas paliek.",
-  "data.clearMemoryHint": "Neatgriezeniski notīra globālo un projekta AI atmiņu. Sarunas, projekta faili un API atslēgas paliek."
+  "data.clearMemoryHint": "Neatgriezeniski notīra globālo un projekta AI atmiņu. Sarunas, projekta faili un API atslēgas paliek.",
+  "acct.tabs": "Konti pēc pakalpojumu sniedzēja",
+  "acct.add": "Pievienot kontu",
+  "acct.activate": "Iestatīt kā aktīvo",
+  "acct.active": "Aktīvs",
+  "acct.rotation": "rotācijā",
+  "acct.rotationHint": "Pieteiktie ChatGPT konti tiek izmantoti pēc kārtas (rotācija); nav viena aktīvā konta.",
+  "acct.claudeHint": "Claude pieprasījumi izmanto aktīvo kontu; pārējie konti paliek pieteikti, un tos jebkurā brīdī var iestatīt kā aktīvos.",
+  "acct.newAccount": "Jauns konts",
+  "acct.activated": "Aktīvais Claude konts: {name}",
+  "prov.account": "Konts: {name}",
+  "prov.noAccount": "nav pieteikta konta",
+  "prov.accountsRotation": "zero {# kontu rotācijā} one {# konts rotācijā} other {# konti rotācijā}",
+  "prov.manageAccounts": "Pārvaldīt sadaļā Konti"
 }

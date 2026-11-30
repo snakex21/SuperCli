@@ -8,6 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
+	"supercli/internal/account/claudeauth"
 	"supercli/internal/account/codexauth"
 )
 
@@ -182,6 +183,7 @@ func (m Model) renderAccountsMenu() string {
 	default:
 		body.WriteString(m.palette.Dim.Render(m.tr("tui.menu_accounts.ea033c0bc1")))
 	}
+	body.WriteString(m.renderClaudeAccountsSection(width))
 
 	// The card spans the frame like the other menu pages.
 	panel := m.palette.renderColors().renderer.NewStyle().
@@ -193,6 +195,71 @@ func (m Model) renderAccountsMenu() string {
 
 	hint := m.palette.InputHint.Render(truncateText(m.tr("acct.usage.accountsHint")+" · Del "+lowerFirst(m.tr("acct.delete")), m.menuWidth()))
 	return panel + "\n" + hint
+}
+
+// claudeAccountLine is one saved Claude account in the accounts menu.
+type claudeAccountLine struct {
+	label, email     string
+	loggedIn, active bool
+	expired          bool
+}
+
+// claudeAccountLines lists the saved Claude accounts (default first) and
+// which one is active, i.e. used for Claude requests. Local files only.
+func claudeAccountLines(dataDir string) []claudeAccountLine {
+	if dataDir == "" {
+		return nil
+	}
+	labels, err := claudeauth.ListAccounts(dataDir)
+	if err != nil || len(labels) == 0 {
+		return nil
+	}
+	active := claudeauth.ActiveAccount(dataDir)
+	out := make([]claudeAccountLine, 0, len(labels))
+	for _, label := range labels {
+		mgr := claudeauth.NewManagerFor(dataDir, label, claudeauth.Options{})
+		out = append(out, claudeAccountLine{label: label, email: mgr.Email(), loggedIn: mgr.LoggedIn(),
+			expired: mgr.SessionExpired(), active: label == active})
+	}
+	return out
+}
+
+// renderClaudeAccountsSection: the Claude accounts below the ChatGPT ones,
+// read-only, with the active account marked. They are not menu rows (the
+// cursor and Enter/d keep acting on ChatGPT accounts only); several Claude
+// accounts are switched and added in the GUI Accounts panel, and the TUI's
+// /login claude, /logout claude and usage tabs act on the active one.
+func (m Model) renderClaudeAccountsSection(width int) string {
+	lines := claudeAccountLines(m.dataDir)
+	if len(lines) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("\n\n" + m.palette.PanelTitle.Render(m.tr("acct.claudeTitle")) + "\n")
+	for _, l := range lines {
+		state := "[on] "
+		switch {
+		case l.expired:
+			state = "[!] "
+		case !l.loggedIn:
+			state = "[off] "
+		}
+		name := l.label
+		if l.email != "" {
+			name += "  (" + l.email + ")"
+		}
+		line := "  " + state + name
+		if l.active {
+			line += "  · " + m.tr("acct.active")
+			b.WriteString(m.palette.Success.Render(truncateText(line, width)) + "\n")
+			continue
+		}
+		b.WriteString(m.palette.Dim.Render(truncateText(line, width)) + "\n")
+	}
+	if len(lines) > 1 {
+		b.WriteString(m.palette.Dim.Render(truncateText(m.tr("tui.accounts.claudeHint"), width)))
+	}
+	return strings.TrimRight(b.String(), "\n")
 }
 
 // renderAccountLabelMenu draws the single-field prompt for naming a

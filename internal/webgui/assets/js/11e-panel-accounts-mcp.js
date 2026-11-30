@@ -1,137 +1,302 @@
 "use strict";
 
+/* ── Accounts ──
+   One tab per subscription (OAuth) provider: Claude and ChatGPT (Codex).
+   Each tab lists that provider's saved accounts with their state, usage and
+   actions, and always offers "Add account". API keys stay in Providers.
+   Refreshes patch the rows in place (data-patch-key), never re-render. */
 var codexAccountsRenderSeq = 0;
+var accountsLastData = null;
+var accountsTabChoice = "";
+var ACCOUNT_TABS = [["claude", "Claude"], ["codex", "ChatGPT (Codex)"]];
+// The chosen tab is a portable UI preference (ui.accountsTab, saved with the
+// other GUI settings); without it the panel opens on Claude.
+function accountsTab() {
+  var tab = accountsTabChoice || (typeof ui === "object" && ui && ui.accountsTab) || "";
+  return tab === "codex" ? "codex" : "claude";
+}
+function setAccountsTab(tab) {
+  accountsTabChoice = tab === "codex" ? "codex" : "claude";
+  try {
+    if (typeof ui === "object" && ui && ui.accountsTab !== accountsTabChoice) {
+      ui.accountsTab = accountsTabChoice;
+      if (typeof saveUI === "function") saveUI();
+    }
+  } catch (e) {}
+}
+// Opens the Accounts panel on one provider's tab (Providers' "Manage in
+// Accounts" link).
+function openAccountsTab(tab) {
+  setAccountsTab(tab);
+  if (typeof openPanel === "function") openPanel("accounts");
+  else sections.accounts();
+}
+function accountDisplayName(label, email) {
+  return email || (label === "default" ? t("acct.defaultName") : String(label || ""));
+}
+
 sections.accounts = async function () {
   var seq = ++codexAccountsRenderSeq;
   clearTimeout(codexPollTimer);
-  var got, claude = null, claudeError = null;
-  // Both requests finish before the panel changes, so a refresh never shows a
-  // half-empty panel; the usage dashboards are then patched in place.
-  var claudeRequest = j("/api/claude/account").then(function (data) { claude = data; }, function (error) { claudeError = error; });
-  try { got = await j("/api/codex/accounts"); } catch (e) {
-    if (seq === codexAccountsRenderSeq && currentSection === "accounts") panelContent.innerHTML = '<div class="note">' + escHtml(e.message) + "</div>";
-    return;
-  }
-  await claudeRequest;
+  // Both lists load before the panel changes, so a refresh never shows a
+  // half-empty panel; rows and usage are then patched in place.
+  var data = {claude: null, claudeError: null, codex: null, codexError: null};
+  await Promise.all([
+    j("/api/claude/accounts").then(function (got) { data.claude = got; }, function (error) { data.claudeError = error; }),
+    j("/api/codex/accounts").then(function (got) { data.codex = got; }, function (error) { data.codexError = error; }),
+  ]);
   if (seq !== codexAccountsRenderSeq || currentSection !== "accounts") return;
-  var nodes = [];
-  var g = el("div", "group codex-accounts");
-  g.setAttribute("data-patch-key", "codex-accounts");
-  var accountsLabel = i18nEl("div", "g-label", "acct.title");
-  var reloadAccounts = i18nEl("button", "g-act", "common.refresh");
-  reloadAccounts.type = "button";
-  reloadAccounts.addEventListener("click", sections.accounts);
-  accountsLabel.appendChild(reloadAccounts);
-  g.appendChild(accountsLabel);
-  (got.accounts || []).forEach(function (a) {
-    var row = el("div", "list-row");
-    // Keyed by account and state: a patch never moves a button (and its
-    // closure) to another account or another state.
-    row.setAttribute("data-patch-key", "codex-row|" + a.label + "|" + (a.login_in_progress ? "busy" : a.logged_in ? "in" : "out"));
-    var main = el("div", "lr-main");
-    var title = el("div", "lr-title");
-    title.innerHTML = "<strong>" + escHtml(a.label === "default" ? t("acct.defaultName") : a.label) + "</strong> " +
-      (a.login_in_progress ? '<span class="note">' + escHtml(t("acct.loggingIn")) + "</span>"
-        : a.logged_in ? '<span style="color:var(--ok)">●</span>'
-        : '<span class="note">' + escHtml(t("acct.loggedOut")) + "</span>");
-    main.appendChild(title);
-    var sub = [a.email, a.plan_type, a.last_refresh ? t("acct.usage.captured").replace("{time}", fmtWhen(a.last_refresh)) : ""].filter(Boolean).join(" · ");
-    if (a.login_error) sub = t("common.error") + ": " + a.login_error;
-    main.appendChild(el("div", "lr-sub", sub));
-    row.appendChild(main);
-    var act = el("div", "lr-act");
-    if (a.logged_in) {
-      var br = i18nEl("button", "", "acct.refreshTok");
-      br.addEventListener("click", async function () {
-        try { await jpost("/api/codex/refresh", { label: a.label }); toast(t("common.ok")); } catch (e) { toast(e.message); }
-        sections.accounts();
-      });
-      act.appendChild(br);
-      var bo = i18nEl("button", "danger", "acct.delete");
-      bo.addEventListener("click", async function () {
-        try { await jpost("/api/codex/logout", { label: a.label }); } catch (e) { toast(e.message); }
-        sections.accounts();
-      });
-      act.appendChild(bo);
-    } else if (!a.login_in_progress) {
-      var bl = i18nEl("button", "", "acct.login");
-      bl.addEventListener("click", async function () {
-        try { await jpost("/api/codex/login", { label: a.label }); watchCodexLogin(a.label); } catch (e) { toast(e.message); }
-        sections.accounts();
-      });
-      act.appendChild(bl);
-    }
-    row.appendChild(act);
-    g.appendChild(row);
-  });
-  nodes.push(g);
-  // The Claude login has its own group ("Claude accounts"), placed like its
-  // usage section below the ChatGPT one: "refresh token" and sign-out, sign
-  // in when logged out, and "sign in again" once the session can't be renewed.
-  if (claude) {
-    var cg = el("div", "group claude-accounts");
-    cg.setAttribute("data-patch-key", "claude-accounts");
-    cg.appendChild(i18nEl("div", "g-label", "acct.claudeTitle"));
-    var busy = typeof claudeLogin === "object" && claudeLogin.busy;
-    var cstate = busy ? "busy" : claude.logged_in ? "in" : claude.session_expired ? "expired" : "out";
-    var crow = el("div", "list-row");
-    // The state is in the key: a state change brings fresh buttons/listeners;
-    // the same state only patches the texts in place.
-    crow.setAttribute("data-patch-key", "claude-row|" + cstate);
-    var cmain = el("div", "lr-main");
-    var ctitle = el("div", "lr-title");
-    ctitle.appendChild(el("strong", "", "Claude"));
-    ctitle.appendChild(el("span", "", " "));
-    if (busy) ctitle.appendChild(el("span", "note", t("acct.loggingIn")));
-    else if (claude.logged_in) { var dot = el("span", "", "●"); dot.style.color = "var(--ok)"; ctitle.appendChild(dot); }
-    else if (claude.session_expired) ctitle.appendChild(el("span", "note claude-session-expired", t("claude.sessionExpired")));
-    else ctitle.appendChild(el("span", "note", t("acct.loggedOut")));
-    cmain.appendChild(ctitle);
-    var csub = claude.usage && claude.usage.captured_at ? t("acct.usage.captured").replace("{time}", fmtWhen(claude.usage.captured_at)) : "";
-    cmain.appendChild(el("div", "lr-sub", csub));
-    crow.appendChild(cmain);
-    var cact = el("div", "lr-act");
-    if (busy) {
-      var ccancel = i18nEl("button", "", "common.cancel");
-      ccancel.addEventListener("click", function () { cancelClaudeLogin(); });
-      cact.appendChild(ccancel);
-    } else if (claude.logged_in) {
-      var ctok = i18nEl("button", "", "acct.refreshTok");
-      ctok.addEventListener("click", async function () {
-        ctok.disabled = true;
-        try {
-          var res = await jpost("/api/claude/refresh", {});
-          toast(res && res.ok === false && res.usage_error ? res.usage_error : t("common.ok"));
-        } catch (e) { toast(e.message); }
-        sections.accounts();
-        if (typeof renderStats === "function") renderStats();
-      });
-      cact.appendChild(ctok);
-      var cout = i18nEl("button", "danger", "claude.logout");
-      cout.addEventListener("click", async function () {
-        try { await jpost("/api/claude/logout", {}); } catch (e) { toast(e.message); }
-        sections.accounts();
-        if (typeof renderStats === "function") renderStats();
-      });
-      cact.appendChild(cout);
-    } else {
-      var clog = i18nEl("button", "", claude.session_expired ? "claude.relogin" : "acct.login");
-      clog.addEventListener("click", function () { startClaudeLogin(); });
-      cact.appendChild(clog);
-    }
-    crow.appendChild(cact);
-    cg.appendChild(crow);
-    nodes.push(cg);
-  }
-  nodes.push(renderCodexUsageDashboard(got, sections.accounts));
-  if (claude && typeof renderClaudeUsageDashboard === "function") nodes.push(renderClaudeUsageDashboard(claude, sections.accounts));
-  else if (claudeError) nodes.push(el("div", "usage-caption", "Claude: " + claudeError.message));
-  if (typeof reconcileChildren === "function") reconcileChildren(panelContent, nodes);
-  else { panelContent.innerHTML = ""; nodes.forEach(function (node) { panelContent.appendChild(node); }); }
+  accountsLastData = data;
+  renderAccountsPanel(data);
 };
 
+function renderAccountsPanel(data) {
+  var tab = accountsTab();
+  var nodes = [renderAccountsTabs(data, tab)];
+  nodes = nodes.concat(tab === "codex" ? codexAccountsNodes(data) : claudeAccountsNodes(data));
+  if (typeof reconcileChildren === "function") reconcileChildren(panelContent, nodes);
+  else { panelContent.innerHTML = ""; nodes.forEach(function (node) { panelContent.appendChild(node); }); }
+}
+
+function renderAccountsTabs(data, current) {
+  var tabs = el("div", "model-provider-tabs accounts-tabs");
+  tabs.setAttribute("data-patch-key", "accounts-tabs");
+  tabs.setAttribute("role", "tablist");
+  tabs.setAttribute("aria-label", t("acct.tabs"));
+  ACCOUNT_TABS.forEach(function (item) {
+    var id = item[0], list = id === "codex" ? data.codex : data.claude;
+    var count = list && Array.isArray(list.accounts) ? list.accounts.length : 0;
+    var button = el("button", id === current ? "active" : "");
+    button.type = "button";
+    button.setAttribute("role", "tab");
+    button.setAttribute("data-patch-key", "accounts-tab|" + id);
+    button.setAttribute("data-accounts-tab", id);
+    button.setAttribute("aria-selected", id === current ? "true" : "false");
+    button.appendChild(el("span", "", item[1]));
+    button.appendChild(el("small", "", String(count)));
+    button.addEventListener("click", function () {
+      setAccountsTab(id);
+      if (accountsLastData) renderAccountsPanel(accountsLastData);
+      else sections.accounts();
+    });
+    tabs.appendChild(button);
+  });
+  return tabs;
+}
+
+function accountsGroupLabel(key) {
+  var label = i18nEl("div", "g-label", key);
+  var reload = i18nEl("button", "g-act", "common.refresh");
+  reload.type = "button";
+  reload.addEventListener("click", function () { sections.accounts(); });
+  label.appendChild(reload);
+  return label;
+}
+function accountsErrorNote(key, error) {
+  var note = el("div", "note", error && error.message || String(error));
+  note.setAttribute("data-patch-key", key);
+  return note;
+}
+function accountStateMark(state) {
+  if (state === "busy") return el("span", "note", t("acct.loggingIn"));
+  if (state === "in") { var dot = el("span", "acct-dot", "●"); dot.style.color = "var(--ok)"; return dot; }
+  if (state === "expired") return el("span", "note claude-session-expired", t("claude.sessionExpired"));
+  return el("span", "note", t("acct.loggedOut"));
+}
+function accountActionButton(key, cls, run) {
+  var button = i18nEl("button", cls || "", key);
+  button.type = "button";
+  button.addEventListener("click", async function () {
+    button.disabled = true;
+    try { await run(); } catch (e) { toast(e.message); }
+    if (button.isConnected) button.disabled = false;
+  });
+  return button;
+}
+// The always-visible "Add account" row; while a sign-in for a new account
+// runs it says so (with Cancel for Claude, which signs in one at a time).
+function accountsAddRow(provider, busy, onAdd, onCancel) {
+  var row = el("div", "list-row accounts-add");
+  row.setAttribute("data-patch-key", provider + "-add|" + (busy ? "busy" : "idle"));
+  var main = el("div", "lr-main");
+  if (busy) main.appendChild(el("div", "lr-title note", t("acct.newAccount") + " · " + t("acct.loggingIn")));
+  row.appendChild(main);
+  var act = el("div", "lr-act");
+  if (busy && onCancel) {
+    var cancel = i18nEl("button", "", "common.cancel");
+    cancel.type = "button";
+    cancel.addEventListener("click", onCancel);
+    act.appendChild(cancel);
+  }
+  var add = el("button", "accounts-add-button", "＋ " + t("acct.add"));
+  add.type = "button";
+  add.disabled = !!busy && !!onCancel;
+  add.addEventListener("click", onAdd);
+  act.appendChild(add);
+  row.appendChild(act);
+  return row;
+}
+
+/* Claude: several saved accounts, exactly one active (used for requests). */
+function claudeAccountsNodes(data) {
+  if (data.claudeError) return [accountsErrorNote("claude-accounts-error", data.claudeError)];
+  var view = data.claude || {}, accounts = Array.isArray(view.accounts) ? view.accounts : [];
+  var g = el("div", "group claude-accounts");
+  g.setAttribute("data-patch-key", "claude-accounts");
+  g.appendChild(accountsGroupLabel("acct.claudeTitle"));
+  if (accounts.length > 1) g.appendChild(el("div", "note accounts-hint", t("acct.claudeHint")));
+  accounts.forEach(function (a) { g.appendChild(claudeAccountRow(a)); });
+  var busy = typeof claudeLogin === "object" && claudeLogin.busy;
+  g.appendChild(accountsAddRow("claude", busy && claudeLogin.add, function () { startClaudeLogin({add: true}); }, function () { cancelClaudeLogin(); }));
+  var nodes = [g];
+  if (typeof renderClaudeUsageDashboard !== "function") return nodes;
+  var shown = accounts.filter(function (a) { return a.logged_in || a.session_expired; });
+  shown.forEach(function (a) {
+    nodes.push(renderClaudeUsageDashboard(a, sections.accounts, t("claude.usage.title") + " · " + accountDisplayName(a.account, a.email)));
+  });
+  if (!shown.length) nodes.push(renderClaudeUsageDashboard({}, sections.accounts));
+  return nodes;
+}
+function claudeAccountRow(a) {
+  var label = String(a.account || "");
+  var loginBusy = typeof claudeLogin === "object" && claudeLogin.busy;
+  var busy = loginBusy && !claudeLogin.add && claudeLogin.account === label;
+  var state = busy ? "busy" : a.logged_in ? "in" : a.session_expired ? "expired" : "out";
+  var row = el("div", "list-row claude-account-row" + (a.active ? " active-account" : ""));
+  // Keyed by account, state and "active": a change brings fresh buttons
+  // (closures); the same key only patches texts in place.
+  row.setAttribute("data-patch-key", "claude-row|" + label + "|" + state + "|" + (a.active ? "active" : ""));
+  row.setAttribute("data-account", label);
+  var main = el("div", "lr-main");
+  var title = el("div", "lr-title");
+  title.appendChild(el("strong", "", accountDisplayName(label, a.email)));
+  title.appendChild(el("span", "", " "));
+  if (a.active) { title.appendChild(el("span", "acct-badge active", t("acct.active"))); title.appendChild(el("span", "", " ")); }
+  title.appendChild(accountStateMark(state));
+  main.appendChild(title);
+  var sub = [a.email ? (label === "default" ? t("acct.defaultName") : label) : "",
+    a.usage && a.usage.captured_at ? t("acct.usage.captured").replace("{time}", fmtWhen(a.usage.captured_at)) : ""].filter(Boolean).join(" · ");
+  main.appendChild(el("div", "lr-sub", sub));
+  row.appendChild(main);
+  var act = el("div", "lr-act");
+  if (busy) {
+    var cancel = i18nEl("button", "", "common.cancel");
+    cancel.type = "button";
+    cancel.addEventListener("click", function () { cancelClaudeLogin(); });
+    act.appendChild(cancel);
+  } else {
+    if (a.logged_in && !a.active) act.appendChild(accountActionButton("acct.activate", "accounts-activate", async function () {
+      await jpost("/api/claude/activate", {account: label});
+      toast(t("acct.activated").replace("{name}", accountDisplayName(label, a.email)));
+      refreshClaudeAccountViews();
+    }));
+    if (a.logged_in) act.appendChild(accountActionButton("acct.refreshTok", "", async function () {
+      var res = await jpost("/api/claude/refresh", {account: label});
+      toast(res && res.ok === false && res.usage_error ? res.usage_error : t("common.ok"));
+      refreshClaudeAccountViews();
+    }));
+    else {
+      var relogin = i18nEl("button", "", a.session_expired ? "claude.relogin" : "acct.login");
+      relogin.type = "button";
+      relogin.disabled = loginBusy;
+      relogin.addEventListener("click", function () { startClaudeLogin({account: label}); });
+      act.appendChild(relogin);
+    }
+    act.appendChild(accountActionButton("acct.delete", "danger", async function () {
+      await jpost("/api/claude/logout", {account: label});
+      refreshClaudeAccountViews();
+      if (typeof loadModels === "function") loadModels();
+    }));
+  }
+  row.appendChild(act);
+  return row;
+}
+
+/* ChatGPT (Codex): every signed-in account is used in rotation (round-robin
+   pool); there is no single active one, so none is marked as such. */
+function codexAccountsNodes(data) {
+  if (data.codexError) return [accountsErrorNote("codex-accounts-error", data.codexError)];
+  var got = data.codex || {}, accounts = Array.isArray(got.accounts) ? got.accounts : [];
+  var g = el("div", "group codex-accounts");
+  g.setAttribute("data-patch-key", "codex-accounts");
+  g.appendChild(accountsGroupLabel("acct.title"));
+  var signedIn = accounts.filter(function (a) { return a.logged_in; }).length;
+  if (signedIn) g.appendChild(el("div", "note accounts-hint", t("acct.rotationHint")));
+  var known = {};
+  accounts.forEach(function (a) { known[a.label] = true; g.appendChild(codexAccountRow(a)); });
+  // Sign-ins of new accounts: in progress, or failed before anything was saved.
+  (got.pending_logins || []).forEach(function (label) {
+    if (known[label]) return;
+    known[label] = true;
+    g.appendChild(codexAccountRow({label: label, login_in_progress: true}));
+  });
+  var failures = got.login_failures || {};
+  Object.keys(failures).sort().forEach(function (label) {
+    if (known[label]) return;
+    g.appendChild(codexAccountRow({label: label, login_error: failures[label], failed: true}));
+  });
+  g.appendChild(accountsAddRow("codex", false, async function () {
+    try {
+      var res = await jpost("/api/codex/login", {add: true});
+      if (res && res.started) watchCodexLogin(res.label);
+      else if (res && res.busy) toast(t("acct.loggingIn"));
+    } catch (e) { toast(e.message); }
+    sections.accounts();
+  }));
+  return [g, renderCodexUsageDashboard(got, sections.accounts)];
+}
+function codexAccountRow(a) {
+  var state = a.login_in_progress ? "busy" : a.logged_in ? "in" : a.failed ? "failed" : "out";
+  var row = el("div", "list-row codex-account-row");
+  // Keyed by account and state: a patch never moves a button (and its
+  // closure) to another account or another state.
+  row.setAttribute("data-patch-key", "codex-row|" + a.label + "|" + state);
+  row.setAttribute("data-account", a.label);
+  var main = el("div", "lr-main");
+  var title = el("div", "lr-title");
+  title.appendChild(el("strong", "", accountDisplayName(a.label, a.email)));
+  title.appendChild(el("span", "", " "));
+  if (state === "in") { title.appendChild(el("span", "acct-badge rotation", t("acct.rotation"))); title.appendChild(el("span", "", " ")); }
+  title.appendChild(accountStateMark(state));
+  main.appendChild(title);
+  var sub = [a.email ? (a.label === "default" ? t("acct.defaultName") : a.label) : "", a.plan_type, a.last_refresh ? t("acct.usage.captured").replace("{time}", fmtWhen(a.last_refresh)) : ""].filter(Boolean).join(" · ");
+  if (a.login_error) sub = t("common.error") + ": " + a.login_error;
+  main.appendChild(el("div", "lr-sub", sub));
+  row.appendChild(main);
+  var act = el("div", "lr-act");
+  if (state === "in") {
+    var br = i18nEl("button", "", "acct.refreshTok");
+    br.addEventListener("click", async function () {
+      try { await jpost("/api/codex/refresh", { label: a.label }); toast(t("common.ok")); } catch (e) { toast(e.message); }
+      sections.accounts();
+    });
+    act.appendChild(br);
+    var bo = i18nEl("button", "danger", "acct.delete");
+    bo.addEventListener("click", async function () {
+      try { await jpost("/api/codex/logout", { label: a.label }); } catch (e) { toast(e.message); }
+      sections.accounts();
+      if (typeof loadModels === "function") loadModels();
+    });
+    act.appendChild(bo);
+  } else if (state !== "busy") {
+    var bl = i18nEl("button", "", "acct.login");
+    bl.addEventListener("click", async function () {
+      try {
+        var res = await jpost("/api/codex/login", { label: a.label });
+        if (!res || res.started !== false) watchCodexLogin(a.label);
+      } catch (e) { toast(e.message); }
+      sections.accounts();
+    });
+    act.appendChild(bl);
+  }
+  row.appendChild(act);
+  return row;
+}
+
 /* Browser sign-in finishes outside the GUI. Watch only that login (not usage),
-   then confirm it, reload the model list and redraw the open accounts panel. */
+   then confirm it, reload the model list and redraw the open accounts panel.
+   A new account (added with "Add account") has no saved row until it is
+   done: it is listed in pending_logins, and a failed one in login_failures. */
 var codexLoginWatch = null, codexLoginTimer = null;
 function watchCodexLogin(label) {
   codexLoginWatch = { label: label, until: Date.now() + 5 * 60 * 1000 };
@@ -145,6 +310,8 @@ async function pollCodexLogin() {
   try { got = await j("/api/codex/accounts"); } catch (e) {}
   if (watch !== codexLoginWatch) return;
   var account = got && (got.accounts || []).find(function (a) { return a.label === watch.label; });
+  var pending = !!got && (got.pending_logins || []).indexOf(watch.label) >= 0;
+  var failure = got && got.login_failures && got.login_failures[watch.label];
   if (account && !account.login_in_progress) {
     codexLoginWatch = null;
     if (account.logged_in) {
@@ -157,6 +324,12 @@ async function pollCodexLogin() {
       // Done: the account appears in the list (no separate screen or model
       // picker; the model is chosen in the model picker as usual).
     } else if (account.login_error) toast(t("common.error") + ": " + account.login_error);
+    if (currentSection === "accounts" && !overlay.hidden) sections.accounts();
+    return;
+  }
+  if (!account && failure && !pending) {
+    codexLoginWatch = null;
+    toast(t("common.error") + ": " + failure);
     if (currentSection === "accounts" && !overlay.hidden) sections.accounts();
     return;
   }

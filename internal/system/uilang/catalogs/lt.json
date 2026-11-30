@@ -1122,5 +1122,8 @@
   "effort.hint.advisor": "Patarėjo mąstymo lygis. Tuščia: kaip pagrindinio modelio. Pagrindinio modelio nustatymo nekeičia.",
   "effort.hint.review": "Mąstymo lygis tikrinant atsakymus. Tuščia: kaip pagrindinio modelio. Pagrindinio modelio nustatymo nekeičia.",
   "effort.hint.darwin": "Darwin kandidatų ir vertintojo mąstymo lygis. Tuščia: kaip pagrindinio modelio. Pagrindinio modelio nustatymo nekeičia.",
-  "task.stepCount": "one {# žingsnis} few {# žingsniai} other {# žingsnių}"
+  "task.stepCount": "one {# žingsnis} few {# žingsniai} other {# žingsnių}",
+  "acct.claudeTitle": "Claude paskyros",
+  "acct.active": "aktyvi",
+  "tui.accounts.claudeHint": "užklausos naudoja aktyvią paskyrą · keisti ar pridėti galima GUI skiltyje Paskyros"
 }

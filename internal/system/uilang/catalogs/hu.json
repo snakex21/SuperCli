@@ -1122,5 +1122,8 @@
   "effort.hint.advisor": "A tanácsadó gondolkodási szintje. Üres: ugyanaz, mint a főmodellé. A főmodell beállítását nem módosítja.",
   "effort.hint.review": "Gondolkodási szint a válaszok ellenőrzéséhez. Üres: ugyanaz, mint a főmodellé. A főmodell beállítását nem módosítja.",
   "effort.hint.darwin": "A Darwin-jelöltek és a bíráló gondolkodási szintje. Üres: ugyanaz, mint a főmodellé. A főmodell beállítását nem módosítja.",
-  "task.stepCount": "one {# lépés} other {# lépés}"
+  "task.stepCount": "one {# lépés} other {# lépés}",
+  "acct.claudeTitle": "Claude-fiókok",
+  "acct.active": "aktív",
+  "tui.accounts.claudeHint": "a kérések az aktív fiókot használják · váltás és hozzáadás a GUI Fiókok paneljén"
 }

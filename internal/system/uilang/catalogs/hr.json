@@ -1122,5 +1122,8 @@
   "effort.hint.advisor": "Razina razmišljanja savjetnika. Prazno: kao glavni model. Ne mijenja postavku glavnog modela.",
   "effort.hint.review": "Razina razmišljanja pri provjeri odgovora. Prazno: kao glavni model. Ne mijenja postavku glavnog modela.",
   "effort.hint.darwin": "Razina razmišljanja Darwin kandidata i suca. Prazno: kao glavni model. Ne mijenja postavku glavnog modela.",
-  "task.stepCount": "one {# korak} few {# koraka} other {# koraka}"
+  "task.stepCount": "one {# korak} few {# koraka} other {# koraka}",
+  "acct.claudeTitle": "Claude računi",
+  "acct.active": "aktivan",
+  "tui.accounts.claudeHint": "zahtjevi koriste aktivni račun · promjena i dodavanje u GUI panelu Računi"
 }

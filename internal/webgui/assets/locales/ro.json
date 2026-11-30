@@ -1531,5 +1531,18 @@
   "files.empty": "Acest folder este gol.",
   "phone.allow": "Permite accesul de pe telefonul meu",
   "data.clearSessionsHint": "Șterge definitiv toate conversațiile. Fișierele proiectelor, setările și cheile API rămân.",
-  "data.clearMemoryHint": "Golește definitiv memoria AI globală și a proiectului. Conversațiile, fișierele proiectelor și cheile API rămân."
+  "data.clearMemoryHint": "Golește definitiv memoria AI globală și a proiectului. Conversațiile, fișierele proiectelor și cheile API rămân.",
+  "acct.tabs": "Conturi după furnizor",
+  "acct.add": "Adaugă cont",
+  "acct.activate": "Setează ca activ",
+  "acct.active": "Activ",
+  "acct.rotation": "în rotație",
+  "acct.rotationHint": "Conturile ChatGPT conectate sunt folosite pe rând (rotație); nu există un singur cont activ.",
+  "acct.claudeHint": "Cererile către Claude folosesc contul activ; celelalte conturi rămân conectate și pot deveni active oricând.",
+  "acct.newAccount": "Cont nou",
+  "acct.activated": "Cont Claude activ: {name}",
+  "prov.account": "Cont: {name}",
+  "prov.noAccount": "niciun cont conectat",
+  "prov.accountsRotation": "one {# cont în rotație} few {# conturi în rotație} other {# de conturi în rotație}",
+  "prov.manageAccounts": "Gestionează în Conturi"
 }

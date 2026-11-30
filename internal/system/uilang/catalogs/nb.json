@@ -1122,5 +1122,8 @@
   "effort.hint.advisor": "Tenkenivå for rådgiveren. Tomt: som hovedmodellen. Endrer ikke hovedmodellens innstilling.",
   "effort.hint.review": "Tenkenivå ved gjennomgang av svar. Tomt: som hovedmodellen. Endrer ikke hovedmodellens innstilling.",
   "effort.hint.darwin": "Tenkenivå for Darwins kandidater og dommer. Tomt: som hovedmodellen. Endrer ikke hovedmodellens innstilling.",
-  "task.stepCount": "one {# trinn} other {# trinn}"
+  "task.stepCount": "one {# trinn} other {# trinn}",
+  "acct.claudeTitle": "Claude-kontoer",
+  "acct.active": "aktiv",
+  "tui.accounts.claudeHint": "forespørsler bruker den aktive kontoen · bytt eller legg til i GUI-panelet Kontoer"
 }

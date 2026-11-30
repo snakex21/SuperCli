@@ -1122,5 +1122,8 @@
   "effort.hint.advisor": "Raven razmišljanja svetovalca. Prazno: kot glavni model. Ne spremeni nastavitve glavnega modela.",
   "effort.hint.review": "Raven razmišljanja pri preverjanju odgovorov. Prazno: kot glavni model. Ne spremeni nastavitve glavnega modela.",
   "effort.hint.darwin": "Raven razmišljanja kandidatov in ocenjevalca Darwin. Prazno: kot glavni model. Ne spremeni nastavitve glavnega modela.",
-  "task.stepCount": "one {# korak} two {# koraka} few {# koraki} other {# korakov}"
+  "task.stepCount": "one {# korak} two {# koraka} few {# koraki} other {# korakov}",
+  "acct.claudeTitle": "Računi Claude",
+  "acct.active": "aktiven",
+  "tui.accounts.claudeHint": "zahteve uporabljajo aktivni račun · zamenjava in dodajanje v GUI-plošči Računi"
 }

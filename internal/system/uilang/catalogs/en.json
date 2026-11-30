@@ -1123,5 +1123,8 @@
   "effort.hint.advisor": "Thinking level for the advisor. Empty: same as the main model. Does not change the main model's setting.",
   "effort.hint.review": "Thinking level for checking replies. Empty: same as the main model. Does not change the main model's setting.",
   "effort.hint.darwin": "Thinking level for Darwin's candidates and judge. Empty: same as the main model. Does not change the main model's setting.",
-  "task.stepCount": "one {# step} other {# steps}"
+  "task.stepCount": "one {# step} other {# steps}",
+  "acct.claudeTitle": "Claude accounts",
+  "acct.active": "active",
+  "tui.accounts.claudeHint": "requests use the active account · switch or add in the GUI Accounts panel"
 }

@@ -1122,5 +1122,8 @@
   "effort.hint.advisor": "Nível de raciocínio do consultor. Vazio: igual ao modelo principal. Não altera a configuração do modelo principal.",
   "effort.hint.review": "Nível de raciocínio na verificação das respostas. Vazio: igual ao modelo principal. Não altera a configuração do modelo principal.",
   "effort.hint.darwin": "Nível de raciocínio dos candidatos do Darwin e do juiz. Vazio: igual ao modelo principal. Não altera a configuração do modelo principal.",
-  "task.stepCount": "one {# etapa} other {# etapas}"
+  "task.stepCount": "one {# etapa} other {# etapas}",
+  "acct.claudeTitle": "Contas do Claude",
+  "acct.active": "ativa",
+  "tui.accounts.claudeHint": "as solicitações usam a conta ativa · troque ou adicione no painel Contas da GUI"
 }

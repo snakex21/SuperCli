@@ -72,11 +72,44 @@ function providerIconEl(p) {
   return wrap;
 }
 
+// Subscription (OAuth) providers sign in with accounts, not API keys: their
+// row says which account is used and links to the Accounts panel, where
+// accounts are added, switched and removed. Nothing is signed in from here.
+var PROVIDER_ACCOUNT_TABS = {claude: "claude", codex: "codex"};
+async function providerAccountsSummary(provs) {
+  var out = {};
+  var jobs = [];
+  ["claude", "codex"].forEach(function (type) {
+    if (!provs.some(function (p) { return p.Type === type; })) return;
+    jobs.push(j("/api/" + type + "/accounts").then(function (got) { out[type] = got; }, function () {}));
+  });
+  await Promise.all(jobs);
+  return out;
+}
+function providerAccountText(type, summary) {
+  var view = summary && summary[type];
+  if (!view) return type === "claude" ? t("claude.account") : "";
+  var accounts = (view.accounts || []).filter(function (a) { return a.logged_in; });
+  function name(a) {
+    var label = type === "claude" ? a.account : a.label;
+    return a.email || (label === "default" ? t("acct.defaultName") : String(label || ""));
+  }
+  if (type === "claude") {
+    var active = accounts.find(function (a) { return a.active; });
+    return active ? t("prov.account").replace("{name}", name(active)) : t("prov.noAccount");
+  }
+  // ChatGPT accounts are used together in rotation: no single active one.
+  if (!accounts.length) return t("prov.noAccount");
+  if (accounts.length === 1) return t("prov.account").replace("{name}", name(accounts[0]));
+  return tn("prov.accountsRotation", accounts.length);
+}
+
 async function renderProvidersList() {
-  var got;
+  var got, accountSummary = {};
   try {
     await loadProviderIconCatalog();
     got = await j("/api/providers?lang=" + encodeURIComponent(ui.lang));
+    accountSummary = await providerAccountsSummary(got.providers || []);
   } catch (e) {
     panelContent.innerHTML = '<div class="note">' + escHtml(e.message) + "</div>";
     return;
@@ -92,12 +125,14 @@ async function renderProvidersList() {
   if (!provs.length) g.appendChild(i18nEl("div", "note", "prov.none"));
   provs.forEach(function (p) {
     var row = el("div", "list-row" + (p.Disabled ? " provider-disabled" : ""));
+    row.setAttribute("data-provider", p.Name);
     row.appendChild(providerIconEl(p));
     var main = el("div", "lr-main");
     var title = el("div", "lr-title");
     title.innerHTML = "<strong>" + escHtml(p.Name) + "</strong> <span class='note'>" + escHtml(p.Type || "") + "</span>";
     main.appendChild(title);
-    var sub = (p.BaseURL || "") + " · " + (p.Type === "claude" ? t("claude.account") : (p.HasKey ? t("prov.key") : t("prov.noKey"))) +
+    var accountTab = PROVIDER_ACCOUNT_TABS[p.Type];
+    var sub = (p.BaseURL || "") + " · " + (accountTab ? providerAccountText(p.Type, accountSummary) : (p.HasKey ? t("prov.key") : t("prov.noKey"))) +
       ((p.Models || []).length ? " · " + tn("prov.modelCount", p.Models.length) : "");
     if (p.Disabled) sub = (t("prov.disabledPrefix")) + sub;
     main.appendChild(el("div", "lr-sub", sub));
@@ -125,12 +160,19 @@ async function renderProvidersList() {
     var br = i18nEl("button", "", "prov.rename");
     br.addEventListener("click", function () { startProviderRename(row, main, act, p); });
     act.appendChild(br);
-    var be = i18nEl("button", "", "common.edit");
-    be.addEventListener("click", function () {
-      if (p.Type === "claude") renderClaudeLogin(got.templates || []);
-      else renderProviderForm(got.templates || [], p);
-    });
-    act.appendChild(be);
+    if (accountTab) {
+      var manage = el("button", "provider-accounts-link", t("prov.manageAccounts") + " →");
+      manage.type = "button";
+      manage.setAttribute("data-accounts-tab", accountTab);
+      manage.addEventListener("click", function () { openAccountsTab(accountTab); });
+      act.appendChild(manage);
+    }
+    // A Claude account has nothing to edit here (no key or address).
+    if (p.Type !== "claude") {
+      var be = i18nEl("button", "", "common.edit");
+      be.addEventListener("click", function () { renderProviderForm(got.templates || [], p); });
+      act.appendChild(be);
+    }
     var bx = i18nEl("button", "danger", "common.remove");
     bx.addEventListener("click", function () { confirmProviderRemove(row, main, act, p); });
     act.appendChild(bx);
@@ -396,8 +438,9 @@ function renderProviderChooser(templates) {
 }
 
 function renderProviderForm(templates, existing, selectedTemplate) {
+  // Claude accounts are added and signed in under Accounts.
   if ((selectedTemplate && selectedTemplate.Type === "claude") || (existing && existing.Type === "claude")) {
-    renderClaudeLogin(templates);
+    openAccountsTab("claude");
     return;
   }
   if (!existing && !selectedTemplate) {

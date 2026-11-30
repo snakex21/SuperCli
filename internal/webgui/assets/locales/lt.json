@@ -1531,5 +1531,18 @@
   "files.empty": "Šis aplankas tuščias.",
   "phone.allow": "Leisti prieigą iš mano telefono",
   "data.clearSessionsHint": "Visam laikui ištrina visus pokalbius. Projektų failai, nustatymai ir API raktai lieka.",
-  "data.clearMemoryHint": "Visam laikui išvalo bendrąją ir projekto DI atmintį. Pokalbiai, projektų failai ir API raktai lieka."
+  "data.clearMemoryHint": "Visam laikui išvalo bendrąją ir projekto DI atmintį. Pokalbiai, projektų failai ir API raktai lieka.",
+  "acct.tabs": "Paskyros pagal teikėją",
+  "acct.add": "Pridėti paskyrą",
+  "acct.activate": "Nustatyti kaip aktyvią",
+  "acct.active": "Aktyvi",
+  "acct.rotation": "rotacijoje",
+  "acct.rotationHint": "Prisijungusios ChatGPT paskyros naudojamos paeiliui (rotacija); vienos aktyvios paskyros nėra.",
+  "acct.claudeHint": "Claude užklausos naudoja aktyvią paskyrą; kitos paskyros lieka prisijungusios ir bet kada gali būti nustatytos kaip aktyvios.",
+  "acct.newAccount": "Nauja paskyra",
+  "acct.activated": "Aktyvi Claude paskyra: {name}",
+  "prov.account": "Paskyra: {name}",
+  "prov.noAccount": "nėra prisijungusios paskyros",
+  "prov.accountsRotation": "one {# paskyra rotacijoje} few {# paskyros rotacijoje} many {# paskyros rotacijoje} other {# paskyrų rotacijoje}",
+  "prov.manageAccounts": "Tvarkyti skiltyje Paskyros"
 }

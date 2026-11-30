@@ -1531,5 +1531,18 @@
   "files.empty": "Esta pasta está vazia.",
   "phone.allow": "Permitir acesso pelo meu celular",
   "data.clearSessionsHint": "Exclui permanentemente todas as conversas. Arquivos do projeto, configurações e chaves de API permanecem.",
-  "data.clearMemoryHint": "Limpa permanentemente a memória de IA global e do projeto. Conversas, arquivos do projeto e chaves de API permanecem."
+  "data.clearMemoryHint": "Limpa permanentemente a memória de IA global e do projeto. Conversas, arquivos do projeto e chaves de API permanecem.",
+  "acct.tabs": "Contas por provedor",
+  "acct.add": "Adicionar conta",
+  "acct.activate": "Definir como ativa",
+  "acct.active": "Ativa",
+  "acct.rotation": "em rodízio",
+  "acct.rotationHint": "As contas do ChatGPT conectadas são usadas em rodízio; não existe uma única conta ativa.",
+  "acct.claudeHint": "As solicitações ao Claude usam a conta ativa; as outras contas continuam conectadas e podem se tornar ativas a qualquer momento.",
+  "acct.newAccount": "Nova conta",
+  "acct.activated": "Conta do Claude ativa: {name}",
+  "prov.account": "Conta: {name}",
+  "prov.noAccount": "nenhuma conta conectada",
+  "prov.accountsRotation": "one {# conta em rodízio} other {# contas em rodízio}",
+  "prov.manageAccounts": "Gerenciar em Contas"
 }

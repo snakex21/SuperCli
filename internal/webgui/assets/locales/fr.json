@@ -1531,5 +1531,18 @@
   "files.empty": "Ce dossier est vide.",
   "phone.allow": "Autoriser l'accès depuis mon téléphone",
   "data.clearSessionsHint": "Supprime définitivement toutes les conversations. Les fichiers de projet, les paramètres et les clés API sont conservés.",
-  "data.clearMemoryHint": "Efface définitivement la mémoire IA globale et du projet. Les conversations, les fichiers de projet et les clés API sont conservés."
+  "data.clearMemoryHint": "Efface définitivement la mémoire IA globale et du projet. Les conversations, les fichiers de projet et les clés API sont conservés.",
+  "acct.tabs": "Comptes par fournisseur",
+  "acct.add": "Ajouter un compte",
+  "acct.activate": "Définir comme actif",
+  "acct.active": "Actif",
+  "acct.rotation": "en rotation",
+  "acct.rotationHint": "Les comptes ChatGPT connectés sont utilisés à tour de rôle (rotation) ; aucun n’est l’unique compte actif.",
+  "acct.claudeHint": "Les requêtes Claude utilisent le compte actif ; les autres comptes restent connectés et peuvent devenir actifs à tout moment.",
+  "acct.newAccount": "Nouveau compte",
+  "acct.activated": "Compte Claude actif : {name}",
+  "prov.account": "Compte : {name}",
+  "prov.noAccount": "aucun compte connecté",
+  "prov.accountsRotation": "one {# compte en rotation} other {# comptes en rotation}",
+  "prov.manageAccounts": "Gérer dans Comptes"
 }

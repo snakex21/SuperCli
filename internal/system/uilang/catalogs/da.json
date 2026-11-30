@@ -1122,5 +1122,8 @@
   "effort.hint.advisor": "Tænkeniveau for rådgiveren. Tom: som hovedmodellen. Ændrer ikke hovedmodellens indstilling.",
   "effort.hint.review": "Tænkeniveau for gennemgang af svar. Tom: som hovedmodellen. Ændrer ikke hovedmodellens indstilling.",
   "effort.hint.darwin": "Tænkeniveau for Darwins kandidater og dommer. Tom: som hovedmodellen. Ændrer ikke hovedmodellens indstilling.",
-  "task.stepCount": "one {# trin} other {# trin}"
+  "task.stepCount": "one {# trin} other {# trin}",
+  "acct.claudeTitle": "Claude-konti",
+  "acct.active": "aktiv",
+  "tui.accounts.claudeHint": "anmodninger bruger den aktive konto · skift eller tilføj i GUI-panelet Konti"
 }

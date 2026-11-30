@@ -1122,5 +1122,8 @@
   "effort.hint.advisor": "Denkniveau van de adviseur. Leeg: zoals het hoofdmodel. Wijzigt de instelling van het hoofdmodel niet.",
   "effort.hint.review": "Denkniveau bij het controleren van antwoorden. Leeg: zoals het hoofdmodel. Wijzigt de instelling van het hoofdmodel niet.",
   "effort.hint.darwin": "Denkniveau van de Darwin-kandidaten en de beoordelaar. Leeg: zoals het hoofdmodel. Wijzigt de instelling van het hoofdmodel niet.",
-  "task.stepCount": "one {# stap} other {# stappen}"
+  "task.stepCount": "one {# stap} other {# stappen}",
+  "acct.claudeTitle": "Claude-accounts",
+  "acct.active": "actief",
+  "tui.accounts.claudeHint": "verzoeken gebruiken het actieve account · wisselen of toevoegen in het GUI-paneel Accounts"
 }

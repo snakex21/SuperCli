@@ -1122,5 +1122,8 @@
   "effort.hint.advisor": "Nivel de razonamiento del asesor. Vacío: igual que el modelo principal. No cambia el ajuste del modelo principal.",
   "effort.hint.review": "Nivel de razonamiento al revisar respuestas. Vacío: igual que el modelo principal. No cambia el ajuste del modelo principal.",
   "effort.hint.darwin": "Nivel de razonamiento de los candidatos de Darwin y del juez. Vacío: igual que el modelo principal. No cambia el ajuste del modelo principal.",
-  "task.stepCount": "one {# paso} other {# pasos}"
+  "task.stepCount": "one {# paso} other {# pasos}",
+  "acct.claudeTitle": "Cuentas de Claude",
+  "acct.active": "activa",
+  "tui.accounts.claudeHint": "las solicitudes usan la cuenta activa · cambia o añade cuentas en el panel Cuentas de la GUI"
 }

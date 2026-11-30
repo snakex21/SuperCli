@@ -1122,5 +1122,8 @@
   "effort.hint.advisor": "Úroveň uvažovania poradcu. Prázdne: rovnako ako hlavný model. Nastavenie hlavného modelu nemení.",
   "effort.hint.review": "Úroveň uvažovania pri kontrole odpovedí. Prázdne: rovnako ako hlavný model. Nastavenie hlavného modelu nemení.",
   "effort.hint.darwin": "Úroveň uvažovania kandidátov a rozhodcu Darwin. Prázdne: rovnako ako hlavný model. Nastavenie hlavného modelu nemení.",
-  "task.stepCount": "one {# krok} few {# kroky} many {# kroku} other {# krokov}"
+  "task.stepCount": "one {# krok} few {# kroky} many {# kroku} other {# krokov}",
+  "acct.claudeTitle": "Účty Claude",
+  "acct.active": "aktívny",
+  "tui.accounts.claudeHint": "požiadavky používajú aktívny účet · prepnutie a pridanie v paneli Účty v GUI"
 }

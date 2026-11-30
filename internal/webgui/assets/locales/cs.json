@@ -1531,5 +1531,18 @@
   "files.empty": "Tato složka je prázdná.",
   "phone.allow": "Povolit přístup z mého telefonu",
   "data.clearSessionsHint": "Trvale smaže všechny konverzace. Soubory projektů, nastavení a klíče API zůstanou.",
-  "data.clearMemoryHint": "Trvale vymaže globální i projektovou paměť AI. Konverzace, soubory projektů a klíče API zůstanou."
+  "data.clearMemoryHint": "Trvale vymaže globální i projektovou paměť AI. Konverzace, soubory projektů a klíče API zůstanou.",
+  "acct.tabs": "Účty podle poskytovatele",
+  "acct.add": "Přidat účet",
+  "acct.activate": "Nastavit jako aktivní",
+  "acct.active": "Aktivní",
+  "acct.rotation": "v rotaci",
+  "acct.rotationHint": "Přihlášené účty ChatGPT se používají střídavě (rotace); žádný z nich není jediným aktivním účtem.",
+  "acct.claudeHint": "Požadavky na Claude používají aktivní účet; ostatní účty zůstávají přihlášené a kdykoli je lze nastavit jako aktivní.",
+  "acct.newAccount": "Nový účet",
+  "acct.activated": "Aktivní účet Claude: {name}",
+  "prov.account": "Účet: {name}",
+  "prov.noAccount": "žádný přihlášený účet",
+  "prov.accountsRotation": "one {# účet v rotaci} few {# účty v rotaci} many {# účtu v rotaci} other {# účtů v rotaci}",
+  "prov.manageAccounts": "Spravovat v Účtech"
 }

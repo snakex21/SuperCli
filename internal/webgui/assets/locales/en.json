@@ -1531,5 +1531,18 @@
   "files.empty": "This folder is empty.",
   "phone.allow": "Allow access from my phone",
   "data.clearSessionsHint": "Permanently deletes every conversation. Project files, settings and API keys stay.",
-  "data.clearMemoryHint": "Permanently clears the global and project AI memory. Conversations, project files and API keys stay."
+  "data.clearMemoryHint": "Permanently clears the global and project AI memory. Conversations, project files and API keys stay.",
+  "acct.tabs": "Accounts by provider",
+  "acct.add": "Add account",
+  "acct.activate": "Set as active",
+  "acct.active": "Active",
+  "acct.rotation": "in rotation",
+  "acct.rotationHint": "Signed-in ChatGPT accounts are used in turn (rotation); there is no single active account.",
+  "acct.claudeHint": "Claude requests use the active account; the other accounts stay signed in and can be made active at any time.",
+  "acct.newAccount": "New account",
+  "acct.activated": "Active Claude account: {name}",
+  "prov.account": "Account: {name}",
+  "prov.noAccount": "no account signed in",
+  "prov.accountsRotation": "one {# account in rotation} other {# accounts in rotation}",
+  "prov.manageAccounts": "Manage in Accounts"
 }

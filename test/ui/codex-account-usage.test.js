@@ -55,9 +55,10 @@ test('only general Codex availability applies and server allowed remains authori
 });
 test('browser login can be reloaded manually from cached accounts without usage polling',async()=>{
  const h=fixture();let reads=0;
- h.c.j=async url=>{assert.equal(url,'/api/codex/accounts');reads++;return {accounts:[{label:'default',login_in_progress:reads===1,logged_in:reads>1}],usage_summary:{accounts:reads>1?1:0}};};
+ h.c.setAccountsTab('codex');
+ h.c.j=async url=>{if(url==='/api/claude/accounts')return {accounts:[]};assert.equal(url,'/api/codex/accounts');reads++;return {accounts:[{label:'default',login_in_progress:reads===1,logged_in:reads>1}],usage_summary:{accounts:reads>1?1:0}};};
  await h.c.sections.accounts();
- const reload=h.c.panelContent.children[0].children[0].children[0];
+ const group=h.c.panelContent.all('codex-accounts')[0],reload=group.children[0].children[0];
  assert.equal(reads,1);assert.match(h.c.panelContent.text(),/logging in/);
  await reload.click();assert.equal(reads,2);assert.equal(h.requests.length,0);
 });
@@ -89,7 +90,8 @@ test('limits renderer never schedules automatic refresh or exposes raw limits JS
 });
 
 test('GUI removal names the selected local account and uses scoped logout',async()=>{
- const h=fixture();h.c.j=async()=>({accounts:[{label:'personal',logged_in:true},{label:'work',logged_in:true}],usage_summary:{accounts:2}});
+ const h=fixture();h.c.setAccountsTab('codex');
+ h.c.j=async url=>url==='/api/claude/accounts'?{accounts:[]}:({accounts:[{label:'personal',logged_in:true},{label:'work',logged_in:true}],usage_summary:{accounts:2}});
  await h.c.sections.accounts();
  const buttons=h.c.panelContent.all('danger');assert.equal(buttons.length,2);assert.equal(buttons[1].textContent,'Remove account');
  await buttons[1].click();assert.deepEqual(JSON.parse(JSON.stringify(h.requests[0])),{url:'/api/codex/logout',body:{label:'work'}});

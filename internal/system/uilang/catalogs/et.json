@@ -1122,5 +1122,8 @@
   "effort.hint.advisor": "Nõustaja mõtlemistase. Tühi: sama mis põhimudelil. Ei muuda põhimudeli seadet.",
   "effort.hint.review": "Mõtlemistase vastuste kontrollimisel. Tühi: sama mis põhimudelil. Ei muuda põhimudeli seadet.",
   "effort.hint.darwin": "Darwini kandidaatide ja hindaja mõtlemistase. Tühi: sama mis põhimudelil. Ei muuda põhimudeli seadet.",
-  "task.stepCount": "one {# samm} other {# sammu}"
+  "task.stepCount": "one {# samm} other {# sammu}",
+  "acct.claudeTitle": "Claude’i kontod",
+  "acct.active": "aktiivne",
+  "tui.accounts.claudeHint": "päringud kasutavad aktiivset kontot · vahetamine ja lisamine GUI paneelis Kontod"
 }

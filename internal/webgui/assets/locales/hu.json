@@ -1531,5 +1531,18 @@
   "files.empty": "Ez a mappa üres.",
   "phone.allow": "Hozzáférés engedélyezése a telefonomról",
   "data.clearSessionsHint": "Véglegesen törli az összes beszélgetést. A projektfájlok, a beállítások és az API-kulcsok megmaradnak.",
-  "data.clearMemoryHint": "Véglegesen törli a globális és a projektszintű AI-memóriát. A beszélgetések, a projektfájlok és az API-kulcsok megmaradnak."
+  "data.clearMemoryHint": "Véglegesen törli a globális és a projektszintű AI-memóriát. A beszélgetések, a projektfájlok és az API-kulcsok megmaradnak.",
+  "acct.tabs": "Fiókok szolgáltatónként",
+  "acct.add": "Fiók hozzáadása",
+  "acct.activate": "Beállítás aktívként",
+  "acct.active": "Aktív",
+  "acct.rotation": "rotációban",
+  "acct.rotationHint": "A bejelentkezett ChatGPT-fiókok felváltva használatosak (rotáció); nincs egyetlen aktív fiók.",
+  "acct.claudeHint": "A Claude-kérések az aktív fiókot használják; a többi fiók bejelentkezve marad, és bármikor aktívvá tehető.",
+  "acct.newAccount": "Új fiók",
+  "acct.activated": "Aktív Claude-fiók: {name}",
+  "prov.account": "Fiók: {name}",
+  "prov.noAccount": "nincs bejelentkezett fiók",
+  "prov.accountsRotation": "one {# fiók rotációban} other {# fiók rotációban}",
+  "prov.manageAccounts": "Kezelés a Fiókokban"
 }

@@ -123,7 +123,7 @@ var claudeUsageBusy = false;
    it finishes the account simply appears: no separate screen, no model
    picker. Every view of the account (accounts, usage, statistics, cost
    dialog) is then refreshed in place, so an old "session expired" is gone. */
-var claudeLogin = {busy: false, controller: null};
+var claudeLogin = {busy: false, controller: null, add: false, account: ""};
 function refreshClaudeAccountViews() {
   var open = typeof overlay === "object" && overlay && !overlay.hidden &&
     typeof currentSection === "string" && typeof sections === "object" && sections;
@@ -132,14 +132,23 @@ function refreshClaudeAccountViews() {
   if (typeof renderStats === "function") renderStats();
   if (typeof refreshCostDetails === "function") refreshCostDetails();
 }
-async function startClaudeLogin() {
+// startClaudeLogin(): sign in again into the active account; {add: true}
+// adds one more account (never replacing a saved one); {account: label}
+// signs in again into that account (e.g. its session expired).
+async function startClaudeLogin(options) {
   if (claudeLogin.busy) return;
+  options = options || {};
   claudeLogin.busy = true;
+  claudeLogin.add = !!options.add;
+  claudeLogin.account = options.add ? "" : String(options.account || "");
   claudeLogin.controller = typeof AbortController === "function" ? new AbortController() : null;
   refreshClaudeAccountViews();
   try {
     var language = typeof ui !== "undefined" && ui ? ui.lang : "en";
-    var result = await j("/api/claude/login?lang=" + encodeURIComponent(language), {
+    var query = "?lang=" + encodeURIComponent(language);
+    if (options.add) query += "&add=1";
+    else if (options.account) query += "&account=" + encodeURIComponent(options.account);
+    var result = await j("/api/claude/login" + query, {
       method: "POST", signal: claudeLogin.controller ? claudeLogin.controller.signal : undefined,
       headers: {"Content-Type": "application/json"}, body: "{}"
     });
@@ -150,6 +159,8 @@ async function startClaudeLogin() {
     if (!e || e.name !== "AbortError") toast(e && e.message || String(e));
   } finally {
     claudeLogin.busy = false;
+    claudeLogin.add = false;
+    claudeLogin.account = "";
     claudeLogin.controller = null;
     refreshClaudeAccountViews();
   }
@@ -158,6 +169,7 @@ function cancelClaudeLogin() {
   if (claudeLogin.controller) claudeLogin.controller.abort();
 }
 function openClaudeLogin() {
+  if (typeof setAccountsTab === "function") setAccountsTab("claude");
   if (typeof overlay === "object" && overlay && overlay.hidden && typeof openPanel === "function") openPanel("accounts");
   startClaudeLogin();
 }
@@ -170,7 +182,10 @@ async function runClaudeUsageAction(action, button) {
   buttons.forEach(function (b) { b.disabled = true; });
   if (root) root.setAttribute("aria-busy", "true");
   try {
-    var updated = await jpost(action === "token" ? "/api/claude/refresh" : "/api/claude/usage", {});
+    // A dashboard of one saved account acts on that account; without one,
+    // on the active account.
+    var account = root && root.getAttribute("data-claude-account");
+    var updated = await jpost(action === "token" ? "/api/claude/refresh" : "/api/claude/usage", account ? {account: account} : {});
     if (updated && updated.ok === false && updated.usage_error) toast(updated.usage_error);
     else if (action === "token") toast(t("common.ok"));
     if (root && root.isConnected) {
@@ -203,14 +218,19 @@ function claudeActionButton(action, label) {
   return button;
 }
 
-function renderClaudeUsageDashboard(data, onUpdated) {
+// heading (optional) replaces the section title: the Accounts panel shows one
+// section per saved account, titled with that account.
+function renderClaudeUsageDashboard(data, onUpdated, heading) {
   data = data || {};
   var root = el("section", "usage-section claude-usage");
   // Keyed: a refresh patches the shown bars in place instead of rebuilding.
-  root.setAttribute("data-patch-key", "claude-usage");
+  // One section per account (Accounts panel) carries the account's label.
+  var account = heading && data.account ? String(data.account) : "";
+  root.setAttribute("data-patch-key", "claude-usage" + (account ? "|" + account : ""));
+  if (account) root.setAttribute("data-claude-account", account);
   if (onUpdated) root._onUpdated = onUpdated;
   var head = el("div", "usage-section-head");
-  head.appendChild(el("h3", "usage-section-title", t("claude.usage.title")));
+  head.appendChild(el("h3", "usage-section-title", heading || t("claude.usage.title")));
   var expired = !data.logged_in && !!data.session_expired;
   var actions = el("span", "claude-usage-actions");
   if (data.logged_in) {

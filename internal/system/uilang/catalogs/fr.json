@@ -1122,5 +1122,8 @@
   "effort.hint.advisor": "Niveau de raisonnement du conseiller. Vide : comme le modèle principal. Ne modifie pas le réglage du modèle principal.",
   "effort.hint.review": "Niveau de raisonnement pour la vérification des réponses. Vide : comme le modèle principal. Ne modifie pas le réglage du modèle principal.",
   "effort.hint.darwin": "Niveau de raisonnement des candidats Darwin et du juge. Vide : comme le modèle principal. Ne modifie pas le réglage du modèle principal.",
-  "task.stepCount": "one {# étape} other {# étapes}"
+  "task.stepCount": "one {# étape} other {# étapes}",
+  "acct.claudeTitle": "Comptes Claude",
+  "acct.active": "actif",
+  "tui.accounts.claudeHint": "les requêtes utilisent le compte actif · changer ou ajouter dans le panneau Comptes de la GUI"
 }

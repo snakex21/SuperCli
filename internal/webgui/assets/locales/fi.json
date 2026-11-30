@@ -1531,5 +1531,18 @@
   "files.empty": "Tämä kansio on tyhjä.",
   "phone.allow": "Salli käyttö puhelimestani",
   "data.clearSessionsHint": "Poistaa pysyvästi kaikki keskustelut. Projektitiedostot, asetukset ja API-avaimet säilyvät.",
-  "data.clearMemoryHint": "Tyhjentää pysyvästi yleisen ja projektin AI-muistin. Keskustelut, projektitiedostot ja API-avaimet säilyvät."
+  "data.clearMemoryHint": "Tyhjentää pysyvästi yleisen ja projektin AI-muistin. Keskustelut, projektitiedostot ja API-avaimet säilyvät.",
+  "acct.tabs": "Tilit palveluntarjoajittain",
+  "acct.add": "Lisää tili",
+  "acct.activate": "Aseta aktiiviseksi",
+  "acct.active": "Aktiivinen",
+  "acct.rotation": "kierrossa",
+  "acct.rotationHint": "Kirjautuneita ChatGPT-tilejä käytetään vuorotellen (kierto); yhtä aktiivista tiliä ei ole.",
+  "acct.claudeHint": "Claude-pyynnöt käyttävät aktiivista tiliä; muut tilit pysyvät kirjautuneina, ja minkä tahansa niistä voi asettaa aktiiviseksi milloin vain.",
+  "acct.newAccount": "Uusi tili",
+  "acct.activated": "Aktiivinen Claude-tili: {name}",
+  "prov.account": "Tili: {name}",
+  "prov.noAccount": "ei kirjautunutta tiliä",
+  "prov.accountsRotation": "one {# tili kierrossa} other {# tiliä kierrossa}",
+  "prov.manageAccounts": "Hallitse Tileissä"
 }

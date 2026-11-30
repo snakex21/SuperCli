@@ -1793,6 +1793,22 @@ button[data-sec="about"].has-update::after {
 .model-provider-tabs button:hover { color: var(--text); border-color: var(--muted); }
 .model-provider-tabs button.active { color: var(--text); border-color: var(--accent); background: var(--accent-soft); }
 .model-provider-tabs button small { color: var(--faint); font: var(--fs-xs) var(--mono); }
+/* Accounts panel: one tab per subscription provider, the account rows with
+   an "Active" / "in rotation" badge and an always-visible "Add account". */
+.accounts-tabs { margin-bottom: 18px; }
+.accounts-tabs button { font-size: var(--fs-sm); padding: 5px 12px; }
+.accounts-hint { margin: -4px 0 6px; white-space: normal; }
+.acct-badge {
+  display: inline-block; vertical-align: 1px; padding: 0 6px; border-radius: 999px;
+  border: 1px solid var(--line); font: var(--fs-xs) var(--mono); color: var(--muted);
+}
+.acct-badge.active { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 55%, var(--line)); }
+.claude-account-row.active-account .lr-title strong { color: var(--text); }
+.list-row.accounts-add { border-bottom: 0; }
+.list-row.accounts-add .lr-act button.accounts-add-button { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.list-row.accounts-add .lr-act button.accounts-add-button:hover { color: var(--text); border-color: var(--accent); }
+.list-row.accounts-add .lr-act button.accounts-add-button:disabled { opacity: .5; cursor: default; }
+.list-row .lr-act button.provider-accounts-link { color: var(--accent); }
 .model-settings-search { position: relative; padding: 9px 0 1px; }
 .model-settings-search .field-input {
   width: 100%; height: 32px; padding-left: 10px; font: var(--fs-sm) var(--mono);

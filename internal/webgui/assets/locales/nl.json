@@ -1531,5 +1531,18 @@
   "files.empty": "Deze map is leeg.",
   "phone.allow": "Toegang vanaf mijn telefoon toestaan",
   "data.clearSessionsHint": "Verwijdert alle gesprekken definitief. Projectbestanden, instellingen en API-sleutels blijven behouden.",
-  "data.clearMemoryHint": "Wist het globale en projectgeheugen van de AI definitief. Gesprekken, projectbestanden en API-sleutels blijven behouden."
+  "data.clearMemoryHint": "Wist het globale en projectgeheugen van de AI definitief. Gesprekken, projectbestanden en API-sleutels blijven behouden.",
+  "acct.tabs": "Accounts per provider",
+  "acct.add": "Account toevoegen",
+  "acct.activate": "Als actief instellen",
+  "acct.active": "Actief",
+  "acct.rotation": "in rotatie",
+  "acct.rotationHint": "Ingelogde ChatGPT-accounts worden om beurten gebruikt (rotatie); er is geen enkel actief account.",
+  "acct.claudeHint": "Claude-verzoeken gebruiken het actieve account; de andere accounts blijven ingelogd en kunnen op elk moment actief worden gemaakt.",
+  "acct.newAccount": "Nieuw account",
+  "acct.activated": "Actief Claude-account: {name}",
+  "prov.account": "Account: {name}",
+  "prov.noAccount": "geen account ingelogd",
+  "prov.accountsRotation": "one {# account in rotatie} other {# accounts in rotatie}",
+  "prov.manageAccounts": "Beheren in Accounts"
 }

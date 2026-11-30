@@ -1122,5 +1122,8 @@
   "effort.hint.advisor": "Nivelul de raționament al consilierului. Gol: la fel ca modelul principal. Nu modifică setarea modelului principal.",
   "effort.hint.review": "Nivelul de raționament la verificarea răspunsurilor. Gol: la fel ca modelul principal. Nu modifică setarea modelului principal.",
   "effort.hint.darwin": "Nivelul de raționament al candidaților Darwin și al evaluatorului. Gol: la fel ca modelul principal. Nu modifică setarea modelului principal.",
-  "task.stepCount": "one {# pas} few {# pași} other {# de pași}"
+  "task.stepCount": "one {# pas} few {# pași} other {# de pași}",
+  "acct.claudeTitle": "Conturi Claude",
+  "acct.active": "activ",
+  "tui.accounts.claudeHint": "cererile folosesc contul activ · schimbă sau adaugă în panoul Conturi din GUI"
 }
