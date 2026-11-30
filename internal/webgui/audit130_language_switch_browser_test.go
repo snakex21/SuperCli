@@ -11,6 +11,8 @@ import (
 // panel section that is safe to open offline. Raw catalog keys must never
 // be visible either.
 func TestAudit130LanguageSwitchLeavesNoStaleStrings(t *testing.T) {
+	// Own engine, server and browser: runs alongside the other browser tests.
+	t.Parallel()
 	app := audit130StartApp(t, 1400, 900)
 	app.setLanguage("en")
 	var failures []string

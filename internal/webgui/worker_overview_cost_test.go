@@ -15,6 +15,8 @@ import (
 // Production scripts versus the frozen pre-guard overview functions below.
 // Fake wire events, isolated browser/profile, no Engine or model.
 func TestWorkerOverviewUnchangedCostNativeBrowser(t *testing.T) {
+	// Own engine, server and browser: runs alongside the other browser tests.
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	en, err := assetsFS.ReadFile("assets/locales/en.json")

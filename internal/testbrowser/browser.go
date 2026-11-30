@@ -33,21 +33,22 @@ type Options struct {
 }
 
 type Browser struct {
-	cmd        *exec.Cmd
-	profileDir string
-	width      int
-	height     int
-	cdp        *cdpClient
-	waitDone   chan struct{}
-	waitErr    error // published by closing waitDone
-	scanDone   chan struct{}
-	output     *os.File
-	logMu      sync.Mutex
-	logTail    string
-	closeOnce  sync.Once
-	closeDone  chan struct{}
-	closeErr   error
-	scope      *childproc.Scope
+	releaseSlot func() // frees this browser's slot in browserSlots
+	cmd         *exec.Cmd
+	profileDir  string
+	width       int
+	height      int
+	cdp         *cdpClient
+	waitDone    chan struct{}
+	waitErr     error // published by closing waitDone
+	scanDone    chan struct{}
+	output      *os.File
+	logMu       sync.Mutex
+	logTail     string
+	closeOnce   sync.Once
+	closeDone   chan struct{}
+	closeErr    error
+	scope       *childproc.Scope
 }
 
 type Page struct {
@@ -99,10 +100,27 @@ func viewportSize(width, height int) error {
 // Start launches a headless process with its own temporary profile. Readiness is
 // the DevTools line on a single merged stdout/stderr pipe, never port polling.
 // The context bounds startup and also closes the owned browser on cancellation.
-func Start(ctx context.Context, opts Options) (*Browser, error) {
+// browserSlots bounds how many browsers one process runs at once: browser
+// tests run in parallel, and twenty headless Chromes starting together on a
+// loaded machine made each one slow enough to miss its startup deadline.
+var browserSlots = make(chan struct{}, max(4, runtime.NumCPU()/2))
+
+func Start(ctx context.Context, opts Options) (result *Browser, err error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	select {
+	case browserSlots <- struct{}{}:
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+	var releaseOnce sync.Once
+	release := func() { releaseOnce.Do(func() { <-browserSlots }) }
+	defer func() {
+		if result == nil {
+			release() // not started: the slot is free again
+		}
+	}()
 	if opts.Width == 0 {
 		opts.Width = 1280
 	}
@@ -136,7 +154,8 @@ func Start(ctx context.Context, opts Options) (*Browser, error) {
 	}
 	args = append(append(args, opts.Args...), "about:blank")
 	b := &Browser{cmd: exec.Command(executable, args...), profileDir: profile, width: opts.Width, height: opts.Height,
-		waitDone: make(chan struct{}), scanDone: make(chan struct{}), closeDone: make(chan struct{}), output: reader}
+		waitDone: make(chan struct{}), scanDone: make(chan struct{}), closeDone: make(chan struct{}), output: reader,
+		releaseSlot: release}
 	b.cmd.Stdout, b.cmd.Stderr = writer, writer
 	var startErr error
 	if opts.Scoped {
@@ -399,6 +418,9 @@ func (p *Page) Screenshot(ctx context.Context) ([]byte, error) {
 // profile. It is safe to call more than once, including after cancellation.
 func (b *Browser) Close() error {
 	b.closeOnce.Do(func() {
+		if b.releaseSlot != nil {
+			defer b.releaseSlot()
+		}
 		defer close(b.closeDone)
 		var errs []error
 		if b.cdp != nil {

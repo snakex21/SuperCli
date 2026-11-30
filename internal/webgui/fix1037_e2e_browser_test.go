@@ -228,6 +228,8 @@ func TestFix1037QueuedMessageStaysVisibleOnNormalTurn(t *testing.T) {
 // Item 3, automatic-turn variant: the message is queued while a server-started
 // wake-up turn (a remote run in this view) is running.
 func TestFix1037QueuedMessageStaysVisibleAfterWakeTurn(t *testing.T) {
+	// Own engine, server and browser: runs alongside the other browser tests.
+	t.Parallel()
 	p := newFix1037Provider(0)
 	p.holdWake.Store(true)
 	app := fix1037StartApp(t, p)
@@ -260,6 +262,8 @@ func TestFix1037QueuedMessageStaysVisibleAfterWakeTurn(t *testing.T) {
 // Item 3 with a coordinator that delegated a worker in the same turn: the
 // queued message gets its normal turn while the worker reports progress.
 func TestFix1037QueuedMessageStaysVisibleWithWorkers(t *testing.T) {
+	// Own engine, server and browser: runs alongside the other browser tests.
+	t.Parallel()
 	p := newFix1037Provider(2)
 	app := fix1037StartApp(t, p)
 	app.eval(fix1037Observe, nil)
@@ -303,6 +307,8 @@ const fix1037CutChat = `(()=>{const f=window.fetch;window.fetch=function(u,o){co
  return f.call(this,u,o);};return true;})()`
 
 func TestFix1037QueuedMessageStaysVisibleWhenFollowedBySync(t *testing.T) {
+	// Own engine, server and browser: runs alongside the other browser tests.
+	t.Parallel()
 	p := newFix1037Provider(0)
 	app := fix1037StartApp(t, p)
 	app.eval(fix1037Observe, nil)
@@ -343,6 +349,8 @@ const fix1037HideShow = `(async()=>{if(!window.__hiddenPatched){window.__hiddenP
  window.__hidden=false;document.dispatchEvent(new Event('visibilitychange'));return true;})()`
 
 func TestFix1037QueuedMessageStaysVisibleAfterWindowRefocus(t *testing.T) {
+	// Own engine, server and browser: runs alongside the other browser tests.
+	t.Parallel()
 	p := newFix1037Provider(0)
 	app := fix1037StartApp(t, p)
 	app.eval(fix1037Observe, nil)
@@ -379,6 +387,8 @@ func TestFix1037QueuedMessageStaysVisibleAfterWindowRefocus(t *testing.T) {
 // turn end and both try to start the queued message; the one that loses the
 // durable claim must keep showing the message until the winner's run appears.
 func TestFix1037QueuedMessageStaysVisibleInSecondView(t *testing.T) {
+	// Own engine, server and browser: runs alongside the other browser tests.
+	t.Parallel()
 	p := newFix1037Provider(0)
 	app := fix1037StartApp(t, p)
 	app.send("first message")
@@ -478,6 +488,8 @@ status:document.querySelector('#run-status').textContent};})()`
 // refresh rebuilds the run's tool calls; liveness and the stall warning show;
 // the worker panel never blinks when the worker finishes.
 func TestFix1037BackgroundWorkerLivenessEndToEnd(t *testing.T) {
+	// Own engine, server and browser: runs alongside the other browser tests.
+	t.Parallel()
 	p := newFix1037Provider(3)
 	app := fix1037StartApp(t, p)
 	app.send("SPAWN one worker")
@@ -573,6 +585,8 @@ return true;})()`
 // around the end of the coordinator's turn while a message is queued, so the
 // automatic wake-up turn races the queued message's turn.
 func TestFix1037QueuedMessageSingleViewRacesWakeTurn(t *testing.T) {
+	// Own engine, server and browser: runs alongside the other browser tests.
+	t.Parallel()
 	for _, offset := range []time.Duration{-150 * time.Millisecond, 0, 120 * time.Millisecond, 600 * time.Millisecond} {
 		t.Run(offset.String(), func(t *testing.T) { fix1037SingleViewRace(t, offset, 0, 4*time.Second) })
 	}
@@ -586,6 +600,7 @@ func TestFix1037QueuedMessageSingleViewRacesWakeTurn(t *testing.T) {
 }
 
 func fix1037SingleViewRace(t *testing.T, offset, chatDelay, wakeHold time.Duration) {
+	t.Parallel() // each subtest has its own app and browser
 	p := newFix1037Provider(0)
 	p.slowQueued.Store(int64(3 * time.Second))
 	app := fix1037StartApp(t, p)

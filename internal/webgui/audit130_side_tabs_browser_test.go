@@ -10,6 +10,8 @@ import (
 // Chrome at real window widths, with the real boot sequence (compact/mobile
 // classes, sidebar overlay) instead of an isolated CSS fixture.
 func TestAudit130SideTabsRealLayoutAcrossWidthsAndLanguages(t *testing.T) {
+	// Own engine, server and browser: runs alongside the other browser tests.
+	t.Parallel()
 	app := audit130StartApp(t, 1600, 900)
 	var failures, scrolled []string
 	for _, lang := range []string{"en", "pl", "de", "bg"} {

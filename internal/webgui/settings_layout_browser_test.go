@@ -16,6 +16,8 @@ import (
 // and no control is wider than its row, at several window widths; the reset
 // row keeps a gap and the Accounts panel shows it too.
 func TestSettingsRowsAndResetRowLayoutNativeBrowser(t *testing.T) {
+	// Own engine, server and browser: runs alongside the other browser tests.
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	srv := newTestServer(t, false)

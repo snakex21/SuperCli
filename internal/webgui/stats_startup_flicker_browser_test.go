@@ -18,6 +18,8 @@ import (
 // never drops to 0 after the first paint, and a warm start paints the
 // cached blocks at once.
 func TestStatsPanelStartupHasNoBlankPhaseNativeBrowser(t *testing.T) {
+	// Own engine, server and browser: runs alongside the other browser tests.
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	srv := newTestServer(t, false)
@@ -132,6 +134,8 @@ await new Promise(r=>setTimeout(r,2500));return window.__statsFrames;})()`, &fra
 // cold start, a warm start with an EMPTY cached snapshot, a warm start with
 // an OLD cached snapshot, and renders that keep superseding each other.
 func TestStatsPanelAlwaysFillsWithFreshDataNativeBrowser(t *testing.T) {
+	// Own engine, server and browser: runs alongside the other browser tests.
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	srv := newTestServer(t, false)

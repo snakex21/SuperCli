@@ -24,6 +24,8 @@ import (
 //     opened, shown and highlighted, and stays open through live updates;
 //   - a worker whose card is loaded opens without the view jumping.
 func TestLongBusyHistoryPagingAndWorkerJumpNativeBrowser(t *testing.T) {
+	// Own engine, server and browser: runs alongside the other browser tests.
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Second)
 	defer cancel()
 	srv := newTestServer(t, false)

@@ -36,6 +36,8 @@ func audit130ShowCard(app *audit130App, id string, similar bool) {
 }
 
 func TestAudit130ApprovalCardKeysAndLayout(t *testing.T) {
+	// Own engine, server and browser: runs alongside the other browser tests.
+	t.Parallel()
 	app := audit130StartApp(t, 1280, 900)
 	app.setLanguage("pl")
 	var failures []string

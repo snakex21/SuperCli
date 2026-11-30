@@ -16,6 +16,8 @@ import (
 // model changes and the user switches conversation and back. No row may go
 // from a real value to "—" or empty within the same conversation.
 func TestStatsRowsNeverFallBackToDashesNativeBrowser(t *testing.T) {
+	// Own engine, server and browser: runs alongside the other browser tests.
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
 	srv := newTestServer(t, false)

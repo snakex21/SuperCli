@@ -20,6 +20,8 @@ import (
 // warm cache and a large conversation reopened as the last one, no stat row
 // that showed a value may show "—" afterwards.
 func TestStatsBootNeverShowsDashesNativeBrowser(t *testing.T) {
+	// Own engine, server and browser: runs alongside the other browser tests.
+	t.Parallel()
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
 	srv := newTestServer(t, false)

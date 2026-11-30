@@ -9,6 +9,8 @@ import (
 // control panel) in headless Chrome, English and Polish.
 
 func TestAudit130NarrowWindowNoHorizontalOverflow(t *testing.T) {
+	// Own engine, server and browser: runs alongside the other browser tests.
+	t.Parallel()
 	app := audit130StartApp(t, 1280, 900)
 	var failures []string
 	for _, lang := range []string{"en", "pl"} {

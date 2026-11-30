@@ -84,6 +84,8 @@ func (p *audit130MockProvider) count() int {
 // notice, and after the retry succeeds the reply arrives and the run status
 // returns to Ready (no stale "retrying"/"working" text).
 func TestAudit130GUIRetryStatusWhileProviderThrottles(t *testing.T) {
+	// Own engine, server and browser: runs alongside the other browser tests.
+	t.Parallel()
 	for _, status := range []int{http.StatusTooManyRequests, http.StatusServiceUnavailable} {
 		t.Run(fmt.Sprint(status), func(t *testing.T) {
 			mock := &audit130MockProvider{fail: 2, status: status, release: make(chan struct{})}
