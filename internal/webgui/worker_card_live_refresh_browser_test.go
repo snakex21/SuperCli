@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -124,17 +126,65 @@ check(bar.hidden,'revoke did not hide the grant');
 		t.Fatal("revoke in the panel left the grant on")
 	}
 
+	// The measurement lock line must never move the chat or the composer
+	// (it used to sit in the composer's flow: the whole GUI jumped when it
+	// appeared, ticked or left). Positions must match to 0 px.
+	shot := func(name string) {
+		dir := os.Getenv("SUPERCLI_UI_SHOTS")
+		if dir == "" {
+			return
+		}
+		png, err := page.Screenshot(ctx)
+		if err != nil {
+			t.Fatalf("screenshot %s: %v", name, err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name+".png"), png, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
 	run("bench slot line", `
 updateWorkerOverview('worker-900','code','running','bench',workerCardFor('worker-900'));
 var st=await j('/api/bench-slot?session='+encodeURIComponent(SID));
 check(st&&st.holder==='','free slot reported as held: '+JSON.stringify(st));
-setBenchSlot(SID,'worker-527',Date.now()-220000);
+var settle=async function(){void document.body.offsetHeight;await new Promise(r=>setTimeout(r,30));};
+var frame=function(){var r=function(q){var e=document.querySelector(q);if(!e)return 'none';var b=e.getBoundingClientRect();return [b.top,b.bottom,b.left,b.height].join(',');};
+  return [r('#composer'),r('#stage'),r('#worker-overview'),r('.composer-wrap'),r('#stream'),document.getElementById('stage').scrollTop].join('|');};
+await settle();
+`)
+	shot("bench-slot-before")
+	run("bench slot line shown", `
+var settle=async function(){void document.body.offsetHeight;await new Promise(r=>setTimeout(r,30));};
+var frame=function(){var r=function(q){var e=document.querySelector(q);if(!e)return 'none';var b=e.getBoundingClientRect();return [b.top,b.bottom,b.left,b.height].join(',');};
+  return [r('#composer'),r('#stage'),r('#worker-overview'),r('.composer-wrap'),r('#stream'),document.getElementById('stage').scrollTop].join('|');};
+await settle();var before=frame();window.__benchBefore=before;
+setBenchSlot(SID,'worker-527',Date.now()-220000);await settle();
 var line=document.querySelector('.bench-slot-line');
 check(line&&!line.hidden&&/worker-527/.test(line.textContent)&&/3:4\d/.test(line.textContent),'bench line: '+(line&&line.textContent));
-check(workerProgressText('waiting for the bench slot of worker-527 (1:12)').indexOf('worker-527 (1:12)')>=0,'queue text');
-setBenchSlot(SID,'',0);
-check(line.hidden,'line stayed after release');
+check(line.getBoundingClientRect().height>0,'bench line is not visible');
+check(frame()===window.__benchBefore,'the bench line moved the layout: '+window.__benchBefore+' -> '+frame());
+var node=line;
+setBenchSlot(SID,'worker-537',Date.now()-16000);await settle();
+check(document.querySelector('.bench-slot-line')===node&&/worker-537/.test(node.textContent)&&/0:1\d/.test(node.textContent),'bench line was re-created or not updated: '+node.textContent);
+check(frame()===window.__benchBefore,'updating the bench line moved the layout');
+window.__benchNode=node;
 `)
+	shot("bench-slot-shown")
+	run("bench slot line released", `
+var settle=async function(){void document.body.offsetHeight;await new Promise(r=>setTimeout(r,30));};
+var frame=function(){var r=function(q){var e=document.querySelector(q);if(!e)return 'none';var b=e.getBoundingClientRect();return [b.top,b.bottom,b.left,b.height].join(',');};
+  return [r('#composer'),r('#stage'),r('#worker-overview'),r('.composer-wrap'),r('#stream'),document.getElementById('stage').scrollTop].join('|');};
+check(workerProgressText('waiting for the bench slot of worker-527 (1:12)').indexOf('worker-527 (1:12)')>=0,'queue text');
+await settle();window.__benchBefore=frame();
+setBenchSlot(SID,'',0);await settle();
+var line=window.__benchNode;
+check(line.hidden,'line stayed after release');
+check(frame()===window.__benchBefore,'releasing the bench line moved the layout');
+setBenchSlot(SID,'worker-538',Date.now());await settle();
+check(document.querySelector('.bench-slot-line')===line&&!line.hidden,'bench line re-created on the next lock');
+check(frame()===window.__benchBefore,'a second lock moved the layout');
+setBenchSlot(SID,'',0);
+`)
+	shot("bench-slot-after")
 
 	run("waiting reports in the session list", `
 await loadSessions();

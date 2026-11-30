@@ -1722,7 +1722,7 @@ function renderAutoResumeGrant() {
   bar.hidden = false;
 }
 // The conversation's exclusive benchmark slot: "Pomiar: worker-527 · 3:40"
-// under the worker panel while a worker holds it.
+// floating above the composer area while a worker holds it.
 var benchSlotState = {session: "", holder: "", since: 0, timer: null};
 function setBenchSlot(session, holder, sinceMS) {
   benchSlotState.session = session || "";
@@ -1748,8 +1748,16 @@ function renderBenchSlot() {
     if (benchSlotState.timer) { clearInterval(benchSlotState.timer); benchSlotState.timer = null; }
     return;
   }
-  if (!line) line = panel._benchSlot = el("div", "bench-slot-line");
-  if (line.parentNode !== panel.parentNode || line.previousSibling !== panel) panel.parentNode.insertBefore(line, panel.nextSibling);
+  // One node, created once and kept in a zero-height dock at the top of the
+  // composer area (it takes no layout space); later renders only update text.
+  if (!line) {
+    line = panel._benchSlot = el("div", "bench-slot-line");
+    if (typeof line.setAttribute === "function") line.setAttribute("role", "status");
+  }
+  var dock = panel._benchSlotDock;
+  if (!dock) dock = panel._benchSlotDock = el("div", "bench-slot-dock");
+  if (dock.parentNode !== panel.parentNode) panel.parentNode.insertBefore(dock, panel.parentNode.firstChild);
+  if (line.parentNode !== dock) dock.appendChild(line);
   var paint = function () {
     var secs = Math.max(0, Math.floor((Date.now() - benchSlotState.since) / 1000));
     var clock = Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
