@@ -1527,7 +1527,7 @@ function renderWorkerTotal(item) {
 // After stream/history boundaries, reconcile only displayed worker IDs.
 // Healthy progress stays event-driven; no model calls or global-worker imports.
 var workerStatusEpoch = 0, workerStatusTimer = null, workerStatusRequest = null;
-var workerStatusArmed = false, workerStatusFailures = 0;
+var workerStatusArmed = false, workerStatusFailures = 0, WORKER_STATUS_UNKNOWN_AFTER = 3;
 function workerStatusScope() {
   return (typeof activeSessionID === "string" ? activeSessionID : "") + "/" + (typeof projectEpoch === "number" ? projectEpoch : 0);
 }
@@ -1550,6 +1550,14 @@ function workerActivityText(activity) {
   if (!activity || !activity.tool) return "";
   var info = toolHint(activity.tool, activity.args || "{}");
   return (info.name || activity.tool) + (info.hint ? " · " + info.hint : "");
+}
+// The registry says the worker is busy (its run holds the worker, so the
+// coordinator's send_message refuses a follow-up): working or queued.
+function workerSnapshotBusy(worker) { return !!worker && (worker.status === "running" || worker.status === "created"); }
+// This conversation's worker is busy in a run newer than the bound card's.
+function workerSnapshotNewerOwnRun(worker, binding) {
+  return workerSnapshotBusy(worker) && !!binding.run && (Number(worker.run) || 0) > binding.run &&
+    !!worker.session && worker.session === activeSessionID;
 }
 function markWorkerStatusUnconfirmed(binding, mismatch) {
   var row = binding.row;
@@ -1807,8 +1815,17 @@ function applyWorkerStatusSnapshot(workers, bindings, serverNow, livenessOnly) {
     if (livenessOnly) {
       // During a live turn its events own the card's state; the snapshot only
       // adds what events cannot show (model progress, last activity).
-      if (worker && binding.run && Number(worker.run) === binding.run) applyWorkerLivenessSnapshot(row, worker, serverNow);
-      return;
+      // Except when the registry (the coordinator's own source of truth)
+      // says this worker is busy and the card cannot know it from events: a
+      // card a transient poll left "unconfirmed", or one that missed the
+      // start of a newer run. A worker in a long, silent command (a 30 min
+      // build) sends no events that could repair it, so the snapshot does.
+      var sameRun = !!(worker && binding.run && Number(worker.run) === binding.run);
+      var confirm = (sameRun && row._workerStatusUnconfirmed && workerSnapshotBusy(worker)) || workerSnapshotNewerOwnRun(worker, binding);
+      if (!confirm) {
+        if (sameRun) applyWorkerLivenessSnapshot(row, worker, serverNow);
+        return;
+      }
     }
     if (!worker) {
       // Missing twice in a row: no runner exists for this card any more.
@@ -1830,6 +1847,13 @@ function applyWorkerStatusSnapshot(workers, bindings, serverNow, livenessOnly) {
       // is working, or already finished, is never left "unconfirmed".
       if (run > 0) row._taskRun = binding.run = run;
       if (worker.status === "running" || worker.status === "created") markWorkerActivityLive(row);
+    } else if (workerSnapshotNewerOwnRun(worker, binding)) {
+      // This conversation's worker is busy in a run newer than the card's
+      // (runs of one worker never overlap, so the card's run is over and its
+      // start was missed, e.g. while the view was rebuilt). The card follows
+      // the run the coordinator sees, instead of an endless "unconfirmed".
+      adopted = true;
+      row._taskRun = binding.run = run;
     }
     // A newer finished run proves this card's (older) run is over too.
     if (worker.status === "interrupted" || (binding.run && run > binding.run && workerStatusTerminal(worker.status))) {
@@ -1845,9 +1869,12 @@ function applyWorkerStatusSnapshot(workers, bindings, serverNow, livenessOnly) {
     var status = queued ? "running" : workerShownStatus(worker.status, worker.review);
     if (status !== "running" && !workerStatusTerminal(status)) { markWorkerStatusUnconfirmed(binding, false); return; }
     if (workerStatusTerminal(row._taskStatus)) return;
+    var recovered = row._workerStatusUnconfirmed;
     row._workerSnapshotMismatch = false;
     row._workerStatusUnconfirmed = false;
     setTaskStatus(row, status);
+    // "Unconfirmed" stopped the card's clock; a confirmed run ticks again.
+    if (recovered && status === "running" && !queued && !row._clock && row._updateElapsed) row._clock = rowClockInterval(row, row._updateElapsed);
     if (worker.activity && (row._taskActivitySerial || 0) === binding.activity) {
       var activity = workerActivityText(worker.activity);
       if (activity) row._taskActivity = activity;
@@ -1916,7 +1943,10 @@ function refreshWorkerStatusSnapshot() {
   }).catch(function () {
     if (epoch !== workerStatusEpoch || scope !== workerStatusScope() || document.hidden) return;
     workerStatusFailures++;
-    if (livenessOnly) return;
+    // One failed or slow request says nothing about the workers: they keep
+    // their last confirmed state. Only a source that stays unreachable
+    // (three polls in a row, about 15 s) makes their state truly unknown.
+    if (livenessOnly || workerStatusFailures < WORKER_STATUS_UNKNOWN_AFTER) return;
     bindings.forEach(function (binding) { markWorkerStatusUnconfirmed(binding, false); });
   }).finally(function () {
     if (workerStatusRequest !== request) return;
@@ -4079,7 +4109,9 @@ function findTaskRow(taskID, agentName, parentCallID, run) {
     // the worker it started must keep reaching it (1.0.36 dropped it, so the
     // card said "working" while nothing ever appeared).
     var rebuilt = taskID && workerRows[taskID];
-    return rebuilt && rebuilt._parentCallID === parentCallID ? rebuilt : null;
+    // A card that adopted the worker's current run from a status snapshot
+    // (its own start was missed) keeps receiving that run's progress.
+    return rebuilt && (rebuilt._parentCallID === parentCallID || (run > 0 && rebuilt._taskRun === run)) ? rebuilt : null;
   }
   if (taskID && workerRows[taskID]) {
     var latest = workerRows[taskID];

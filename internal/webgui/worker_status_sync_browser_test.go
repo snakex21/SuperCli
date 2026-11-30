@@ -230,6 +230,48 @@ reset();row=start('worker-22',1,'queued-call');nextWorkers=[Object.assign(snapsh
 row._clock&&clearInterval(row._clock);row._clock=null;await resumeWorkerStatusSync();
 check(row._stat.textContent===t('task.queued')&&workerOverview['worker-22'].status==='running','queued worker not labelled: '+row._stat.textContent);
 
+// Reported 1.0.45: a worker busy in a long, silent command (a 20-40 min zig
+// build sends no events) showed "Status unconfirmed" in the worker panel
+// while the coordinator's registry said it was running and refused a
+// follow-up. A transient poll failure marked it unknown, and during the
+// coordinator's live turn the liveness-only polls never repaired it. No real
+// time passes: polls are called directly and the request is a fake.
+reset();row=start('worker-552',4,'wave2h');
+emit({type:'worker_progress',id:'worker-552',name:'code',kind:'tool_call',run:4,parent_call_id:'wave2h',call_id:'zig',tool:'process_session',args:JSON.stringify({command:'zig build -Doptimize=ReleaseSafe'})});
+function busy(run,session){var s=Object.assign(snapshot('worker-552',run,'running','x'),{session:session||'fixture',phase:'tool',phase_tool:'process_session',phase_since:Date.now()-40*60000,last_progress_at:Date.now()-40*60000});delete s.activity;return s;}
+var ok=function(){requests++;return Promise.resolve({workers:nextWorkers,server_now:Date.now()});};
+var offline=function(){requests++;return Promise.reject(Error('slow server'));};
+j=ok;nextWorkers=[busy(4)];await resumeWorkerStatusSync();
+var busyItem=workerOverview['worker-552'],busyButton=busyItem.button;
+check(busyItem.status==='running','busy worker not running at first: '+busyItem.status);
+// One failed request is not evidence: the worker keeps its confirmed state.
+j=offline;await refreshWorkerStatusSnapshot();
+check(busyItem.status==='running'&&row._stat.textContent!==t('task.statusUnconfirmed'),'one failed poll made a busy worker unconfirmed');
+// A source that stays unreachable really leaves the state unknown.
+await refreshWorkerStatusSnapshot();await refreshWorkerStatusSnapshot();
+check(busyItem.status==='unknown','unreachable status source still claims a verified state');
+// The coordinator's turn is live and the build still emits nothing: the
+// registry (what the coordinator's busy check reads) confirms it running.
+streaming=true;runFinishing=false;j=ok;nextWorkers=[busy(4)];await refreshWorkerStatusSnapshot();
+check(busyItem.status==='running','live-turn snapshot left a busy silent worker unconfirmed: '+busyItem.status);
+check(busyItem.state.textContent!==t('task.statusUnconfirmed')&&row._stat.textContent!==t('task.statusUnconfirmed'),'unconfirmed label kept for a busy worker');
+check(row.classList.contains('running')&&row._clock!==null,'confirmed busy card does not tick');
+// (The 1 s label debounce needs real time to pass; this test uses none.)
+row._liveShown=null;renderWorkerLiveness(row);
+check(!busyItem.live.hidden&&busyItem.live.textContent.indexOf(t('activity.build'))===0,'busy worker shows no current activity: '+busyItem.live.textContent);
+check(workerOverview['worker-552'].button===busyButton&&busyButton.isConnected,'panel row was re-created instead of updated in place');
+// A newer run whose start the card missed (e.g. a rebuilt view): the card
+// follows the run the registry reports, live turn or not, and its progress.
+nextWorkers=[busy(5)];await refreshWorkerStatusSnapshot();
+check(busyItem.status==='running'&&row._taskRun===5,'newer busy run of this conversation left the card unconfirmed: '+busyItem.status);
+emit({type:'worker_progress',id:'worker-552',name:'code',kind:'tool_call',run:5,parent_call_id:'missed-call',call_id:'zig-2',tool:'read_lines',args:JSON.stringify({file:'stage3-debug-final.log'})});
+check(busyItem.activity.includes('stage3-debug-final.log'),'progress of the adopted run did not reach the card');
+streaming=false;reset();row=start('worker-553',1,'idle-turn');nextWorkers=[Object.assign(busy(2),{id:'worker-553'})];await resumeWorkerStatusSync();
+check(workerOverview['worker-553'].status==='running'&&row._taskRun===2&&workerStatusTimer!==null,'newer busy run between turns not followed: '+workerOverview['worker-553'].status);
+// Another conversation's busy worker with the same id is still not adopted.
+reset();row=start('worker-554',1,'foreign');nextWorkers=[Object.assign(busy(2,'other-chat'),{id:'worker-554'})];await resumeWorkerStatusSync();
+check(workerOverview['worker-554'].status==='unknown'&&row._taskRun===1,'foreign busy worker adopted');
+
 // Activity explains what was recorded, without treating model steps as tool calls.
 reset();var activityRow=start('worker-50',1,'activity-call');
 check(activityRow.querySelector('.task-activity-empty').textContent===t('task.activityWaiting'),'new worker has an unexplained empty activity section');
