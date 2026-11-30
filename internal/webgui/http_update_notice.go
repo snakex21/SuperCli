@@ -36,7 +36,7 @@ func (s *Server) handleUpdateNotice(w http.ResponseWriter, r *http.Request) {
 		if s.updateFactory != nil {
 			manager, err = s.updateFactory()
 		} else {
-			manager, err = updater.New()
+			manager, err = newApplicationUpdater()
 		}
 		if err != nil {
 			return updater.State{}, err

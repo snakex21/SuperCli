@@ -50,7 +50,7 @@ func newClaudeWithOptions(cfg AnthropicConfig, dataDir string, opts claudeauth.O
 
 // claudeAPIBase is where pooled Claude requests go; tests point it at a local
 // mock (OAuth credentials are otherwise only ever sent to claudeauth.BaseURL).
-var claudeAPIBase = claudeauth.BaseURL
+var claudeAPIBase = ""
 
 // ClaudePool is the Claude provider over all saved accounts in the rotation.
 type ClaudePool struct {
@@ -112,7 +112,11 @@ func (p *ClaudePool) current() (*RouterProvider, error) {
 	for _, label := range labels {
 		mgr := claudeauth.NewManagerFor(p.dataDir, label, p.opts)
 		cfg := p.cfg
-		cfg.BaseURL, cfg.APIKey, cfg.Tokens = claudeAPIBase, "", mgr
+		base := claudeAPIBase
+		if base == "" {
+			base = claudeauth.APIBase()
+		}
+		cfg.BaseURL, cfg.APIKey, cfg.Tokens = base, "", mgr
 		ap, err := NewAnthropic(cfg)
 		if err != nil {
 			return nil, err
@@ -272,7 +276,7 @@ func claudeOAuthRequest(body []byte, encode bool) ([]byte, error) {
 // ListClaudeModels fetches the authenticated native inventory, including all
 // pages. It never substitutes guessed model IDs after an upstream rejection.
 func ListClaudeModels(ctx context.Context, dataDir string) ([]string, error) {
-	return listClaudeModels(ctx, claudeauth.BaseURL, claudeauth.NewManager(dataDir, claudeauth.Options{}), &http.Client{Timeout: ProviderDiscoveryTimeout})
+	return listClaudeModels(ctx, claudeauth.APIBase(), claudeauth.NewManager(dataDir, claudeauth.Options{}), &http.Client{Timeout: ProviderDiscoveryTimeout})
 }
 
 func listClaudeModels(ctx context.Context, base string, tokens AnthropicTokenSource, client *http.Client) ([]string, error) {

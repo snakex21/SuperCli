@@ -16,6 +16,11 @@ type applicationUpdater interface {
 	Install(context.Context) (updater.State, error)
 }
 
+// newApplicationUpdater builds the release updater (GitHub releases). Tests
+// of this package replace it (netguard_test.go): a GUI booted in a test must
+// not ask GitHub for the latest release.
+var newApplicationUpdater = func() (applicationUpdater, error) { return updater.New() }
+
 func (s *Server) handleUpdate(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	fail := func(status int, code string, err error) {
@@ -71,7 +76,7 @@ func (s *Server) handleUpdate(w http.ResponseWriter, r *http.Request) {
 	if s.updateFactory != nil {
 		manager, err = s.updateFactory()
 	} else {
-		manager, err = updater.New()
+		manager, err = newApplicationUpdater()
 	}
 	code := map[string]string{"check": "update.checkFailed", "download": "update.downloadFailed", "install": "update.installFailed"}[action]
 	if err != nil {

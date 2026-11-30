@@ -280,3 +280,13 @@ func (m *Manager) UnavailableUntil(now time.Time) (time.Time, bool) {
 	}
 	return until, !until.IsZero()
 }
+
+// APIBase is where Claude API requests (messages, models) go: BaseURL, or
+// <base>/v1 of the development/test mock named by DevAuthBaseEnv, so a test
+// that signs in against a mock never sends a request to the real API.
+func APIBase() string {
+	if base := strings.TrimRight(os.Getenv(DevAuthBaseEnv), "/"); base != "" {
+		return base + "/v1"
+	}
+	return BaseURL
+}
