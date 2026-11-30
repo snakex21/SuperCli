@@ -67,6 +67,10 @@ func TestRuntimeGolden_Batch(t *testing.T) {
 			offlinePricing(t)
 			saveAppGlobals(t)
 			home, dataDir := goldentest.Fixture(t, p)
+			// Registered after the fixture's temp dirs, so it runs before
+			// their removal: the pricing refresh started by the run writes
+			// into dataDir in the background.
+			t.Cleanup(pricingRefreshes.Wait)
 			n := goldentest.NewNormalizer(home, dataDir)
 			flags := goldenFlags(home, dataDir)
 			// parseCLIFlags default: coordinator mode on.
@@ -110,6 +114,10 @@ func TestRuntimeGolden_TUI(t *testing.T) {
 			offlinePricing(t)
 			saveAppGlobals(t)
 			home, dataDir := goldentest.Fixture(t, p)
+			// Registered after the fixture's temp dirs, so it runs before
+			// their removal: the pricing refresh started by the run writes
+			// into dataDir in the background.
+			t.Cleanup(pricingRefreshes.Wait)
 			n := goldentest.NewNormalizer(home, dataDir)
 			rt := assembleInteractiveForGolden(t, goldenFlags(home, dataDir))
 			n.Literal(rt.sessionID, "sess-<ID>")

@@ -1,6 +1,8 @@
 package app
 
 import (
+	"sync"
+
 	"supercli/internal/account/pricing"
 	"supercli/internal/llm"
 )
@@ -25,7 +27,9 @@ func applyPricingStartup(dataDir string, caps *llm.CapabilityRegistry) {
 		if !pricing.HasContextMetadata(cachedPrices) {
 			fetcher := pricing.NewFetcher(dataDir)
 			capsSnapshot := caps.All()
+			pricingRefreshes.Add(1)
 			go func() {
+				defer pricingRefreshes.Done()
 				defer recoverAndLog(dataDir)()
 				updated := fetcher.FetchAndUpdate(capsSnapshot)
 				applyModelInfoMetadata(caps, updated)
@@ -35,7 +39,9 @@ func applyPricingStartup(dataDir string, caps *llm.CapabilityRegistry) {
 	}
 	fetcher := pricing.NewFetcher(dataDir)
 	capsSnapshot := caps.All()
+	pricingRefreshes.Add(1)
 	go func() {
+		defer pricingRefreshes.Done()
 		defer recoverAndLog(dataDir)()
 		updated := fetcher.FetchAndUpdate(capsSnapshot)
 		applyModelInfoMetadata(caps, updated)
@@ -59,9 +65,17 @@ func applyPricingStartupBatch(dataDir string, caps *llm.CapabilityRegistry) {
 	}
 	fetcher := pricing.NewFetcher(dataDir)
 	capsSnapshot := caps.All()
+	pricingRefreshes.Add(1)
 	go func() {
+		defer pricingRefreshes.Done()
 		defer recoverAndLog(dataDir)()
 		updated := fetcher.FetchAndUpdate(capsSnapshot)
 		applyModelInfoMetadata(caps, updated)
 	}()
 }
+
+// pricingRefreshes tracks the background pricing refreshes: they write the
+// pricing cache into the data folder after startup returns, so a test that
+// removes that folder waits for them first (TestRuntimeGolden_Batch failed
+// with "directory not empty" when the write landed during its cleanup).
+var pricingRefreshes sync.WaitGroup
