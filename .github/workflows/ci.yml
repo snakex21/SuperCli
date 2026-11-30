@@ -29,6 +29,8 @@ jobs:
         run: go version
       - name: Test Go, native browser UI and documentation
         run: go test -timeout 30m ./...
+      - name: Latency budgets (alone, no parallel load)
+        run: SUPERCLI_PERF_BUDGETS=1 go test -count=1 -run 'TestTurnEndLatency' ./internal/webgui
       - name: Check generated documentation
         run: go run ./scripts/readme -check
       - name: Vet

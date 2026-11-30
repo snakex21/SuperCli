@@ -298,7 +298,10 @@ func TestRunStreamStopsAfterSemanticProgressTimeout(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "no model progress") {
 		t.Fatalf("runStream error = %v, want semantic progress timeout", err)
 	}
-	if elapsed := time.Since(started); elapsed > time.Second {
+	// The provider stalls forever: returning at all proves the 40 ms
+	// progress timeout ended the run. The bound only catches a hang (1 s
+	// failed in a loaded full run that also counted the session setup).
+	if elapsed := time.Since(started); elapsed > completionHangBound {
 		t.Fatalf("progress timeout took too long: %s", elapsed)
 	}
 }

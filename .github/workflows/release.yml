@@ -36,6 +36,7 @@ jobs:
           # The same checks as CI (ci.yml), so a tag cannot publish what CI
           # would reject.
           go test -timeout 30m ./...
+          SUPERCLI_PERF_BUDGETS=1 go test -count=1 -run 'TestTurnEndLatency' ./internal/webgui
           go run ./scripts/readme -check
           go vet ./...
           go build ./cmd/supercli ./cmd/supercli-web
