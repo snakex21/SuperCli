@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"supercli/internal/account/claudeauth"
+	"supercli/internal/account/rotation"
+	"supercli/internal/llm"
 	"supercli/internal/system/browser"
 	"supercli/internal/system/config"
 )
@@ -89,6 +91,11 @@ func (s *Server) claudeAccountViewFor(mgr *claudeauth.Manager) map[string]any {
 	loggedIn := mgr.LoggedIn()
 	out := map[string]any{"logged_in": loggedIn, "account": mgr.Label(), "email": mgr.Email(),
 		"active": mgr.Label() == claudeauth.ActiveAccount(s.eng.dataDir)}
+	state, until := claudeRotationState(s.eng.dataDir, mgr)
+	out["rotation"] = state
+	if !until.IsZero() {
+		out["limited_until"] = until
+	}
 	if !loggedIn {
 		// A login the server no longer renews: say so and keep the last
 		// snapshot visible (marked stale) until the user signs in again.
@@ -239,6 +246,49 @@ func (s *Server) handleClaudeAccounts(w http.ResponseWriter, r *http.Request) {
 		active = claudeauth.ActiveAccount(s.eng.dataDir)
 	}
 	writeJSON(w, map[string]any{"accounts": accounts, "active": active})
+}
+
+// claudeRotationState is an account's place in the request rotation:
+// "rotation", "limited" (until a reset or a 429 cooldown), "reauth" (needs a
+// new sign-in) or "excluded" (switched off by the user).
+func claudeRotationState(dataDir string, mgr *claudeauth.Manager) (string, time.Time) {
+	now := time.Now()
+	if !mgr.LoggedIn() {
+		return "reauth", time.Time{}
+	}
+	if rotation.Excluded(dataDir, rotation.Claude)[mgr.Label()] {
+		return "excluded", time.Time{}
+	}
+	if until, ok := llm.AccountCooldown(llm.ClaudeCooldownKey(mgr.Label()), now); ok {
+		return "limited", until
+	}
+	if until, limited := mgr.UnavailableUntil(now); limited {
+		return "limited", until
+	}
+	return "rotation", time.Time{}
+}
+
+// handleClaudeRotation switches a Claude account out of or back into the
+// rotation ({"account", "excluded"}); the next request uses the new set.
+func (s *Server) handleClaudeRotation(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store, private")
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct {
+		Account  string `json:"account"`
+		Excluded bool   `json:"excluded"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 8192)).Decode(&req); err != nil || strings.TrimSpace(req.Account) == "" {
+		http.Error(w, "account is required", http.StatusBadRequest)
+		return
+	}
+	if err := rotation.SetExcluded(s.eng.dataDir, rotation.Claude, strings.TrimSpace(req.Account), req.Excluded); err != nil {
+		http.Error(w, "could not save the rotation", http.StatusInternalServerError)
+		return
+	}
+	writeJSON(w, map[string]any{"ok": true})
 }
 
 // handleClaudeActivate makes a saved Claude account the one used for

@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"sort"
 	"strings"
 	"time"
 
 	"supercli/internal/account/codexauth"
+	"supercli/internal/account/rotation"
 	"supercli/internal/llm"
 	"supercli/internal/system/config"
 	"supercli/internal/system/uilang"
@@ -26,6 +28,10 @@ type codexAccountView struct {
 	UsageError      string                  `json:"usage_error,omitempty"`
 	LoginInProgress bool                    `json:"login_in_progress,omitempty"`
 	LoginError      string                  `json:"login_error,omitempty"`
+	// Rotation: "rotation" (used in turn), "limited" (until LimitedUntil),
+	// "excluded" (switched off by the user) or "signed_out".
+	Rotation     string     `json:"rotation"`
+	LimitedUntil *time.Time `json:"limited_until,omitempty"`
 }
 
 func (s *Server) codexUsageViews(accounts []llm.CodexAccountUsage) ([]codexAccountView, []string) {
@@ -42,10 +48,59 @@ func (s *Server) codexUsageViews(accounts []llm.CodexAccountUsage) ([]codexAccou
 		if err := s.codexLoginErr(a.Label); err != nil {
 			v.LoginError = err.Error()
 		}
+		v.Rotation, v.LimitedUntil = codexRotationState(s.eng.dataDir, a.Label, a.LoggedIn, v.Limits)
 		labels = append(labels, a.Label)
 		out = append(out, v)
 	}
+	// The default account first, then the others by name (ListAccounts sorts
+	// "account-2" before "default").
+	sort.SliceStable(out, func(i, j int) bool {
+		return out[i].Label == codexauth.DefaultAccount && out[j].Label != codexauth.DefaultAccount
+	})
 	return out, labels
+}
+
+// codexRotationState is an account's place in the request rotation.
+func codexRotationState(dataDir, label string, loggedIn bool, limits *llm.CodexRateLimits) (string, *time.Time) {
+	now := time.Now()
+	switch {
+	case !loggedIn:
+		return "signed_out", nil
+	case rotation.Excluded(dataDir, rotation.Codex)[label]:
+		return "excluded", nil
+	}
+	if until, ok := llm.AccountCooldown(llm.CodexCooldownKey(label), now); ok {
+		return "limited", &until
+	}
+	if limits != nil && limits.ExhaustedAt(now) {
+		return "limited", nil
+	}
+	return "rotation", nil
+}
+
+// handleCodexRotation switches a ChatGPT account out of or back into the
+// rotation ({"label", "excluded"}); the pool is rebuilt.
+func (s *Server) handleCodexRotation(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct {
+		Label    string `json:"label"`
+		Excluded bool   `json:"excluded"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192)).Decode(&req); err != nil || strings.TrimSpace(req.Label) == "" {
+		http.Error(w, "label is required", http.StatusBadRequest)
+		return
+	}
+	if err := rotation.SetExcluded(s.eng.dataDir, rotation.Codex, strings.TrimSpace(req.Label), req.Excluded); err != nil {
+		http.Error(w, "could not save the rotation", http.StatusInternalServerError)
+		return
+	}
+	if err := s.eng.reloadCodexAccounts(); err != nil {
+		log.Printf("webgui: codex rotation: provider rebuild failed")
+	}
+	writeJSON(w, map[string]any{"ok": true})
 }
 
 func (s *Server) handleCodexAccounts(w http.ResponseWriter, r *http.Request) {

@@ -104,6 +104,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/codex/logout", s.handleCodexLogout)
 	mux.HandleFunc("/api/codex/refresh", s.handleCodexRefresh)
 	mux.HandleFunc("/api/codex/usage", s.handleCodexUsage)
+	mux.HandleFunc("/api/codex/rotation", s.handleCodexRotation)
 	mux.HandleFunc("/api/subscription/usage/auto", s.handleSubscriptionUsageAuto)
 	mux.HandleFunc("/api/subscription/reset-credits", s.handleResetCredits)
 	mux.HandleFunc("/api/subscription/reset-credits/redeem", s.handleResetCreditRedeem)
@@ -114,6 +115,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/api/claude/refresh", s.withSecretLocalOnly(http.HandlerFunc(s.handleClaudeRefresh)))
 	mux.Handle("/api/claude/accounts", s.withSecretLocalOnly(http.HandlerFunc(s.handleClaudeAccounts)))
 	mux.Handle("/api/claude/activate", s.withSecretLocalOnly(http.HandlerFunc(s.handleClaudeActivate)))
+	mux.Handle("/api/claude/rotation", s.withSecretLocalOnly(http.HandlerFunc(s.handleClaudeRotation)))
 	mux.HandleFunc("/api/context", s.handleContext)
 	mux.HandleFunc("/api/context/compact", s.handleContextCompact)
 

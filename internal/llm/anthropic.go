@@ -358,8 +358,10 @@ func (p *AnthropicProvider) do(ctx context.Context, cancel context.CancelFunc, b
 				}
 			}
 		}
-		terminal := fmt.Errorf("http %d: %s%s", resp.StatusCode, string(respBody), providerErrorHint(p.cfg.BaseURL, p.cfg.Model, resp.StatusCode, respBody))
-		if !providerResponseRetryable(resp.StatusCode, respBody) || !RetryAllowed(retries) {
+		// Typed (same text as before): the status and Retry-After let an
+		// account pool put this account into cooldown.
+		terminal := newHTTPResponseError(resp.StatusCode, respBody, providerErrorHint(p.cfg.BaseURL, p.cfg.Model, resp.StatusCode, respBody), resp.Header)
+		if !providerResponseRetryable(resp.StatusCode, respBody) || !RetryAllowed(retries) || poolFailsOverRateLimit(ctx, resp.StatusCode) {
 			return nil, terminal
 		}
 		backoff, ok := providerRetryWait(resp.StatusCode, resp.Header, respBody, retries+1)

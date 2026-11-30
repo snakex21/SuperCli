@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"supercli/internal/account/codexauth"
+	"supercli/internal/account/rotation"
 	"supercli/internal/llm"
 	"supercli/internal/llm/providers"
 	"supercli/internal/system/config"
@@ -25,6 +26,9 @@ func buildCodexPool(cfg config.Config, dataDir string, caps *llm.CapabilityRegis
 	if err != nil {
 		labels = nil // fall through to the default-account path
 	}
+	// Accounts the user switched off in Accounts stay signed in but out of
+	// the rotation.
+	labels = rotation.Filter(dataDir, rotation.Codex, labels)
 
 	opts := codexauth.Options{}
 	if codexAuthMgr != nil && filepath.Clean(filepath.Dir(codexAuthMgr.Path())) == filepath.Clean(dataDir) {
@@ -84,6 +88,7 @@ func buildCodexPool(cfg config.Config, dataDir string, caps *llm.CapabilityRegis
 		// Attach account labels so the HUD can show WHICH account is
 		// active (e.g. "acct: drugie"), not just a slot number.
 		rt.SetLabels(loggedIn)
+		rt.SetCooldownKeys(llm.CodexCooldownKeys(loggedIn))
 		return rt, nil
 	}
 

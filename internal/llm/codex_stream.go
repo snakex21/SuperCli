@@ -314,7 +314,7 @@ func (p *CodexProvider) doWithAuthCap(ctx context.Context, cancel context.Cancel
 				}
 			}
 		}
-		if providerResponseRetryable(resp.StatusCode, respBody) && RetryAllowed(retries) {
+		if providerResponseRetryable(resp.StatusCode, respBody) && RetryAllowed(retries) && !poolFailsOverRateLimit(ctx, resp.StatusCode) {
 			if wait, ok := providerRetryWait(resp.StatusCode, resp.Header, respBody, retries+1); ok {
 				retries++
 				if notify != nil {

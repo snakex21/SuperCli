@@ -15,6 +15,7 @@ import (
 	"sync"
 
 	"supercli/internal/account/codexauth"
+	"supercli/internal/account/rotation"
 	"supercli/internal/llm"
 	"supercli/internal/system/config"
 )
@@ -283,6 +284,7 @@ func buildCodexProviderWithAuth(cfg config.Config, dataDir string, caps *llm.Cap
 	}
 	opts = opts.WithDefaults()
 	labels, _ := codexauth.ListAccounts(dataDir)
+	labels = rotation.Filter(dataDir, rotation.Codex, labels)
 	var logged []string
 	hasLogin := false
 	for _, label := range labels {
@@ -332,6 +334,7 @@ func buildCodexProviderWithAuth(cfg config.Config, dataDir string, caps *llm.Cap
 	router, err := llm.NewRouter(pool...)
 	if err == nil {
 		router.SetLabels(logged)
+		router.SetCooldownKeys(llm.CodexCooldownKeys(logged))
 	}
 	return router, err
 }

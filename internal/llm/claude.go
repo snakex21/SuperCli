@@ -9,8 +9,11 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
+	"time"
 
 	"supercli/internal/account/claudeauth"
+	"supercli/internal/account/rotation"
 )
 
 type AnthropicTokenSource interface {
@@ -19,24 +22,146 @@ type AnthropicTokenSource interface {
 
 // NewClaude uses the native Messages transport with portable OAuth credentials.
 // OAuth credentials must never be sent to a configurable proxy or gateway.
-func NewClaude(cfg AnthropicConfig, dataDir string) (*AnthropicProvider, error) {
+//
+// Every saved Claude account in the rotation is used: requests spread
+// round-robin (a conversation stays on its account while it is healthy) and
+// fail over, before any output, to the next account. An account whose
+// session needs a new sign-in, whose usage window is used up, or that
+// answered 429 is skipped until it can be used again, so it never blocks the
+// others. Accounts added, removed or switched off later are picked up on the
+// next request, without rebuilding the provider.
+func NewClaude(cfg AnthropicConfig, dataDir string) (Provider, error) {
+	return newClaudeWithOptions(cfg, dataDir, claudeauth.Options{})
+}
+
+func newClaudeWithOptions(cfg AnthropicConfig, dataDir string, opts claudeauth.Options) (Provider, error) {
 	if dataDir == "" {
 		return nil, fmt.Errorf("Claude requires the SuperCli data directory")
 	}
 	if cfg.BaseURL != "" && strings.TrimRight(cfg.BaseURL, "/") != claudeauth.BaseURL {
 		return nil, fmt.Errorf("Claude account login requires %s", claudeauth.BaseURL)
 	}
-	mgr := claudeauth.NewManager(dataDir, claudeauth.Options{})
-	if !mgr.LoggedIn() {
+	pool := &ClaudePool{cfg: cfg, dataDir: dataDir, opts: opts}
+	if _, err := pool.current(); err != nil {
+		return nil, err
+	}
+	return pool, nil
+}
+
+// claudeAPIBase is where pooled Claude requests go; tests point it at a local
+// mock (OAuth credentials are otherwise only ever sent to claudeauth.BaseURL).
+var claudeAPIBase = claudeauth.BaseURL
+
+// ClaudePool is the Claude provider over all saved accounts in the rotation.
+type ClaudePool struct {
+	cfg     AnthropicConfig
+	dataDir string
+	opts    claudeauth.Options
+	mu      sync.Mutex
+	key     string
+	router  *RouterProvider
+}
+
+// claudeMember is one account of the pool: its own token source and its own
+// availability (session state, used-up windows).
+type claudeMember struct {
+	*AnthropicProvider
+	mgr *claudeauth.Manager
+}
+
+func (m claudeMember) UnavailableUntil(now time.Time) (time.Time, bool) {
+	return m.mgr.UnavailableUntil(now)
+}
+
+// ClaudeCooldownKey is the account's key in the process-wide cooldown
+// registry (llm.AccountCooldown), also read by the account panels.
+func ClaudeCooldownKey(label string) string { return "claude:" + label }
+
+// CodexCooldownKey is a ChatGPT account's key in the cooldown registry.
+func CodexCooldownKey(label string) string { return "codex:" + label }
+
+// CodexCooldownKeys maps account labels to their cooldown keys.
+func CodexCooldownKeys(labels []string) []string {
+	out := make([]string, len(labels))
+	for i, label := range labels {
+		out[i] = CodexCooldownKey(label)
+	}
+	return out
+}
+
+// current is the router over the accounts in the rotation now, rebuilt when
+// that set changes (cooldowns are process-wide, so they carry over).
+func (p *ClaudePool) current() (*RouterProvider, error) {
+	labels, _ := claudeauth.ListAccounts(p.dataDir)
+	labels = rotation.Filter(p.dataDir, rotation.Claude, labels)
+	if len(labels) == 0 {
+		mgr := claudeauth.NewManager(p.dataDir, p.opts)
 		if mgr.SessionExpired() {
 			return nil, claudeauth.ErrSessionExpired
 		}
 		return nil, fmt.Errorf("Claude: not logged in; use /login claude")
 	}
-	// The active account is resolved per request: switching accounts in
-	// the GUI takes effect for the next call.
-	cfg.BaseURL, cfg.APIKey, cfg.Tokens = claudeauth.BaseURL, "", claudeauth.ActiveTokens{DataDir: dataDir}
-	return NewAnthropic(cfg)
+	key := strings.Join(labels, "\x00")
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.router != nil && p.key == key {
+		return p.router, nil
+	}
+	members := make([]Provider, 0, len(labels))
+	keys := make([]string, 0, len(labels))
+	for _, label := range labels {
+		mgr := claudeauth.NewManagerFor(p.dataDir, label, p.opts)
+		cfg := p.cfg
+		cfg.BaseURL, cfg.APIKey, cfg.Tokens = claudeAPIBase, "", mgr
+		ap, err := NewAnthropic(cfg)
+		if err != nil {
+			return nil, err
+		}
+		members = append(members, claudeMember{AnthropicProvider: ap, mgr: mgr})
+		keys = append(keys, ClaudeCooldownKey(label))
+	}
+	router, err := NewRouter(members...)
+	if err != nil {
+		return nil, err
+	}
+	router.SetLabels(labels)
+	router.SetCooldownKeys(keys)
+	p.router, p.key = router, key
+	return router, nil
+}
+
+func (p *ClaudePool) Name() string { return p.cfg.Model }
+
+func (p *ClaudePool) SupportsVision() bool {
+	r, err := p.current()
+	if err != nil {
+		return false
+	}
+	if v, ok := r.providers[0].(interface{ SupportsVision() bool }); ok {
+		return v.SupportsVision()
+	}
+	return false
+}
+
+// Complete picks the account for this call; an in-flight stream is never
+// moved to another account once output started (RouterProvider).
+func (p *ClaudePool) Complete(ctx context.Context, msgs []Message, tools []ToolDef) (<-chan Delta, error) {
+	r, err := p.current()
+	if err != nil {
+		return nil, err
+	}
+	return r.Complete(ctx, msgs, tools)
+}
+
+// ActiveLabel is the account of the most recent call (HUD/diagnostics).
+func (p *ClaudePool) ActiveLabel() string {
+	p.mu.Lock()
+	r := p.router
+	p.mu.Unlock()
+	if r == nil {
+		return ""
+	}
+	return r.ActiveLabel()
 }
 
 // renewRejectedAnthropicToken renews OAuth credentials after a 401 for the

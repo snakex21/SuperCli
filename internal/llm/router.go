@@ -3,6 +3,7 @@ package llm
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"strings"
 	"sync"
 	"time"
@@ -31,9 +32,129 @@ import (
 type RouterProvider struct {
 	providers []Provider
 	labels    []string // optional human labels, 1:1 with providers
+	keys      []string // optional cooldown keys (e.g. "claude:default"), 1:1
 	mu        sync.Mutex
 	active    int // most recently selected account, for usage/UI
 	next      int // round-robin cursor for the next independent call
+	// affinity keeps a conversation (its prompt-cache key) on the account it
+	// started on while that account is healthy: rotation spreads
+	// conversations across accounts without resending a cached prefix to
+	// another account on every call.
+	affinity map[string]int
+}
+
+// PoolMemberAvailability is implemented by pooled accounts that know when
+// they cannot be used (a session that needs a new sign-in, an exhausted
+// usage window). until is when the account may be used again (zero: not
+// known, e.g. until the user signs in again).
+type PoolMemberAvailability interface {
+	UnavailableUntil(now time.Time) (until time.Time, unavailable bool)
+}
+
+type poolFailoverKey struct{}
+
+// withPoolFailover marks a call made by an account pool that has another
+// account to try: a rate-limited account answers at once (the pool fails
+// over and skips it until its reset) instead of waiting out its own backoff.
+func withPoolFailover(ctx context.Context) context.Context {
+	return context.WithValue(ctx, poolFailoverKey{}, true)
+}
+
+func poolFailsOverRateLimit(ctx context.Context, status int) bool {
+	if status != http.StatusTooManyRequests || ctx == nil {
+		return false
+	}
+	on, _ := ctx.Value(poolFailoverKey{}).(bool)
+	return on
+}
+
+// DefaultRateLimitCooldown is how long a pooled account that answered HTTP
+// 429 without a Retry-After is skipped.
+var DefaultRateLimitCooldown = 5 * time.Minute
+
+// Account cooldowns are process-wide (keyed by the router's cooldown keys),
+// so a rebuilt pool and the account panels see the same "limited until".
+var accountCooldowns sync.Map // key -> time.Time
+
+// NoteAccountCooldown records that a pooled account is limited until t.
+func NoteAccountCooldown(key string, until time.Time) {
+	if key != "" {
+		accountCooldowns.Store(key, until)
+	}
+}
+
+// AccountCooldown reports a pooled account's recorded limit, if still in
+// effect at now.
+func AccountCooldown(key string, now time.Time) (time.Time, bool) {
+	v, ok := accountCooldowns.Load(key)
+	if !ok {
+		return time.Time{}, false
+	}
+	until := v.(time.Time)
+	if !until.After(now) {
+		accountCooldowns.Delete(key)
+		return time.Time{}, false
+	}
+	return until, true
+}
+
+// SetCooldownKeys names the pool members for the process-wide cooldown
+// registry, 1:1 with the providers (e.g. "claude:account-2").
+func (r *RouterProvider) SetCooldownKeys(keys []string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.keys = append([]string(nil), keys...)
+}
+
+func (r *RouterProvider) keyAt(idx int) string {
+	if idx >= 0 && idx < len(r.keys) {
+		return r.keys[idx]
+	}
+	return ""
+}
+
+// unavailableLocked reports whether member idx must be skipped at now: an
+// observed exhausted quota, a recorded 429 cooldown, or the member's own
+// availability (expired session, exhausted window).
+func (r *RouterProvider) unavailableLocked(idx int, now time.Time) (time.Time, bool) {
+	if rp, ok := r.providers[idx].(interface {
+		RateLimits() (CodexRateLimits, bool)
+	}); ok {
+		if limits, known := rp.RateLimits(); known && limits.ExhaustedAt(now) {
+			return time.Time{}, true
+		}
+	}
+	if until, ok := AccountCooldown(r.keyAt(idx), now); ok {
+		return until, true
+	}
+	if member, ok := r.providers[idx].(PoolMemberAvailability); ok {
+		return member.UnavailableUntil(now)
+	}
+	return time.Time{}, false
+}
+
+// noteRateLimited puts a member that answered 429 into cooldown.
+func (r *RouterProvider) noteRateLimited(idx int, err error) {
+	wait, limited := RateLimitRetryAfter(err)
+	if !limited {
+		return
+	}
+	if wait <= 0 {
+		wait = DefaultRateLimitCooldown
+	}
+	r.mu.Lock()
+	key := r.keyAt(idx)
+	r.mu.Unlock()
+	if key == "" {
+		key = fmt.Sprintf("%p:%d", r, idx)
+		r.mu.Lock()
+		for len(r.keys) <= idx {
+			r.keys = append(r.keys, "")
+		}
+		r.keys[idx] = key
+		r.mu.Unlock()
+	}
+	NoteAccountCooldown(key, time.Now().Add(wait))
 }
 
 // NewRouter returns a RouterProvider over the given pool. The pool
@@ -71,7 +192,14 @@ func (r *RouterProvider) ModelName() string { return r.providers[0].Name() }
 // order reserves the next start slot, advancing once per independent call.
 // Only fresh, explicit quota evidence excludes an account; missing or expired
 // snapshots remain eligible. It does no network or catalog discovery.
-func (r *RouterProvider) order() []int {
+func (r *RouterProvider) order() []int { return r.orderFor("") }
+
+// orderFor is order with conversation affinity: a conversation (affinity
+// key) stays on the account it was given while that account is available;
+// a new conversation, or one whose account is limited or signed out, takes
+// the next account in round-robin order. Unavailable accounts are skipped,
+// so one expired or limited account never blocks the others.
+func (r *RouterProvider) orderFor(affinity string) []int {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	n := len(r.providers)
@@ -80,19 +208,59 @@ func (r *RouterProvider) order() []int {
 	now := time.Now()
 	for i := 0; i < n; i++ {
 		idx := (start + i) % n
-		if rp, ok := r.providers[idx].(interface {
-			RateLimits() (CodexRateLimits, bool)
-		}); ok {
-			if limits, known := rp.RateLimits(); known && limits.ExhaustedAt(now) {
-				continue
-			}
+		if _, skip := r.unavailableLocked(idx, now); skip {
+			continue
 		}
 		out = append(out, idx)
 	}
-	if len(out) > 0 {
-		r.next = (out[0] + 1) % n
+	if len(out) == 0 {
+		return out
 	}
+	if affinity != "" {
+		if r.affinity == nil {
+			r.affinity = map[string]int{}
+		}
+		if pinned, ok := r.affinity[affinity]; ok {
+			for i, idx := range out {
+				if idx == pinned {
+					// Keep it: the pinned account first, the rest after it.
+					return append([]int{pinned}, append(append([]int(nil), out[:i]...), out[i+1:]...)...)
+				}
+			}
+		}
+		if len(r.affinity) > 4096 {
+			r.affinity = map[string]int{}
+		}
+		r.affinity[affinity] = out[0]
+	}
+	r.next = (out[0] + 1) % n
 	return out
+}
+
+// attemptContext: while other accounts remain to fail over to, a rate limit
+// fails this attempt at once.
+func (r *RouterProvider) attemptContext(ctx context.Context, othersLeft int) context.Context {
+	if othersLeft > 0 {
+		return withPoolFailover(ctx)
+	}
+	return ctx
+}
+
+// unavailableError explains why no account could take a call.
+func (r *RouterProvider) unavailableError() error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	now := time.Now()
+	var earliest time.Time
+	for idx := range r.providers {
+		if until, skip := r.unavailableLocked(idx, now); skip && !until.IsZero() && (earliest.IsZero() || until.Before(earliest)) {
+			earliest = until
+		}
+	}
+	if earliest.IsZero() {
+		return fmt.Errorf("llm.Router: no account is available (limits reached or sign-in needed)")
+	}
+	return fmt.Errorf("llm.Router: every account is limited; the first is available again at %s", earliest.Local().Format("15:04"))
 }
 
 // noteFailure preserves the last attempted slot for usage/diagnostics.
@@ -158,9 +326,9 @@ func (r *RouterProvider) Complete(ctx context.Context, msgs []Message, tools []T
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	seq := r.order()
+	seq := r.orderFor(promptCacheSessionID(ctx, ""))
 	if len(seq) == 0 {
-		return nil, fmt.Errorf("llm.Router: all accounts have an observed exhausted quota")
+		return nil, r.unavailableError()
 	}
 
 	// Initiate the first provider synchronously so a hard config
@@ -180,10 +348,11 @@ func (r *RouterProvider) Complete(ctx context.Context, msgs []Message, tools []T
 		}
 		startIdx = seq[consumed]
 		r.noteAttempt(startIdx)
-		stream, err = r.providers[startIdx].Complete(ctx, msgs, tools)
+		stream, err = r.providers[startIdx].Complete(r.attemptContext(ctx, len(seq)-consumed-1), msgs, tools)
 		if err == nil {
 			break
 		}
+		r.noteRateLimited(startIdx, err)
 		firstErrs = append(firstErrs, fmt.Sprintf("%s: %v", r.providers[startIdx].Name(), err))
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
@@ -215,6 +384,9 @@ func (r *RouterProvider) relay(ctx context.Context, out chan<- Delta, stream <-c
 			if d.Content != "" || d.Reasoning != "" || d.NativeReasoning != nil || d.ToolCall != nil || d.OutputStarted || d.ReasoningStarted {
 				emitted = true
 			}
+			if d.Err != nil && !emitted {
+				r.noteRateLimited(curIdx, d.Err)
+			}
 			if d.Err != nil && !emitted && len(remaining) > 0 {
 				// Safe failover: nothing forwarded yet, try next.
 				// Keep diagnostics on the account selected for this attempt.
@@ -222,8 +394,9 @@ func (r *RouterProvider) relay(ctx context.Context, out chan<- Delta, stream <-c
 				remaining = remaining[1:]
 				curIdx = idx
 				r.noteAttempt(idx)
-				next, startErr := r.providers[idx].Complete(ctx, msgs, tools)
+				next, startErr := r.providers[idx].Complete(r.attemptContext(ctx, len(remaining)), msgs, tools)
 				if startErr != nil {
+					r.noteRateLimited(idx, startErr)
 					priorErrs = append(priorErrs, fmt.Sprintf("%s: %v", r.providers[idx].Name(), startErr))
 					// try the one after that on the next loop turn
 					stream = closedErr(fmt.Errorf("%v", startErr))

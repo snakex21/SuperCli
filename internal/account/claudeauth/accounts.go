@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // Several Claude accounts, stored like the Codex ones:
@@ -255,4 +256,27 @@ func (m *Manager) MoveTo(dst *Manager) error {
 		_ = os.WriteFile(dst.usagePath, usage, 0o600)
 	}
 	return m.Logout()
+}
+
+// UnavailableUntil reports whether the account cannot take requests now: no
+// usable login (signed out, or a session that needs a new sign-in; until is
+// zero), or a saved usage window that is used up (until its reset).
+func (m *Manager) UnavailableUntil(now time.Time) (time.Time, bool) {
+	if !m.LoggedIn() {
+		return time.Time{}, true
+	}
+	usage := m.Usage()
+	if usage == nil {
+		return time.Time{}, false
+	}
+	var until time.Time
+	for _, w := range usage.Windows {
+		if w.UsedPercent == nil || *w.UsedPercent < 100 || w.ResetsAt == nil || !w.ResetsAt.After(now) {
+			continue
+		}
+		if w.ResetsAt.After(until) {
+			until = *w.ResetsAt
+		}
+	}
+	return until, !until.IsZero()
 }
