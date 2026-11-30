@@ -40,7 +40,10 @@ type Tokens struct {
 	RefreshToken string    `json:"refresh_token"`
 	ExpiresAt    time.Time `json:"expires_at"`
 	AccountID    string    `json:"account_id,omitempty"`
-	LoginID      string    `json:"login_id,omitempty"`
+	// Email is the account's address from the token response (display only;
+	// empty for logins saved before multi-account support).
+	Email   string `json:"email,omitempty"`
+	LoginID string `json:"login_id,omitempty"`
 	// ReauthRequired: the token endpoint rejected the refresh token. The
 	// saved login is kept (usage identity, last snapshot) but no request is
 	// made with it until the user signs in again.
@@ -69,10 +72,12 @@ type state struct {
 var states sync.Map
 
 type Manager struct {
-	path  string
-	opts  Options
-	state *state
-	err   error
+	path      string
+	usagePath string
+	label     string
+	opts      Options
+	state     *state
+	err       error
 }
 
 // DevAuthBaseEnv is a development/test-only override: when set (e.g. to a
@@ -81,7 +86,15 @@ type Manager struct {
 // instead of claude.ai / platform.claude.com / api.anthropic.com.
 const DevAuthBaseEnv = "SUPERCLI_DEV_CLAUDE_AUTH_BASE"
 
+// NewManager is the ACTIVE Claude account's manager (see ActiveAccount): every
+// caller that does not name an account (model requests, usage, the TUI) uses
+// the account the user chose. A single-account installation is unchanged.
 func NewManager(dataDir string, opts Options) *Manager {
+	return NewManagerFor(dataDir, ActiveAccount(dataDir), opts)
+}
+
+// NewManagerFor is the manager of one saved Claude account (label).
+func NewManagerFor(dataDir, label string, opts Options) *Manager {
 	if base := strings.TrimRight(os.Getenv(DevAuthBaseEnv), "/"); base != "" {
 		if opts.AuthorizeURL == "" {
 			opts.AuthorizeURL = base + "/oauth/authorize"
@@ -105,13 +118,14 @@ func NewManager(dataDir string, opts Options) *Manager {
 	if opts.HTTPClient == nil {
 		opts.HTTPClient = &http.Client{Timeout: 30 * time.Second}
 	}
-	m := &Manager{opts: opts}
+	m := &Manager{opts: opts, label: sanitizeLabel(label)}
 	if dataDir == "" {
 		m.err = fmt.Errorf("Claude login requires the SuperCli data directory")
 		m.state = &state{}
 		return m
 	}
-	m.path, m.err = filepath.Abs(filepath.Join(dataDir, "claude-auth.json"))
+	m.path, m.err = filepath.Abs(authPathFor(dataDir, m.label))
+	m.usagePath = usagePathFor(filepath.Dir(m.path), m.label)
 	s, _ := states.LoadOrStore(m.path, &state{})
 	m.state = s.(*state)
 	return m
@@ -217,7 +231,7 @@ func (m *Manager) Logout() error {
 		return m.err
 	}
 	m.state.generation++
-	_ = os.Remove(filepath.Join(filepath.Dir(m.path), "claude-usage.json"))
+	_ = os.Remove(m.usagePath)
 	err := os.Remove(m.path)
 	if os.IsNotExist(err) {
 		return nil
@@ -294,6 +308,9 @@ func (m *Manager) refreshLocked(ctx context.Context, t Tokens) (string, error) {
 	if next.AccountID == "" {
 		next.AccountID = t.AccountID
 	}
+	if next.Email == "" {
+		next.Email = t.Email
+	}
 	if next.LoginID == "" {
 		next.LoginID = "sha256:" + tokenIdentity(t)
 	}
@@ -336,11 +353,12 @@ func (m *Manager) exchange(ctx context.Context, payload map[string]any) (Tokens,
 		RefreshToken string `json:"refresh_token"`
 		ExpiresIn    int64  `json:"expires_in"`
 		Account      struct {
-			UUID string `json:"uuid"`
+			UUID  string `json:"uuid"`
+			Email string `json:"email_address"`
 		} `json:"account"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&result); err != nil || result.AccessToken == "" || result.ExpiresIn <= 0 || result.ExpiresIn > 366*24*60*60 {
 		return Tokens{}, fmt.Errorf("Claude: invalid token response")
 	}
-	return Tokens{AccessToken: result.AccessToken, RefreshToken: result.RefreshToken, AccountID: result.Account.UUID, ExpiresAt: time.Now().Add(time.Duration(result.ExpiresIn) * time.Second)}, nil
+	return Tokens{AccessToken: result.AccessToken, RefreshToken: result.RefreshToken, AccountID: result.Account.UUID, Email: result.Account.Email, ExpiresAt: time.Now().Add(time.Duration(result.ExpiresIn) * time.Second)}, nil
 }

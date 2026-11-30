@@ -2,7 +2,10 @@ package webgui
 
 import (
 	"context"
+	"encoding/json"
+	"io"
 	"net/http"
+	"strings"
 	"time"
 
 	"supercli/internal/account/claudeauth"
@@ -26,18 +29,29 @@ func (s *Server) handleClaudeLogin(w http.ResponseWriter, r *http.Request) {
 	if r.TLS != nil {
 		scheme = "https"
 	}
-	mgr := claudeauth.NewManager(s.eng.dataDir, claudeauth.Options{Language: language, ReturnURL: scheme + "://" + r.Host + "/"})
+	// ?account=<label> signs in again into a saved account; ?add=1 adds one
+	// more account (never overwriting another); neither = the active account.
+	label := claudeauth.ActiveAccount(s.eng.dataDir)
+	if r.URL.Query().Get("add") == "1" {
+		label = claudeauth.NewAccountLabel(s.eng.dataDir)
+	} else if requested := strings.TrimSpace(r.URL.Query().Get("account")); requested != "" {
+		label = requested
+	}
+	mgr := claudeauth.NewManagerFor(s.eng.dataDir, label, claudeauth.Options{Language: language, ReturnURL: scheme + "://" + r.Host + "/"})
 	if err := mgr.Login(r.Context(), browser.Open); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
+	// The same Claude account signed in again under a new label replaces its
+	// earlier login (the label, and whether it is active, stay).
+	mgr = s.mergeDuplicateClaudeLogin(mgr)
 	pm := s.eng.providerManager()
 	name, err := pm.EnsureClaudeProvider()
 	if err != nil {
-		writeJSON(w, map[string]any{"ok": true, "logged_in": true, "setup_error": "Claude login saved; provider setup failed"})
+		writeJSON(w, map[string]any{"ok": true, "logged_in": true, "account": mgr.Label(), "setup_error": "Claude login saved; provider setup failed"})
 		return
 	}
-	response := map[string]any{"ok": true, "logged_in": true, "provider": name}
+	response := map[string]any{"ok": true, "logged_in": true, "provider": name, "account": mgr.Label()}
 	if name != "" {
 		scan := pm.ScanProvider(name, s.eng.caps)
 		response["models"] = scan.Models
@@ -67,9 +81,14 @@ func (s *Server) handleClaudeAccount(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) claudeAccountView() map[string]any {
-	mgr := claudeauth.NewManager(s.eng.dataDir, claudeauth.Options{})
+	return s.claudeAccountViewFor(claudeauth.NewManager(s.eng.dataDir, claudeauth.Options{}))
+}
+
+// claudeAccountViewFor is one account's state, usage and the Claude provider.
+func (s *Server) claudeAccountViewFor(mgr *claudeauth.Manager) map[string]any {
 	loggedIn := mgr.LoggedIn()
-	out := map[string]any{"logged_in": loggedIn}
+	out := map[string]any{"logged_in": loggedIn, "account": mgr.Label(), "email": mgr.Email(),
+		"active": mgr.Label() == claudeauth.ActiveAccount(s.eng.dataDir)}
 	if !loggedIn {
 		// A login the server no longer renews: say so and keep the last
 		// snapshot visible (marked stale) until the user signs in again.
@@ -109,8 +128,9 @@ func (s *Server) handleClaudeUsage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	_, err := claudeauth.NewManager(s.eng.dataDir, claudeauth.Options{}).RefreshUsage(r.Context())
-	s.writeClaudeRefreshResult(w, err)
+	mgr := s.claudeManagerFromRequest(r)
+	_, err := mgr.RefreshUsage(r.Context())
+	s.writeClaudeRefreshResult(w, mgr, err)
 }
 
 // handleClaudeRefresh is the account's "refresh token" action: it renews the
@@ -125,19 +145,19 @@ func (s *Server) handleClaudeRefresh(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
-	mgr := claudeauth.NewManager(s.eng.dataDir, claudeauth.Options{})
+	mgr := s.claudeManagerFromRequest(r)
 	_, err := mgr.AccessToken(ctx, true)
 	if err == nil {
 		_, err = mgr.RefreshUsage(ctx)
 	}
-	s.writeClaudeRefreshResult(w, err)
+	s.writeClaudeRefreshResult(w, mgr, err)
 }
 
 // writeClaudeRefreshResult answers a user-requested refresh with the account
 // view (numbers to patch in place) and records the outcome for statistics.
-func (s *Server) writeClaudeRefreshResult(w http.ResponseWriter, err error) {
-	s.eng.subUsage.NoteClaudeResult(claudeauth.NewManager(s.eng.dataDir, claudeauth.Options{}).Identity(), err)
-	out := s.claudeAccountView()
+func (s *Server) writeClaudeRefreshResult(w http.ResponseWriter, mgr *claudeauth.Manager, err error) {
+	s.eng.subUsage.NoteClaudeResult(mgr.Identity(), err)
+	out := s.claudeAccountViewFor(mgr)
 	out["ok"] = err == nil
 	if err != nil {
 		out["usage_error"] = err.Error()
@@ -162,9 +182,108 @@ func (s *Server) handleClaudeLogout(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if err := claudeauth.NewManager(s.eng.dataDir, claudeauth.Options{}).Logout(); err != nil {
+	mgr := s.claudeManagerFromRequest(r)
+	if err := mgr.Logout(); err != nil {
 		http.Error(w, "could not remove Claude credentials from the portable data directory", http.StatusInternalServerError)
 		return
 	}
-	writeJSON(w, map[string]any{"ok": true})
+	// Another saved account takes over (ActiveAccount falls back); the
+	// provider is not rebuilt: its token source resolves the active account
+	// on every request.
+	writeJSON(w, map[string]any{"ok": true, "account": mgr.Label(), "active": claudeauth.ActiveAccount(s.eng.dataDir)})
+}
+
+// claudeManagerFromRequest names the account of an action: {"account": label}
+// in a JSON body or ?account=; none = the active account.
+func (s *Server) claudeManagerFromRequest(r *http.Request) *claudeauth.Manager {
+	label := strings.TrimSpace(r.URL.Query().Get("account"))
+	if label == "" && r.Body != nil {
+		var req struct {
+			Account string `json:"account"`
+		}
+		_ = json.NewDecoder(io.LimitReader(r.Body, 8192)).Decode(&req)
+		label = strings.TrimSpace(req.Account)
+	}
+	if label == "" {
+		return claudeauth.NewManager(s.eng.dataDir, claudeauth.Options{})
+	}
+	return claudeauth.NewManagerFor(s.eng.dataDir, label, claudeauth.Options{})
+}
+
+// handleClaudeAccounts lists every saved Claude account (Accounts panel):
+// each with its state and usage, and which one is active.
+func (s *Server) handleClaudeAccounts(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store, private")
+	if r.Method != http.MethodGet {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	labels, err := claudeauth.ListAccounts(s.eng.dataDir)
+	if err != nil {
+		http.Error(w, "could not list Claude accounts", http.StatusInternalServerError)
+		return
+	}
+	accounts := []map[string]any{}
+	for _, label := range labels {
+		mgr := claudeauth.NewManagerFor(s.eng.dataDir, label, claudeauth.Options{})
+		view := s.claudeAccountViewFor(mgr)
+		if mgr.LoggedIn() {
+			if failure := s.eng.subUsage.LastClaudeError(mgr.Identity()); failure != "" {
+				view["usage_error"] = failure
+			}
+		}
+		accounts = append(accounts, view)
+	}
+	active := ""
+	if len(labels) > 0 {
+		active = claudeauth.ActiveAccount(s.eng.dataDir)
+	}
+	writeJSON(w, map[string]any{"accounts": accounts, "active": active})
+}
+
+// handleClaudeActivate makes a saved Claude account the one used for
+// requests ({"account": label}); the next request uses it.
+func (s *Server) handleClaudeActivate(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store, private")
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct {
+		Account string `json:"account"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 8192)).Decode(&req); err != nil || strings.TrimSpace(req.Account) == "" {
+		http.Error(w, "account is required", http.StatusBadRequest)
+		return
+	}
+	if err := claudeauth.SetActiveAccount(s.eng.dataDir, req.Account); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	writeJSON(w, map[string]any{"ok": true, "active": claudeauth.ActiveAccount(s.eng.dataDir)})
+}
+
+// mergeDuplicateClaudeLogin: a sign-in into a new label for a Claude account
+// that is already saved under another label moves the fresh tokens to that
+// label and drops the new one, so one Claude account is listed once.
+func (s *Server) mergeDuplicateClaudeLogin(mgr *claudeauth.Manager) *claudeauth.Manager {
+	uuid := mgr.AccountUUID()
+	if uuid == "" {
+		return mgr
+	}
+	labels, _ := claudeauth.ListAccounts(s.eng.dataDir)
+	for _, label := range labels {
+		if label == mgr.Label() {
+			continue
+		}
+		other := claudeauth.NewManagerFor(s.eng.dataDir, label, claudeauth.Options{})
+		if other.AccountUUID() != uuid {
+			continue
+		}
+		if err := mgr.MoveTo(other); err != nil {
+			return mgr
+		}
+		return other
+	}
+	return mgr
 }

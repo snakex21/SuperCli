@@ -33,7 +33,9 @@ func NewClaude(cfg AnthropicConfig, dataDir string) (*AnthropicProvider, error) 
 		}
 		return nil, fmt.Errorf("Claude: not logged in; use /login claude")
 	}
-	cfg.BaseURL, cfg.APIKey, cfg.Tokens = claudeauth.BaseURL, "", mgr
+	// The active account is resolved per request: switching accounts in
+	// the GUI takes effect for the next call.
+	cfg.BaseURL, cfg.APIKey, cfg.Tokens = claudeauth.BaseURL, "", claudeauth.ActiveTokens{DataDir: dataDir}
 	return NewAnthropic(cfg)
 }
 

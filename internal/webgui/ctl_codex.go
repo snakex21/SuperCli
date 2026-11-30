@@ -55,7 +55,7 @@ func (s *Server) handleCodexAccounts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out, labels := s.codexUsageViews(accounts)
-	result := map[string]any{"accounts": out, "usage_summary": summary, "pending_logins": s.codexPendingLogins(labels)}
+	result := map[string]any{"accounts": out, "usage_summary": summary, "pending_logins": s.codexPendingLogins(labels), "login_failures": s.codexLoginFailures(labels)}
 	for k, v := range s.codexProviderView() {
 		result[k] = v
 	}
@@ -111,6 +111,26 @@ func (s *Server) handleCodexUsage(w http.ResponseWriter, r *http.Request) {
 // whose label is NOT already in known (the labels we just
 // enumerated from disk). Those logins would otherwise be
 // invisible to the frontend.
+// codexLoginFailures: failed sign-ins of labels that have no saved account
+// (an added account whose login failed), so the GUI can say so instead of
+// waiting for an account that never appears.
+func (s *Server) codexLoginFailures(known []string) map[string]string {
+	knownSet := make(map[string]struct{}, len(known))
+	for _, l := range known {
+		knownSet[l] = struct{}{}
+	}
+	s.codexLoginMu.Lock()
+	defer s.codexLoginMu.Unlock()
+	out := map[string]string{}
+	for label, st := range s.codexLogins {
+		if _, ok := knownSet[label]; ok || st.inProgress || st.err == nil || time.Since(st.done) > 10*time.Minute {
+			continue
+		}
+		out[label] = st.err.Error()
+	}
+	return out
+}
+
 func (s *Server) codexPendingLogins(known []string) []string {
 	knownSet := make(map[string]struct{}, len(known))
 	for _, l := range known {
@@ -144,11 +164,18 @@ func (s *Server) handleCodexLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	var req struct {
 		Label string `json:"label"`
+		// Add: one more account under a new label, never re-using (and so
+		// overwriting) a saved one. The GUI had no way to add a second
+		// account: it only offered sign-in on rows that already existed.
+		Add bool `json:"add"`
 	}
 	if r.Body != nil {
 		_ = json.NewDecoder(r.Body).Decode(&req)
 	}
 	label := strings.TrimSpace(req.Label)
+	if req.Add {
+		label = codexauth.NewAccountLabel(s.eng.dataDir)
+	}
 	if label == "" {
 		label = codexauth.DefaultAccount
 	}

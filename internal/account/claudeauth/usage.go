@@ -97,7 +97,7 @@ func (m *Manager) Usage() *UsageSnapshot {
 		return nil
 	}
 	var stored usageFile
-	b, err := os.ReadFile(filepath.Join(filepath.Dir(m.path), "claude-usage.json"))
+	b, err := os.ReadFile(m.usagePath)
 	if err != nil || json.Unmarshal(b, &stored) != nil || stored.Identity != tokenIdentity(t) {
 		return nil
 	}
@@ -134,7 +134,7 @@ func (m *Manager) saveUsage(identity string, usage UsageSnapshot) error {
 	if err = f.Close(); err != nil {
 		return err
 	}
-	return os.Rename(f.Name(), filepath.Join(filepath.Dir(m.path), "claude-usage.json"))
+	return os.Rename(f.Name(), m.usagePath)
 }
 
 func (m *Manager) RefreshUsage(ctx context.Context) (*UsageSnapshot, error) {

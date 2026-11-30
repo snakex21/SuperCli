@@ -112,6 +112,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("/api/claude/logout", s.withSecretLocalOnly(http.HandlerFunc(s.handleClaudeLogout)))
 	mux.Handle("/api/claude/usage", s.withSecretLocalOnly(http.HandlerFunc(s.handleClaudeUsage)))
 	mux.Handle("/api/claude/refresh", s.withSecretLocalOnly(http.HandlerFunc(s.handleClaudeRefresh)))
+	mux.Handle("/api/claude/accounts", s.withSecretLocalOnly(http.HandlerFunc(s.handleClaudeAccounts)))
+	mux.Handle("/api/claude/activate", s.withSecretLocalOnly(http.HandlerFunc(s.handleClaudeActivate)))
 	mux.HandleFunc("/api/context", s.handleContext)
 	mux.HandleFunc("/api/context/compact", s.handleContextCompact)
 

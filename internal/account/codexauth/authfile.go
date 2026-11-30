@@ -145,6 +145,25 @@ func ListAccounts(dataDir string) ([]string, error) {
 	return labels, nil
 }
 
+// NewAccountLabel is the label for one more account: the default label when
+// no account is saved yet, else the first free "account-N" (an existing
+// login is never overwritten by adding an account).
+func NewAccountLabel(dataDir string) string {
+	labels, _ := ListAccounts(dataDir)
+	if len(labels) == 0 {
+		return DefaultAccount
+	}
+	taken := map[string]bool{}
+	for _, l := range labels {
+		taken[l] = true
+	}
+	for n := 2; ; n++ {
+		if label := fmt.Sprintf("account-%d", n); !taken[label] {
+			return label
+		}
+	}
+}
+
 // Load reads auth.json. A missing file returns (nil, nil).
 func Load(path string) (*AuthFile, error) {
 	data, err := os.ReadFile(path)
