@@ -1539,12 +1539,25 @@ function pauseWorkerStatusSync() {
   workerStatusTimer = null;
 }
 function workerStatusBindings() {
+  // The registry counts more running workers of this conversation than the
+  // panel shows (the "working in background (N)" badge): a finished card
+  // may belong to a worker resumed while this view missed its start (a
+  // reconnect, another view's resume). Finished cards are then checked too.
+  var behind = workerPanelBehindRegistry();
   return Object.keys(workerRows).map(function (id) {
     var row = workerRows[id], item = workerOverview[id];
-    if (!row || !row.isConnected || row._workerSnapshotMismatch || workerStatusTerminal(row._taskStatus)) return null;
+    if (!row || !row.isConnected || row._workerSnapshotMismatch) return null;
+    if (workerStatusTerminal(row._taskStatus)) {
+      return behind && row._taskRun > 0 ? {id: id, row: row, run: row._taskRun, activity: row._taskActivitySerial || 0, settled: true} : null;
+    }
     if (row._taskStatus !== "running" && (!item || (item.status !== "running" && item.status !== "unknown"))) return null;
     return {id: id, row: row, run: row._taskRun || 0, activity: row._taskActivitySerial || 0};
   }).filter(Boolean);
+}
+function workerPanelBehindRegistry() {
+  var counts = typeof syncBackgroundCounts === "object" && syncBackgroundCounts || null;
+  var n = counts && typeof activeSessionID === "string" && activeSessionID ? (counts[activeSessionID] || 0) : 0;
+  return n > 0 && n > workerOverviewRunningCount();
 }
 function workerActivityText(activity) {
   if (!activity || !activity.tool) return "";
@@ -1558,6 +1571,14 @@ function workerSnapshotBusy(worker) { return !!worker && (worker.status === "run
 function workerSnapshotNewerOwnRun(worker, binding) {
   return workerSnapshotBusy(worker) && !!binding.run && (Number(worker.run) || 0) > binding.run &&
     !!worker.session && worker.session === activeSessionID;
+}
+// A finished card whose worker runs again: back to running, in place.
+function reviveWorkerCard(row) {
+  setTaskStatus(row, "running");
+  row.classList.remove("done", "failed");
+  row.classList.add("running");
+  if (row._stat) { row._stat.classList.remove("err"); row._stat.title = ""; }
+  if (row._resumeButton) { row._resumeButton.remove(); row._resumeButton = null; refreshWorkerResumeAll(); }
 }
 function markWorkerStatusUnconfirmed(binding, mismatch) {
   var row = binding.row;
@@ -1819,6 +1840,8 @@ function applyWorkerStatusSnapshot(workers, bindings, serverNow, livenessOnly) {
   bindings.forEach(function (binding) {
     var row = binding.row, worker = snapshots[binding.id];
     if (workerRows[binding.id] !== row || !row.isConnected || (row._taskRun || 0) !== binding.run) return;
+    // A finished card changes only for a newer busy run of its worker.
+    if (workerStatusTerminal(row._taskStatus) && !workerSnapshotNewerOwnRun(worker, binding)) return;
     applyWorkerRunTiming(row, worker, serverNow);
     if (livenessOnly) {
       // During a live turn its events own the card's state; the snapshot only
@@ -1862,6 +1885,7 @@ function applyWorkerStatusSnapshot(workers, bindings, serverNow, livenessOnly) {
       // the run the coordinator sees, instead of an endless "unconfirmed".
       adopted = true;
       row._taskRun = binding.run = run;
+      if (workerStatusTerminal(row._taskStatus)) reviveWorkerCard(row);
     }
     // A newer finished run proves this card's (older) run is over too.
     if (worker.status === "interrupted" || (binding.run && run > binding.run && workerStatusTerminal(worker.status))) {
@@ -1936,7 +1960,7 @@ function refreshWorkerStatusSnapshot() {
   if (workerStatusRequest) return workerStatusRequest;
   var livenessOnly = typeof streaming === "boolean" && streaming && !runFinishing;
   var bindings = workerStatusBindings();
-  if (livenessOnly) bindings = bindings.filter(function (binding) { return binding.run > 0 && binding.row._taskStatus === "running"; });
+  if (livenessOnly) bindings = bindings.filter(function (binding) { return binding.run > 0 && (binding.settled || binding.row._taskStatus === "running"); });
   if (!bindings.length) return Promise.resolve();
   var epoch = workerStatusEpoch, scope = workerStatusScope();
   var request = Promise.resolve().then(function () {

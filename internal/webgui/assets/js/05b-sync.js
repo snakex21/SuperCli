@@ -39,6 +39,10 @@ function renderBackgroundAgents() {
   syncToggleClass(badge, "idle", idle);
   syncToggleClass($("#composer"), "bg-working", idle);
   syncToggleClass($("#status-dot"), "background", n > 0);
+  // The registry counts workers the panel does not show as running: check
+  // the cards against it (a resume this view missed) instead of disagreeing.
+  if (typeof workerStatusArmed === "boolean" && workerStatusArmed && !workerStatusTimer && !workerStatusRequest &&
+      typeof workerPanelBehindRegistry === "function" && workerPanelBehindRegistry()) scheduleWorkerStatusSync();
 }
 function renderWakeHeld() {
   var box = $("#wake-held");

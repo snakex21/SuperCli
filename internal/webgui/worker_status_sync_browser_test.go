@@ -272,6 +272,27 @@ check(workerOverview['worker-553'].status==='running'&&row._taskRun===2&&workerS
 reset();row=start('worker-554',1,'foreign');nextWorkers=[Object.assign(busy(2,'other-chat'),{id:'worker-554'})];await resumeWorkerStatusSync();
 check(workerOverview['worker-554'].status==='unknown'&&row._taskRun===1,'foreign busy worker adopted');
 
+// A finished card whose worker was resumed while this view missed the start
+// (reconnect, another view): the registry's running count ("working in
+// background (1)") exceeds the panel's, so the card is checked and follows
+// the newer run instead of saying "done" next to a busy badge.
+reset();row=start('worker-560',1,'resumed-elsewhere');
+emit({type:'worker_progress',id:'worker-560',name:'code',kind:'finished',run:1,parent_call_id:'resumed-elsewhere',status:'done'});
+check(workerOverview['worker-560'].status==='done','fixture worker did not finish');
+check(workerStatusBindings().length===0,'finished card polled while the registry agrees');
+syncBackgroundCounts['fixture']=1;
+nextWorkers=[Object.assign(snapshot('worker-560',1,'done','old.go'),{session:'fixture'})];await resumeWorkerStatusSync();
+check(workerOverview['worker-560'].status==='done'&&row._taskRun===1,'same finished run changed the finished card');
+nextWorkers=[Object.assign(snapshot('worker-560',2,'running','resumed.go'),{session:'fixture'})];await resumeWorkerStatusSync();
+check(workerOverview['worker-560'].status==='running'&&row._taskRun===2&&row.classList.contains('running')&&!row.classList.contains('done'),'resumed worker still shown finished: '+workerOverview['worker-560'].status);
+check(workerOverviewRunningCount()===1&&!workerPanelBehindRegistry(),'panel and badge still disagree');
+// Another conversation's resumed worker never revives this card.
+reset();row=start('worker-561',1,'foreign-resume');
+emit({type:'worker_progress',id:'worker-561',name:'code',kind:'finished',run:1,parent_call_id:'foreign-resume',status:'done'});
+syncBackgroundCounts['fixture']=1;nextWorkers=[Object.assign(snapshot('worker-561',2,'running','x.go'),{session:'other-chat'})];await resumeWorkerStatusSync();
+check(workerOverview['worker-561'].status==='done','foreign resumed worker revived this card');
+delete syncBackgroundCounts['fixture'];
+
 // Activity explains what was recorded, without treating model steps as tool calls.
 reset();var activityRow=start('worker-50',1,'activity-call');
 check(activityRow.querySelector('.task-activity-empty').textContent===t('task.activityWaiting'),'new worker has an unexplained empty activity section');
