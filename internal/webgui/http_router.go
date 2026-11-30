@@ -90,6 +90,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/reasoning", s.handleReasoning)
 	mux.HandleFunc("/api/orchestrator", s.handleOrchestrator)
 	mux.HandleFunc("/api/config", s.handleConfigKnobs)
+	mux.HandleFunc("/api/housekeeping/workdirs", s.handleWorkdirCleanup)
 	mux.HandleFunc("/api/providers", s.handleProviders)
 	mux.Handle("/api/provider/key/reveal", s.withSecretLocalOnly(http.HandlerFunc(s.handleProviderKeyReveal)))
 	mux.HandleFunc("/api/provider/scan", s.handleProviderScan)

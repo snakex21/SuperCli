@@ -63,6 +63,7 @@ func TestConfigKnobs_DefaultsMirrorTUI(t *testing.T) {
 		"max_retries", "retry_unknown_errors", "requests_per_minute", "auto_reset_credits", "auto_reset_threshold", // auto_reset_*: GUI-only
 		"noop_gate", "preflight_repo", "draft_verify",
 		"draft_verify_max_rounds", "verify_commands",
+		"workdir_cleanup", "workdir_max_age_days", // work-folder cleanup: GUI-only
 		"default_model", "default_provider",
 	}
 	if len(knobs) != len(wantOrder) {

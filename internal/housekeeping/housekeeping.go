@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"supercli/internal/checkpoint"
@@ -128,8 +129,59 @@ func Run(ctx context.Context, s *session.Store, c config.HousekeepingConfig, now
 		log.Printf("housekeeping: slim: backup=%q snapshots=%d workers=%d size %d -> %d bytes in %s",
 			rep.Backup, rep.ActivityRows, rep.PrunedWorkers, rep.BytesBefore, rep.BytesAfter, rep.Elapsed.Round(time.Millisecond))
 	}
+	if c.WorkdirCleanupOn() {
+		runWorkdirCleanup(ctx, s, c, now)
+	}
 	_, err = s.VacuumIfNeeded(ctx, c, now)
 	return err
+}
+
+// workdirBusy is the process's worker/chat check, registered by the GUI
+// engine (workers in "created" state have no run yet). Nil = idle gate only.
+var (
+	workdirBusyMu sync.Mutex
+	workdirBusy   func() bool
+)
+
+// SetWorkdirBusy registers the check that keeps the automatic work-folder
+// cleanup away from running or created workers and active chats.
+func SetWorkdirBusy(fn func() bool) {
+	workdirBusyMu.Lock()
+	workdirBusy = fn
+	workdirBusyMu.Unlock()
+}
+
+// WorkdirBusyNow reports a foreground run in this process or the registered
+// worker check.
+func WorkdirBusyNow() bool {
+	if maintenance.IdleFor(processStartedAt) == 0 {
+		return true
+	}
+	workdirBusyMu.Lock()
+	fn := workdirBusy
+	workdirBusyMu.Unlock()
+	return fn != nil && fn()
+}
+
+// runWorkdirCleanup is the opt-in automatic part (workdir_cleanup = true).
+// Errors are logged; the rest of the pass continues.
+func runWorkdirCleanup(ctx context.Context, s *session.Store, c config.HousekeepingConfig, now time.Time) {
+	maxAge, ok := WorkdirMaxAge(c.WorkdirMaxAgeDays)
+	if !ok {
+		return
+	}
+	projects, err := s.HistoryWorkspaces(ctx)
+	if err != nil {
+		log.Printf("housekeeping: workdirs: %v", err)
+		return
+	}
+	rep, err := CleanWorkdirs(ctx, WorkdirRoots(s.Root(), projects), now, maxAge, WorkdirBusyNow)
+	if err != nil && !errors.Is(err, ErrWorkdirBusy) && !errors.Is(err, context.Canceled) {
+		log.Printf("housekeeping: workdirs: %v", err)
+	}
+	if rep.Removed > 0 || len(rep.Errors) > 0 {
+		log.Printf("housekeeping: workdirs: removed %d folders, freed %d bytes, %d errors", rep.Removed, rep.FreedBytes, len(rep.Errors))
+	}
 }
 
 // Clamp untrusted config before duration multiplication.

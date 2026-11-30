@@ -173,6 +173,10 @@ func knobSet(c *config.TomlConfig, key, val string) error {
 		return setInt(&c.AutoResumePerDay)
 	case "bench_slot_max_minutes":
 		return setInt(&c.BenchSlotMaxMinutes)
+	case "workdir_cleanup":
+		return setTri(&c.Housekeeping.WorkdirCleanup)
+	case "workdir_max_age_days":
+		return setInt(&c.Housekeeping.WorkdirMaxAgeDays)
 	case "max_parallel_agents_per_provider":
 		m, err := config.ParseProviderAgentLimits(val)
 		if err != nil {

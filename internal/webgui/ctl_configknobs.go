@@ -112,6 +112,8 @@ func knobDefs() []knobDef {
 		{"draft_verify", "worker drafts file changes; objective sieve + big-model verdict gate them", knobTri, true},
 		{"draft_verify_max_rounds", "cap on REVISE round-trips before the big model takes over", knobInt, true},
 		{"verify_commands", "objective sieve for draft-verify — semicolon-separated (e.g. go build ./... ; go test ./...)", knobText, true},
+		{"workdir_cleanup", "let the daily idle maintenance delete SuperCli's own old work folders (zip extracts, headless browser profiles, staging); never project files, never while a worker runs; default off", knobTri, false},
+		{"workdir_max_age_days", "work folders untouched this many days are removed (automatic cleanup and Clean now); 0 = default 7", knobInt, false},
 		{"default_model", "startup model — change from the model picker", knobReadonly, false},
 		{"default_provider", "startup provider — change from the model picker or providers panel", knobReadonly, false},
 	}
@@ -334,6 +336,11 @@ func knobValue(c *config.TomlConfig, key string) (value, source, raw string) {
 		}
 		joined := strings.Join(c.VerifyCommands, " ; ")
 		return joined, "manual", joined
+	case "workdir_cleanup":
+		v, s := triKnob(c.Housekeeping.WorkdirCleanup, "off")
+		return v, s, ""
+	case "workdir_max_age_days":
+		return intKnob(c.Housekeeping.WorkdirMaxAgeDays, strconv.Itoa(config.DefaultWorkdirMaxAgeDays))
 	case "default_model":
 		return dashKnob(c.DefaultModel), "set via model picker", ""
 	case "default_provider":
@@ -436,6 +443,8 @@ func knobState(c *config.TomlConfig, key string) string {
 		return tri(c.DraftVerify)
 	case "background_wake_delegate":
 		return tri(c.BackgroundWakeDelegate)
+	case "workdir_cleanup":
+		return tri(c.Housekeeping.WorkdirCleanup)
 	}
 	return ""
 }
@@ -451,7 +460,7 @@ func knobDefault(key string) string {
 		return "auto"
 	case "thinking", "stable_toolset", "preflight_repo", "show_generation_speed", "update_notify", "memory", "background_wake_delegate":
 		return "on"
-	case "allow_all", "noop_gate", "draft_verify", "discard_previous_reasoning", "darwin", "darwin_auto_merge", "assistant_edit", "assistant_edit_model_sees", "retry_unknown_errors", "requests_per_minute", "auto_reset_credits", "auto_resume_workers":
+	case "allow_all", "noop_gate", "draft_verify", "discard_previous_reasoning", "darwin", "darwin_auto_merge", "assistant_edit", "assistant_edit_model_sees", "retry_unknown_errors", "requests_per_minute", "auto_reset_credits", "auto_resume_workers", "workdir_cleanup":
 		return "off"
 	case "auto_reset_threshold":
 		return "10"
@@ -469,6 +478,8 @@ func knobDefault(key string) string {
 		return strconv.Itoa(agent.DefaultAutoResumePerDay)
 	case "bench_slot_max_minutes":
 		return strconv.Itoa(int(agent.DefaultBenchSlotMaxHold / time.Minute))
+	case "workdir_max_age_days":
+		return strconv.Itoa(config.DefaultWorkdirMaxAgeDays)
 	default:
 		return ""
 	}

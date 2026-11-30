@@ -65,6 +65,7 @@ function appendKnobGroups(parent, knobs, currencies, section) {
     rows.forEach(function (k) { placed[k.key] = true; group.appendChild(knobRow(k, currencies, section)); });
     if (label === "set.group.memory" && typeof appendMemoryExtras === "function") appendMemoryExtras(group);
     if (label === "set.group.startup") group.appendChild(resumeLastSessionRow());
+    if (label === "set.group.workdirs") group.appendChild(workdirCleanRow());
     parent.appendChild(group);
   }
   settingGroups.forEach(function (g) {
@@ -82,8 +83,65 @@ var settingGroups = [
     "memory_briefing_tokens", "compact_model", "stable_toolset", "cache_prompt", "preflight_repo"]],
   ["set.group.darwin", ["darwin", "darwin_parallel", "darwin_models", "darwin_judge_model", "darwin_pool_size", "darwin_reasoning_effort", "darwin_auto_merge"]],
   ["set.group.safety", ["allow_all", "draft_verify", "draft_verify_max_rounds", "verify_commands", "fallback_models", "fallback_cooldown_seconds", "max_retries", "retry_unknown_errors", "requests_per_minute", "auto_reset_credits", "auto_reset_threshold", "noop_gate"]],
+  ["set.group.workdirs", ["workdir_cleanup", "workdir_max_age_days"]],
   ["set.group.startup", ["default_model", "default_provider"]]
 ];
+
+// "Clean now": the first click shows the dry run (how many folders, how much
+// space), the second deletes exactly what the server finds old at that
+// moment. The button and note change in place; the panel is not rebuilt.
+function workdirCleanRow() {
+  var row = el("div", "workdir-clean");
+  var button = el("button", "btn", t("set.workdirs.cleanNow"));
+  button.type = "button";
+  var note = el("div", "note", t("set.workdirs.hint"));
+  note.setAttribute("role", "status");
+  var armed = false;
+  function idle(text) {
+    armed = false;
+    button.disabled = false;
+    button.textContent = t("set.workdirs.cleanNow");
+    button.classList.remove("danger");
+    if (text !== undefined) note.textContent = text;
+  }
+  function busyResult(e) {
+    try { return JSON.parse(e.message).busy === true; } catch (err) { return false; }
+  }
+  button.addEventListener("click", async function () {
+    button.disabled = true;
+    if (!armed) {
+      button.textContent = t("common.loading");
+      try {
+        var p = await j("/api/housekeeping/workdirs");
+        var n = (p.entries || []).length;
+        if (p.disabled) return idle(t("set.workdirs.disabled"));
+        if (!n) return idle(t("set.workdirs.nothing"));
+        var text = tnv("set.workdirs.preview", n, { size: fmtSize(p.total_bytes || 0) }, fmtInteger(n));
+        if (p.busy) text += " " + t("set.workdirs.busy");
+        note.textContent = text;
+        note.title = (p.entries || []).map(function (x) { return x.path; }).join("\n");
+        armed = true;
+        button.disabled = false;
+        button.classList.add("danger");
+        button.textContent = t("set.workdirs.confirm");
+      } catch (e) { idle(e.message); }
+      return;
+    }
+    button.textContent = t("common.loading");
+    try {
+      var r = await jpost("/api/housekeeping/workdirs", {});
+      var done = tnv("set.workdirs.done", r.removed || 0, { size: fmtSize(r.freed_bytes || 0) }, fmtInteger(r.removed || 0));
+      if (r.errors) done += " " + tn("set.workdirs.errors", r.errors, fmtInteger(r.errors));
+      note.title = "";
+      idle(done);
+    } catch (e) {
+      idle(busyResult(e) ? t("set.workdirs.busy") : e.message);
+    }
+  });
+  row.appendChild(button);
+  row.appendChild(note);
+  return row;
+}
 
 // Mirrors config.ParallelAgentsHigh: unlimited (0) or above 8 warns.
 function parallelAgentsHigh(raw) {

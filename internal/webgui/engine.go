@@ -453,6 +453,9 @@ func (e *Engine) sessionStore() (*session.Store, error) {
 			return nil, fmt.Errorf("billing migration: %w", err)
 		}
 		housekeeping.Start(store)
+		// The opt-in automatic work-folder cleanup skips while this
+		// engine has a running/created worker or an active chat.
+		housekeeping.SetWorkdirBusy(e.workdirBusy)
 		e.sessions = store
 		// Delegated workers are saved per conversation and resumable by id.
 		if err := workerstore.Attach(context.Background(), e.workers, store); err != nil {

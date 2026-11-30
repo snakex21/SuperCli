@@ -11,6 +11,20 @@ type HousekeepingConfig struct {
 	VacuumIntervalDays       int   `toml:"vacuum_interval_days"`
 	VacuumFreePercent        int   `toml:"vacuum_free_percent"`
 	VacuumMinBytes           int64 `toml:"vacuum_min_bytes"`
+	// WorkdirCleanup lets the daily idle pass delete SuperCli's own old work
+	// folders (zip extracts, headless browser profiles, staging); nil = off.
+	WorkdirCleanup *bool `toml:"workdir_cleanup,omitempty"`
+	// WorkdirMaxAgeDays: folders untouched this long are removed (manual
+	// "Clean now" and the automatic pass); 0 = default 7, negative = never.
+	WorkdirMaxAgeDays int `toml:"workdir_max_age_days,omitzero"`
+}
+
+// DefaultWorkdirMaxAgeDays is the work-folder retention when unset.
+const DefaultWorkdirMaxAgeDays = 7
+
+// WorkdirCleanupOn reports workdir_cleanup (nil = off).
+func (c HousekeepingConfig) WorkdirCleanupOn() bool {
+	return c.WorkdirCleanup != nil && *c.WorkdirCleanup
 }
 
 func (c HousekeepingConfig) Defaults() HousekeepingConfig {
@@ -37,6 +51,9 @@ func (c HousekeepingConfig) Defaults() HousekeepingConfig {
 	}
 	if c.VacuumMinBytes == 0 {
 		c.VacuumMinBytes = 64 << 20
+	}
+	if c.WorkdirMaxAgeDays == 0 {
+		c.WorkdirMaxAgeDays = DefaultWorkdirMaxAgeDays
 	}
 	return c
 }
@@ -65,5 +82,11 @@ func mergeHousekeeping(dst *HousekeepingConfig, src HousekeepingConfig) {
 	}
 	if src.VacuumMinBytes != 0 {
 		dst.VacuumMinBytes = src.VacuumMinBytes
+	}
+	if src.WorkdirCleanup != nil {
+		dst.WorkdirCleanup = src.WorkdirCleanup
+	}
+	if src.WorkdirMaxAgeDays != 0 {
+		dst.WorkdirMaxAgeDays = src.WorkdirMaxAgeDays
 	}
 }
