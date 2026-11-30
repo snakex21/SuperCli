@@ -3,7 +3,6 @@ package tui
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -33,7 +32,7 @@ func (m Model) handleBackgroundExternal(ev agent.Event) (Model, tea.Cmd, bool) {
 		if !e.First {
 			return m, nil, true // same hold, only the waiting count changed
 		}
-		m.appendLine(m.palette.InputHint.Render(fmt.Sprintf(m.tr("tui.wake.held"), e.Unseen, e.Limit)))
+		m.appendLine(m.palette.InputHint.Render(m.plural("tui.wake.held", e.Unseen, e.Limit)))
 		m.refreshTranscript()
 		return m, nil, true
 	case agent.BackgroundWakeEvent:
@@ -57,7 +56,7 @@ func (m Model) startBackgroundWake(e agent.BackgroundWakeEvent) (Model, tea.Cmd)
 	ctx, cancel := context.WithCancel(llm.WithOpenCodeSession(context.Background(), m.sessionID))
 	ctx = llm.WithCallSink(ctx, m.sessionUsageSink())
 	m.cancel.Arm(cancelRun, cancel)
-	m.appendLine(m.palette.InputHint.Render(fmt.Sprintf(m.tr("tui.wake.started"), max(1, e.Unseen))))
+	m.appendLine(m.palette.InputHint.Render(m.plural("tui.wake.started", max(1, e.Unseen))))
 	m.markTranscriptPresent()
 	m.busy = true
 	m.clearRetryState()

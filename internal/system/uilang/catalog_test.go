@@ -105,11 +105,23 @@ func TestCatalogCompletenessAndPlaceholderParity(t *testing.T) {
 				if strings.Contains(value, "ZXQ") || strings.Contains(value, "QXZ") {
 					t.Errorf("translation marker leaked: %s", key)
 				}
-				if !reflect.DeepEqual(placeholders(source), placeholders(value)) {
-					t.Errorf("placeholder mismatch in %s: %q / %q", key, source, value)
+				// A plural message repeats its other values in every form, and
+				// languages carry different numbers of forms: compare each
+				// translated form with the English "other" form.
+				reference, forms := source, []string{value}
+				if pluralForm.MatchString(source) {
+					reference, forms = pluralFormsOf(source)["other"], pluralFormList(value)
+					if strings.TrimSpace(pluralForm.ReplaceAllString(value, "")) != "" || len(forms) == 0 {
+						t.Errorf("plural message %s has text outside its forms: %q", key, value)
+					}
 				}
-				if !reflect.DeepEqual(technicalValues(source), technicalValues(value)) {
-					t.Errorf("technical value mismatch in %s: %q / %q", key, source, value)
+				for _, form := range forms {
+					if !reflect.DeepEqual(placeholders(reference), placeholders(form)) {
+						t.Errorf("placeholder mismatch in %s: %q / %q", key, reference, form)
+					}
+					if !reflect.DeepEqual(technicalValues(reference), technicalValues(form)) {
+						t.Errorf("technical value mismatch in %s: %q / %q", key, reference, form)
+					}
 				}
 				if strings.HasPrefix(key, "provider.description.") && !reflect.DeepEqual(providerValues(source), providerValues(value)) {
 					t.Errorf("provider identity or numeric value mismatch in %s: %q / %q", key, source, value)

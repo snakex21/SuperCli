@@ -15,6 +15,7 @@ import (
 	"supercli/internal/llm"
 	"supercli/internal/llm/providers"
 	"supercli/internal/system/doctor"
+	"supercli/internal/system/uilang"
 	"supercli/internal/tools/shellescape"
 )
 
@@ -95,8 +96,8 @@ func renderProvidersList(mgr *providers.Manager, caps *llm.CapabilityRegistry, l
 			status = tr("tui.other.225c9957ac")
 		}
 		modelCount := len(pi.Models)
-		fmt.Fprintf(&b, tr("tui.other.04d53f5dcb"),
-			pi.Name, pi.Type, status, modelCount)
+		b.WriteString(uilang.PluralF(language, "tui.other.04d53f5dcb", modelCount,
+			pi.Name, pi.Type, status))
 		if pi.Error != "" {
 			fmt.Fprintf(&b, tr("tui.other.f053e079ad"), pi.Error)
 		}

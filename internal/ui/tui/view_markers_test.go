@@ -32,7 +32,7 @@ func TestMarker_Council(t *testing.T) {
 	p := DefaultPalette()
 	m := NewMarker(p)
 	rendered := m.Council(3, "groq", "fastest")
-	if !strings.Contains(rendered, "3 candidate(s)") {
+	if !strings.Contains(rendered, "3 candidates") {
 		t.Fatalf("missing count: %q", rendered)
 	}
 	if !strings.Contains(rendered, "winner=groq") {
@@ -53,7 +53,7 @@ func TestMarker_ContextHid(t *testing.T) {
 	p := DefaultPalette()
 	m := NewMarker(p)
 	rendered := m.ContextHid(5, "budget")
-	if !strings.Contains(rendered, "hid 5 message(s)") {
+	if !strings.Contains(rendered, "hid 5 messages") {
 		t.Fatalf("missing count: %q", rendered)
 	}
 	if !strings.Contains(rendered, "budget") {

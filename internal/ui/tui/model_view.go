@@ -394,7 +394,7 @@ func (m *Model) refreshRuntimeHUD() {
 	if baseURL := m.activeProviderBaseURL(); baseURL != "" {
 		if n := llm.ProviderRequestsTodayFlexible(baseURL); n > 0 {
 			m.runtimeContext.Requests = n
-			parts = append(parts, fmt.Sprintf(m.tr("tui.model_view.49df76d0f1"), n))
+			parts = append(parts, m.plural("tui.model_view.49df76d0f1", n))
 		}
 	}
 	m.runtimeHUD = strings.Join(parts, " · ")

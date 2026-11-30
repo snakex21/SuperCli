@@ -63,7 +63,7 @@ func (m onboardModel) View() string {
 			}
 		}
 		if end < len(m.models) {
-			fmt.Fprintf(&b, "%s\n", p.Dim.Render(fmt.Sprintf(m.tr("tui.onboard_view.7d0103f3b6"), len(m.models)-end)))
+			fmt.Fprintf(&b, "%s\n", p.Dim.Render(m.plural("tui.onboard_view.7d0103f3b6", len(m.models)-end)))
 		}
 		b.WriteString("\n" + p.InputHint.Render(m.tr("tui.onboard_view.ded543f5b1")) + "\n")
 	case onboardVerify:

@@ -196,16 +196,16 @@ func wireSlashEarly(cmds map[string]tui.SlashHandler, d slashWireDeps) {
 		var b strings.Builder
 		fmt.Fprintf(&b, uilang.Text(language, "app.status.model"), name)
 		if budget.PerSession > 0 {
-			fmt.Fprintf(&b, uilang.Text(language, "app.status.session_capped"),
-				sessUsed, budget.PerSession, float64(sessUsed)/float64(budget.PerSession)*100)
+			b.WriteString(uilang.PluralF(language, "app.status.session_capped", int(budget.PerSession),
+				sessUsed, float64(sessUsed)/float64(budget.PerSession)*100))
 		} else {
-			fmt.Fprintf(&b, uilang.Text(language, "app.status.session_uncapped"), sessUsed)
+			b.WriteString(uilang.Plural(language, "app.status.session_uncapped", int(sessUsed)))
 		}
 		if budget.PerDay > 0 {
-			fmt.Fprintf(&b, uilang.Text(language, "app.status.daily_capped"),
-				dayUsed, budget.PerDay, float64(dayUsed)/float64(budget.PerDay)*100)
+			b.WriteString(uilang.PluralF(language, "app.status.daily_capped", int(budget.PerDay),
+				dayUsed, float64(dayUsed)/float64(budget.PerDay)*100))
 		} else {
-			fmt.Fprintf(&b, uilang.Text(language, "app.status.daily_uncapped"), dayUsed)
+			b.WriteString(uilang.Plural(language, "app.status.daily_uncapped", int(dayUsed)))
 		}
 		// Session-write health: silent-loss protection. One line
 		// when everything is fine; the sticky first error, the
@@ -225,13 +225,13 @@ func wireSlashEarly(cmds map[string]tui.SlashHandler, d slashWireDeps) {
 			fmt.Fprintf(&b, uilang.Text(language, "app.status.last"),
 				ps.LastOp, ps.LastAt.Format("15:04:05"), ps.LastErr)
 			if ps.Pending > 0 {
-				fmt.Fprintf(&b, uilang.Text(language, "app.status.pending"), ps.Pending)
+				b.WriteString(uilang.Plural(language, "app.status.pending", int(ps.Pending)))
 			}
 			if ps.ProjectionDirty {
 				b.WriteString(uilang.Text(language, "app.status.dirty"))
 			}
 			if ps.Dropped > 0 {
-				fmt.Fprintf(&b, uilang.Text(language, "app.status.dropped"), ps.Dropped)
+				b.WriteString(uilang.Plural(language, "app.status.dropped", int(ps.Dropped)))
 			}
 		}
 		return b.String(), nil

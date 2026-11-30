@@ -2,7 +2,6 @@ package tui
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -175,7 +174,7 @@ func (m Model) menuEnter() (tea.Model, tea.Cmd) {
 				}
 			}
 			if conf == nil {
-				baseMsg.body = fmt.Sprintf(m.tr("tui.menu_actions.6a960a1a5b"), len(res.Models))
+				baseMsg.body = m.plural("tui.menu_actions.6a960a1a5b", len(res.Models))
 				return baseMsg
 			}
 			model := conf.Model
@@ -186,7 +185,7 @@ func (m Model) menuEnter() (tea.Model, tea.Cmd) {
 				return failed(err)
 			}
 			caps.RegisterAll(probeCaps.All())
-			baseMsg.body = fmt.Sprintf(m.tr("tui.menu_actions.460b558585"), len(res.Models), model)
+			baseMsg.body = m.plural("tui.menu_actions.460b558585", len(res.Models), model)
 			return baseMsg
 		}
 		return m, tea.Batch(m.probeProvidersCmd(), verifyCmd)

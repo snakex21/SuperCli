@@ -131,13 +131,13 @@ func (m Model) handleAgentEvent(ev agent.Event) (tea.Model, tea.Cmd) {
 		m.markTranscriptPresent()
 		return m, m.waitForNextEvent()
 	case agent.AutoCompactEvent:
-		line := fmt.Sprintf(m.tr("tui.model_events.b27e411e40"),
+		line := m.plural("tui.model_events.b27e411e40",
 			e.Removed, e.Reason, e.Estimated, e.Window, e.Threshold, e.ThresholdSource, e.EstimateSource, e.WindowSource)
 		m.appendLine(line)
 		m.markTranscriptPresent()
 		return m, m.waitForNextEvent()
 	case agent.ToolResultsPrunedEvent:
-		line := fmt.Sprintf(m.tr("tui.model_events.a1e963e2a3"),
+		line := m.plural("tui.model_events.a1e963e2a3",
 			e.Pruned, e.Reclaimed, e.Estimated, e.Window, e.Threshold, e.ThresholdSource)
 		m.appendLine(line)
 		m.markTranscriptPresent()

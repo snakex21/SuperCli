@@ -73,7 +73,7 @@ func (m Model) exportPortableSession(store *session.Store, sessionID, dir, pathA
 		_ = os.Remove(path)
 		return slashResultMsg{Err: fmt.Errorf(m.tr("tui.slash.portable_export_failed"), err)}
 	}
-	return slashResultMsg{Body: dm.ModelInfo(fmt.Sprintf(m.tr("tui.slash.portable_exported"), len(doc.Messages), path))}
+	return slashResultMsg{Body: dm.ModelInfo(m.plural("tui.slash.portable_exported", len(doc.Messages), path))}
 }
 
 // handleSlashImport imports a portable session file as a new session
@@ -108,6 +108,6 @@ func (m Model) handleSlashImport(cmd SlashCommand) (tea.Model, tea.Cmd) {
 		case err != nil:
 			return slashResultMsg{Err: fmt.Errorf(m.tr("tui.slash.import_failed"), err)}
 		}
-		return slashResultMsg{Body: dm.ModelInfo(fmt.Sprintf(m.tr("tui.slash.imported"), sess.MessageCount, sess.Title, sess.ID, sess.ID))}
+		return slashResultMsg{Body: dm.ModelInfo(m.plural("tui.slash.imported", sess.MessageCount, sess.Title, sess.ID, sess.ID))}
 	}
 }

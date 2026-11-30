@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"fmt"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -177,7 +176,7 @@ func (m Model) renderAccountsMenu() string {
 	body.WriteString("\n")
 	switch {
 	case nAccts >= 2:
-		body.WriteString(m.palette.Success.Render(truncateText(fmt.Sprintf(m.tr("tui.accounts.9655052ff3"), nAccts), width)))
+		body.WriteString(m.palette.Success.Render(truncateText(m.plural("tui.accounts.9655052ff3", nAccts), width)))
 	case nAccts == 1:
 		body.WriteString(m.palette.Dim.Render(truncateText(m.tr("tui.menu_accounts.f7a697ac2d"), width)))
 	default:

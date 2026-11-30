@@ -45,7 +45,7 @@ func (m Model) renderCheckpointMenu() string {
 		b.WriteString(m.palette.StatusValue.Render("  • "+truncateText(file, width-4)) + "\n")
 	}
 	if len(preview.Files) > limit {
-		b.WriteString(m.palette.Dim.Render(fmt.Sprintf(m.tr("tui.menu_checkpoint.bd7e794ebe"), len(preview.Files)-limit)) + "\n")
+		b.WriteString(m.palette.Dim.Render(m.plural("tui.menu_checkpoint.bd7e794ebe", len(preview.Files)-limit)) + "\n")
 	}
 	b.WriteString("\n" + m.palette.InputHint.Render(truncateVisible(m.tr("tui.menu_checkpoint.566b258d2d"), width)))
 	return b.String()

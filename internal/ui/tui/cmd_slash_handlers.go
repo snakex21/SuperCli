@@ -244,7 +244,7 @@ func (m Model) handleSlashExport(cmd SlashCommand) (tea.Model, tea.Cmd) {
 			if err := clipboard.WriteAll(content); err != nil {
 				return slashResultMsg{Err: fmt.Errorf(m.tr("tui.slash.8e0d97abc6"), err)}
 			}
-			return slashResultMsg{Body: dm.ModelInfo(fmt.Sprintf(m.tr("tui.slash.49aed96c7c"), len(msgs)))}
+			return slashResultMsg{Body: dm.ModelInfo(m.plural("tui.slash.49aed96c7c", len(msgs)))}
 		}
 		filename := export.DefaultFilename(opts)
 		if args != "" {
@@ -254,7 +254,7 @@ func (m Model) handleSlashExport(cmd SlashCommand) (tea.Model, tea.Cmd) {
 		if err := writeExportFile(path, content); err != nil {
 			return slashResultMsg{Err: fmt.Errorf(m.tr("tui.slash.127b72ef9e"), err)}
 		}
-		return slashResultMsg{Body: dm.ModelInfo(fmt.Sprintf(m.tr("tui.slash.797e916342"), len(msgs), path))}
+		return slashResultMsg{Body: dm.ModelInfo(m.plural("tui.slash.797e916342", len(msgs), path))}
 	}
 }
 
@@ -265,10 +265,9 @@ func (m Model) handleSlashDiff(_ SlashCommand) (tea.Model, tea.Cmd) {
 		if tracker == nil || tracker.Count() == 0 {
 			return slashResultMsg{Body: dm.Diff(m.tr("tui.slash.807564bac8"))}
 		}
-		summary, more := m.tr("tui.diff.summary"), m.tr("tui.diff.more_lines")
 		return slashResultMsg{Body: dm.Diff(tracker.DiffOutputText(fileops.DiffText{
-			Summary:   func(n int) string { return fmt.Sprintf(summary, n) },
-			MoreLines: func(n int) string { return fmt.Sprintf(more, n) },
+			Summary:   func(n int) string { return m.plural("tui.diff.summary", n) },
+			MoreLines: func(n int) string { return m.plural("tui.diff.more_lines", n) },
 		}))}
 	}
 }
@@ -344,7 +343,7 @@ func (m Model) handleSlashUndo(cmd SlashCommand) (tea.Model, tea.Cmd) {
 			return slashResultMsg{Body: dm.Diff(m.tr("tui.slash.7d1429d9b1"))}
 		}
 		var b strings.Builder
-		fmt.Fprintf(&b, m.tr("tui.slash.837e6b2747"), len(results))
+		b.WriteString(m.plural("tui.slash.837e6b2747", len(results)))
 		for _, r := range results {
 			fmt.Fprintf(&b, "  %s (%s)\n", r.Path, r.Op)
 		}

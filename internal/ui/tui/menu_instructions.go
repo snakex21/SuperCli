@@ -195,7 +195,7 @@ func (m Model) renderInstructionsMenu() string {
 		if preset.ID == state.ActiveID {
 			badge = m.tr("tui.instructions.active")
 		}
-		items = append(items, menuListItem{label: preset.Name, meta: fmt.Sprintf(m.tr("tui.instructions.tokens"), prompt.EstimateInstructionTokens(preset.Content)), badge: badge})
+		items = append(items, menuListItem{label: preset.Name, meta: m.plural("tui.instructions.tokens", prompt.EstimateInstructionTokens(preset.Content)), badge: badge})
 	}
 	return m.renderMenuPage(menuPage{title: m.tr("tui.instructions.title"), subtitle: status + " · " + m.tr("tui.instructions.next_message"),
 		detailTitle: m.tr("tui.instructions.title"), detail: []string{m.tr("tui.instructions.next_message")}, items: items, empty: m.tr("tui.instructions.empty"), footer: status + " · " + m.tr("tui.instructions.list_keys")})
@@ -211,7 +211,7 @@ func (m Model) renderInstructionEditor() string {
 	lines := []string{m.palette.Header.Render(m.tr("tui.instructions.title")),
 		m.palette.Dim.Render(m.tr("tui.instructions.editor_keys")),
 		m.tr("tui.instructions.name"), e.name.view(width, 1, e.field == 0, m.palette),
-		m.tr("tui.instructions.content") + " · " + fmt.Sprintf(m.tr("tui.instructions.tokens"), prompt.EstimateInstructionTokens(e.content.value())),
+		m.tr("tui.instructions.content") + " · " + m.plural("tui.instructions.tokens", prompt.EstimateInstructionTokens(e.content.value())),
 		e.content.view(width, height, e.field == 1, m.palette)}
 	if m.menu.formErr != "" {
 		lines = append(lines, m.palette.Error.Render(m.menu.formErr))

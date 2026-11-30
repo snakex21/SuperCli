@@ -76,7 +76,7 @@ func (m *Model) toggleAttachment(path string) {
 		}
 	}
 	if len(m.pendingAttachments) >= attachments.MaxFiles {
-		m.menu.formErr = fmt.Sprintf(m.tr("tui.menu_attachments.e2dd0e64b3"), attachments.MaxFiles)
+		m.menu.formErr = m.plural("tui.menu_attachments.e2dd0e64b3", attachments.MaxFiles)
 		return
 	}
 	m.pendingAttachments = append(m.pendingAttachments, path)

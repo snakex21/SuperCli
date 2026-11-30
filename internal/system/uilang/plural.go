@@ -1,6 +1,7 @@
 package uilang
 
 import (
+	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
@@ -43,6 +44,14 @@ func Plural(language, key string, n int) string {
 		return strconv.Itoa(n) + " " + Text(language, key)
 	}
 	return strings.ReplaceAll(form, "#", strconv.Itoa(n))
+}
+
+// PluralF formats a plural message that carries more values than its count:
+// it picks the form for n, puts n in place of "#", then fills the form's
+// remaining printf verbs with args, for example
+// "one {saved # token · %s} other {saved # tokens · %s}".
+func PluralF(language, key string, n int, args ...any) string {
+	return fmt.Sprintf(Plural(language, key, n), args...)
 }
 
 // PluralCategory is the CLDR cardinal category of an integer in the UI

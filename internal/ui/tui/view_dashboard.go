@@ -105,7 +105,7 @@ func (m Model) renderDashboardSnapshot(d DashboardSnapshot) string {
 		cacheHint = fmt.Sprintf(m.tr("tui.view_dashboard.0bb010975d"), compactTokens(c.Cached), compactTokens(c.Evaluated))
 	}
 	if c.Requests > 0 {
-		cacheValue += fmt.Sprintf(m.tr("tui.view_dashboard.a879058ffb"), c.Requests)
+		cacheValue += m.plural("tui.view_dashboard.a879058ffb", c.Requests)
 	}
 	if width >= 90 && m.height >= 22 && rows >= 6 {
 		w := (width - 2) / 3

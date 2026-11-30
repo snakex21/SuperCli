@@ -19,3 +19,9 @@ func textFor(language, key string) string {
 func (m Model) tr(key string) string {
 	return textFor(m.language, key)
 }
+
+// plural formats a counted catalog message: the CLDR form for n with n in
+// place of "#", then the form's remaining printf verbs filled with args.
+func (m Model) plural(key string, n int, args ...any) string {
+	return uilang.PluralF(m.language, key, n, args...)
+}

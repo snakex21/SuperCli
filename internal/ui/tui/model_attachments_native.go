@@ -85,7 +85,7 @@ func (m *Model) addAttachmentPaths(paths []string) (int, error) {
 		}
 	}
 	if len(selected) > attachments.MaxFiles {
-		return 0, fmt.Errorf(m.tr("tui.menu_attachments.e2dd0e64b3"), attachments.MaxFiles)
+		return 0, errors.New(m.plural("tui.menu_attachments.e2dd0e64b3", attachments.MaxFiles))
 	}
 	var total int64
 	for _, path := range selected {
@@ -118,7 +118,7 @@ func (m Model) applyAttachmentSelection(paths []string) (tea.Model, tea.Cmd) {
 		}
 	} else {
 		m.menu.formErr = ""
-		m.setStatus(fmt.Sprintf(m.tr("tui.model_attachments_native.5831f6a18d"), added), true)
+		m.setStatus(m.plural("tui.model_attachments_native.5831f6a18d", added), true)
 		m.syncInputHeight()
 	}
 	return m, m.statusClearCmd()

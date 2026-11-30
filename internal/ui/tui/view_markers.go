@@ -58,10 +58,14 @@ func NewMarker(p Palette, language ...string) Marker {
 
 func (m Marker) tr(key string) string { return textFor(m.language, key) }
 
+func (m Marker) plural(key string, n int, args ...any) string {
+	return uilang.PluralF(m.language, key, n, args...)
+}
+
 // Draft renders: [draft: model→model, saved N tokens]
 func (m Marker) Draft(draftModel, verifierModel string, savings int, decision string) string {
 	if savings > 0 {
-		text := fmt.Sprintf(m.tr("tui.view_markers.a5f755c2fc"), draftModel, verifierModel, savings)
+		text := m.plural("tui.view_markers.a5f755c2fc", savings, draftModel, verifierModel)
 		return m.p.Marker.Render(text)
 	}
 	text := fmt.Sprintf(m.tr("tui.view_markers.e9b1792a48"), draftModel, verifierModel, decision)
@@ -70,7 +74,7 @@ func (m Marker) Draft(draftModel, verifierModel string, savings int, decision st
 
 // Council renders: [council: N candidate(s) → winner=X, "reason"]
 func (m Marker) Council(candidateCount int, winnerProvider, reason string) string {
-	text := fmt.Sprintf(m.tr("tui.view_markers.af4fead372"), candidateCount, winnerProvider, reason)
+	text := m.plural("tui.view_markers.af4fead372", candidateCount, winnerProvider, reason)
 	return m.p.Marker.Render(text)
 }
 
@@ -92,7 +96,7 @@ func (m Marker) ContextHid(count int, reason string) string {
 	if reason == "" {
 		reason = m.tr("tui.view_markers.36bde66f28")
 	}
-	text := fmt.Sprintf(m.tr("tui.view_markers.8dc2ee2163"), count, reason)
+	text := m.plural("tui.view_markers.8dc2ee2163", count, reason)
 	return m.p.MarkerDim.Render(text)
 }
 
@@ -104,7 +108,7 @@ func (m Marker) Reflection(step int) string {
 
 // Goal renders: [goal: N/M tasks]
 func (m Marker) Goal(done, total int) string {
-	text := fmt.Sprintf(m.tr("tui.view_markers.ce537ec691"), done, total)
+	text := m.plural("tui.view_markers.ce537ec691", total, done)
 	return m.p.Marker.Render(text)
 }
 
@@ -249,7 +253,7 @@ func (m Marker) toolResultFull(toolName, output string, expanded bool, lang stri
 		b.WriteString(m.p.ToolOutput.Render("    │ " + line))
 	}
 	if truncated {
-		b.WriteString(m.p.Dim.Render(fmt.Sprintf(m.tr("tui.view_markers.cc699dda6e"), totalLines-len(lines))))
+		b.WriteString(m.p.Dim.Render(m.plural("tui.view_markers.cc699dda6e", totalLines-len(lines))))
 	} else if shortened {
 		b.WriteString(m.p.Dim.Render(m.tr("tui.view_markers.98fe7265cf")))
 	}
@@ -294,12 +298,12 @@ func (m Marker) ToolActivity(calls, errors, repeats int, byName map[string]int) 
 		}
 		names = append(names, label)
 	}
-	text := fmt.Sprintf(m.tr("tui.view_markers.977fb0ffde"), calls)
+	text := m.plural("tui.view_markers.977fb0ffde", calls)
 	if errors > 0 {
-		text += fmt.Sprintf(m.tr("tui.view_markers.6105af2ae0"), errors)
+		text += m.plural("tui.view_markers.6105af2ae0", errors)
 	}
 	if repeats > 0 {
-		text += fmt.Sprintf(m.tr("tui.view_markers.1e9649aef7"), repeats)
+		text += m.plural("tui.view_markers.1e9649aef7", repeats)
 	}
 	if len(names) > 0 {
 		text += " · " + strings.Join(names, ", ")
@@ -411,7 +415,7 @@ func (m Marker) NoAgent() string {
 
 // Mention renders: [mentions: N file(s), ~T tokens]
 func (m Marker) Mention(count, tokens int) string {
-	text := fmt.Sprintf(m.tr("tui.view_markers.d46f7e0b9b"), count, tokens)
+	text := m.plural("tui.view_markers.d46f7e0b9b", count) + m.plural("tui.view_markers.mentionTokens", tokens)
 	return m.p.MarkerDim.Render(text)
 }
 

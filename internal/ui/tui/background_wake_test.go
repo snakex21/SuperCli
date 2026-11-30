@@ -40,7 +40,7 @@ func TestTUIBackgroundWakeStartsMarkedAutomaticTurn(t *testing.T) {
 	}
 	for range start.ch {
 	}
-	marker := strings.SplitN(uilang.Text("en", "tui.wake.started"), "%", 2)[0]
+	marker := strings.SplitN(uilang.Plural("en", "tui.wake.started", 1), " 1 ", 2)[0]
 	if !strings.Contains(ansi.Strip(next.chat.render(next.palette)), marker) {
 		t.Fatal("automatic turn is not marked in the transcript")
 	}

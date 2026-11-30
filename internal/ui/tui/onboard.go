@@ -7,12 +7,12 @@ package tui
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 
 	"supercli/internal/llm/providers"
+	"supercli/internal/system/uilang"
 )
 
 const (
@@ -85,6 +85,10 @@ type onboardModel struct {
 
 func (m onboardModel) tr(key string) string { return textFor(m.language, key) }
 
+func (m onboardModel) plural(key string, n int, args ...any) string {
+	return uilang.PluralF(m.language, key, n, args...)
+}
+
 func (m onboardModel) Init() tea.Cmd {
 	return func() tea.Msg {
 		return onboardDetectedMsg{servers: providers.DetectLocalServers(context.Background())}
@@ -114,7 +118,7 @@ func buildChoices(detected []providers.LocalServer, languages ...string) []onboa
 		seen[server.Name] = true
 		out = append(out, onboardChoice{
 			label: presentation.providerTemplateLabel(server.Name),
-			desc: fmt.Sprintf(presentation.tr("tui.onboard.d3d7c1d6d0"),
+			desc: presentation.plural("tui.onboard.d3d7c1d6d0",
 				len(server.Models), server.BaseURL),
 			local: server, kind: "local", provider: byName[server.Name],
 		})

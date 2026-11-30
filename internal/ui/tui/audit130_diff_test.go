@@ -16,6 +16,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
+	"supercli/internal/system/uilang"
 	"supercli/internal/tools/fileops"
 )
 
@@ -179,7 +180,7 @@ func TestAudit130DiffTruncationCountIsAccurate(t *testing.T) {
 	tr.Record("big.txt", "write", "", strings.TrimSuffix(b.String(), "\n"))
 	text := audit130Transcript(audit130RunSlash(t, audit130DiffModel(t, "", tr), "/diff"))
 	// The model is Polish, so the marker is the localized one.
-	if want := fmt.Sprintf(textFor("pl", "tui.diff.more_lines"), 4980); !strings.Contains(text, want) {
+	if want := uilang.Plural("pl", "tui.diff.more_lines", 4980); !strings.Contains(text, want) {
 		t.Fatalf("hidden-line marker %q (5000 lines, 20 shown) missing:\n%s", want, text)
 	}
 }
@@ -194,12 +195,12 @@ func TestAudit130DiffHeaderLocalized(t *testing.T) {
 	tr.Record("a.txt", "edit", "x", "y")
 	tr.Record("b.txt", "write", "", b.String()) // long enough to be truncated
 	text := audit130Transcript(audit130RunSlash(t, audit130DiffModel(t, "", tr), "/diff"))
-	for _, english := range []string{"file change(s) in session", "more lines"} {
+	for _, english := range []string{"file changes in session", "more lines"} {
 		if strings.Contains(text, english) {
 			t.Fatalf("English chrome %q in pl /diff:\n%s", english, text)
 		}
 	}
-	if want := fmt.Sprintf(textFor("pl", "tui.diff.summary"), 2); !strings.Contains(text, want) {
+	if want := uilang.Plural("pl", "tui.diff.summary", 2); !strings.Contains(text, want) {
 		t.Fatalf("localized summary %q missing:\n%s", want, text)
 	}
 }

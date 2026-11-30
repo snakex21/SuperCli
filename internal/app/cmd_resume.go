@@ -57,7 +57,7 @@ func listResumableSessions(ctx context.Context, store *session.Store, currentSes
 		}
 		return uilang.Text(language, "app.resume.none"), nil
 	}
-	return fmt.Sprintf(uilang.Text(language, "app.resume.list"),
+	return uilang.PluralF(language, "app.resume.list",
 		n, scope, b.String()), nil
 }
 
@@ -101,7 +101,7 @@ func resumeSession(ctx context.Context, loop *agent.Loop, store *session.Store, 
 	}
 
 	var b strings.Builder
-	fmt.Fprintf(&b, uilang.Text(language, "app.resume.loaded"), id, len(msgs))
+	b.WriteString(uilang.PluralF(language, "app.resume.loaded", len(msgs), id))
 	// Show the tail so the user sees where the conversation
 	// left off.
 	tail := msgs

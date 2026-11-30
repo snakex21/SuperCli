@@ -135,6 +135,8 @@ func audit130LoadCatalog(t *testing.T, code string) map[string]string {
 // Only real printf verbs; "60% lokalnie" is not a verb.
 var audit130Verb = regexp.MustCompile(`%[-+#0]*[0-9]*(?:\.[0-9]+)?[vTtbcdoOqxXUeEfFgGsp%]`)
 
+var audit130PluralForm = regexp.MustCompile(`(zero|one|two|few|many|other)\s*\{([^{}]*)\}`)
+
 func TestAudit130CatalogParityEnPl(t *testing.T) {
 	en, pl := audit130LoadCatalog(t, "en"), audit130LoadCatalog(t, "pl")
 	var missingPl, missingEn, verbs []string
@@ -144,9 +146,20 @@ func TestAudit130CatalogParityEnPl(t *testing.T) {
 			missingPl = append(missingPl, k)
 			continue
 		}
-		a, b := audit130Verb.FindAllString(v, -1), audit130Verb.FindAllString(pv, -1)
-		if strings.Join(a, ",") != strings.Join(b, ",") {
-			verbs = append(verbs, k+": en "+strings.Join(a, ",")+" pl "+strings.Join(b, ","))
+		// A plural message repeats its values in each form, and Polish has
+		// more forms than English: compare every form with the English one.
+		reference, forms := v, []string{pv}
+		if m := audit130PluralForm.FindStringSubmatch(v); m != nil {
+			reference, forms = m[2], nil
+			for _, f := range audit130PluralForm.FindAllStringSubmatch(pv, -1) {
+				forms = append(forms, f[2])
+			}
+		}
+		for _, form := range forms {
+			a, b := audit130Verb.FindAllString(reference, -1), audit130Verb.FindAllString(form, -1)
+			if strings.Join(a, ",") != strings.Join(b, ",") {
+				verbs = append(verbs, k+": en "+strings.Join(a, ",")+" pl "+strings.Join(b, ","))
+			}
 		}
 	}
 	for k := range pl {

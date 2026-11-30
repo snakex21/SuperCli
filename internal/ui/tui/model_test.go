@@ -128,7 +128,7 @@ func TestCompletedTurnSummarizesToolsAndRefreshesContextHUD(t *testing.T) {
 	out, _ = m.handleAgentEvent(agent.DoneEvent{})
 	m = out.(Model)
 	view := m.chat.render(m.palette)
-	for _, want := range []string{"2 calls", "1 errors", "1 repeats", "read_lines×2"} {
+	for _, want := range []string{"2 calls", "1 error", "1 repeat", "read_lines×2"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("tool summary missing %q: %q", want, view)
 		}
