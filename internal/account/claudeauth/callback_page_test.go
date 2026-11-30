@@ -19,7 +19,7 @@ func TestClaudeCallbackPageIsSharedLocalizedAndSelfClosing(t *testing.T) {
 	pl, header := page("pl", true)
 	// Success: the shared design, in the UI language, closing itself; no
 	// link back, no model-picker wording.
-	if !strings.Contains(pl, "Zalogowano") || !strings.Contains(pl, "Konto Claude połączone z SuperCli.") || !strings.Contains(pl, "zamknie się sama") ||
+	if !strings.Contains(pl, "Zalogowano") || !strings.Contains(pl, "Konto Claude jest połączone z SuperCli.") || !strings.Contains(pl, "zamknie się sama") ||
 		strings.Contains(pl, "href=") || strings.Contains(pl, "model") || strings.Contains(pl, "secret") || !strings.Contains(pl, "window.close()") {
 		t.Fatalf("Polish success page:\n%s", pl)
 	}

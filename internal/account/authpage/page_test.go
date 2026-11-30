@@ -22,7 +22,7 @@ func TestPageIsLocalizedInEveryLanguage(t *testing.T) {
 		}
 	}
 	pl := Render(Page{Language: "pl", Provider: "Claude", Success: true}, "")
-	for _, want := range []string{"Zalogowano", "Konto Claude połączone z SuperCli.", "Ta karta zamknie się sama", `class="app-icon"`} {
+	for _, want := range []string{"Zalogowano", "Konto Claude jest połączone z SuperCli.", "Ta karta zamknie się sama", `class="app-icon"`} {
 		if !strings.Contains(pl, want) {
 			t.Fatalf("Polish page lacks %q", want)
 		}

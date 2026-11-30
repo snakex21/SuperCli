@@ -18,7 +18,7 @@ func TestCodexUsageDetailLocalizesLabelsAndPreservesNumbers(t *testing.T) {
 			t.Fatalf("localized quota lost %s: %q / %q", number, english, polish)
 		}
 	}
-	if !strings.Contains(english, "window") || !strings.Contains(polish, "okno") || !strings.Contains(polish, "reset za") {
+	if !strings.Contains(english, "window") || !strings.Contains(polish, "okno") || !strings.Contains(polish, "odnowienie za") {
 		t.Fatalf("quota labels were not localized: %q / %q", english, polish)
 	}
 }

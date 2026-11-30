@@ -190,7 +190,7 @@ func TestApprovalGatePolishLabelsAndAuditLog(t *testing.T) {
 		t.Fatalf("polish approve: %+v", d)
 	}
 	prompt := <-got
-	if prompt.Header != "Wymagana zgoda" || prompt.Options[0].Label != "Odrzuć" || prompt.Options[2].Label != "Zatwierdź podobne w tej sesji" {
+	if prompt.Header != "Wymagana zgoda" || prompt.Options[0].Label != "Odrzuć" || prompt.Options[2].Label != "Zatwierdź podobne w tej rozmowie" {
 		t.Fatalf("polish prompt: %+v", prompt)
 	}
 	g.Fallback = nil

@@ -131,7 +131,16 @@ func TestSlowWorkspaceSnapshotDoesNotBlockOtherAgentsWrite(t *testing.T) {
 		notice, err := turn.ensureBeforeForToolNotice(context.Background(), "ctx_execute", []byte(`{"command":["zig","build"]}`))
 		cmd <- result{notice, err, time.Since(begin)}
 	}()
-	<-started
+	// Under machine load the 300 ms budget can expire before the scan visits
+	// its first path, so the hook never fires: fail clearly instead of
+	// waiting on <-started forever.
+	select {
+	case <-started:
+	case r := <-cmd:
+		t.Fatalf("command checkpoint finished before the scan started (took %s, err %v, note %q); the budget ran out first, likely machine load", r.took, r.err, r.notice)
+	case <-time.After(10 * time.Second):
+		t.Fatal("snapshot scan did not start within 10 s")
+	}
 	begin := time.Now()
 	_, err := turn.ensureBeforeForToolNotice(context.Background(), "create_file", []byte(`{"path":"src/new.txt","content":"x"}`))
 	writeWait := time.Since(begin)
