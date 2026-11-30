@@ -100,7 +100,7 @@ func TestBrowserOpenClickTypeBack(t *testing.T) {
 
 	tool := New()
 	tool.checkURL = func(context.Context, string) error { return nil } // loopback fixture
-	tool.dial = (&net.Dialer{}).DialContext                            // the guard proxy would refuse loopback
+	tool.dial = loopbackOnlyDial                                       // the guard proxy would refuse loopback
 	defer tool.Close()
 	text, err := call(t, tool, map[string]any{"action": "open", "url": server.URL + "/"})
 	if err != nil {
@@ -192,4 +192,19 @@ func TestCloseAllClosesEveryOpenBrowser(t *testing.T) {
 	if closed != 2 {
 		t.Fatalf("closed twice: %d", closed)
 	}
+}
+
+// loopbackOnlyDial lets the page reach the local fixture through the tool's
+// proxy but nothing else: headless Chrome also makes background requests
+// (component updates to clients2.google.com) that went through the proxy to
+// the real network, slowing the test and making it depend on the internet.
+func loopbackOnlyDial(ctx context.Context, network, address string) (net.Conn, error) {
+	host, _, err := net.SplitHostPort(address)
+	if err != nil {
+		host = address
+	}
+	if ip := net.ParseIP(host); host != "localhost" && (ip == nil || !ip.IsLoopback()) {
+		return nil, fmt.Errorf("test proxy: %s is not the local fixture", host)
+	}
+	return (&net.Dialer{}).DialContext(ctx, network, address)
 }

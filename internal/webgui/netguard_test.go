@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 
+	"supercli/internal/account/pricing"
 	_ "supercli/internal/system/netguard"
 	"supercli/internal/system/updater"
 )
@@ -14,6 +15,7 @@ import (
 // in a browser test checks for updates (update_notify is on by default),
 // which used to reach api.github.com from every such test.
 func init() {
+	pricing.DefaultSources = func() []pricing.Source { return nil } // no real price fetches
 	newApplicationUpdater = func() (applicationUpdater, error) { return noUpdateForTests{}, nil }
 }
 

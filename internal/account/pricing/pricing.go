@@ -64,17 +64,25 @@ type Source interface {
 // NewFetcher creates a price fetcher.
 func NewFetcher(home string) *Fetcher {
 	return &Fetcher{
-		home:   home,
-		client: &http.Client{Timeout: 15 * time.Second},
-		sources: []Source{
-			&PricePerTokenSource{},
-			&OpenRouterSource{},
-			// Last, not least: the only source that knows
-			// gateway-exclusive ids (OpenCode Zen "-free" tier) and
-			// their real per-tier context windows. mergePriceEntryMetadata
-			// fills its context_length into rows first seen elsewhere.
-			&ModelsDevSource{},
-		},
+		home:    home,
+		client:  &http.Client{Timeout: 15 * time.Second},
+		sources: DefaultSources(),
+	}
+}
+
+// DefaultSources are the public price sources. Packages whose tests start
+// the app replace it with no sources: a test must not fetch real prices
+// (the proxy environment the tests used to set is read once per process,
+// so it did not keep later tests offline).
+var DefaultSources = func() []Source {
+	return []Source{
+		&PricePerTokenSource{},
+		&OpenRouterSource{},
+		// Last, not least: the only source that knows
+		// gateway-exclusive ids (OpenCode Zen "-free" tier) and
+		// their real per-tier context windows. mergePriceEntryMetadata
+		// fills its context_length into rows first seen elsewhere.
+		&ModelsDevSource{},
 	}
 }
 
