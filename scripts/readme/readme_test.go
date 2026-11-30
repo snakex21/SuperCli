@@ -161,7 +161,7 @@ func TestRejectsInvalidSources(t *testing.T) {
 			c.translations["pl"][0] += "\rExtra paragraph."
 		}, "one mapped unit"},
 		{"changed technical literal", func(c *catalog) {
-			c.translations["pl"][1] = strings.Replace(c.translations["pl"][1], "`1.0.44`", "`1.0.45`", 1)
+			c.translations["pl"][1] = strings.Replace(c.translations["pl"][1], "`1.0.45`", "`1.0.46`", 1)
 		}, "technical literals differ"},
 		{"changed placeholder", func(c *catalog) {
 			c.translations["pl"][1] = strings.Replace(c.translations["pl"][1], "{releases}", "{quickstart}", 1)
