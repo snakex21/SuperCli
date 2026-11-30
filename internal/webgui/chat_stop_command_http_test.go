@@ -126,7 +126,7 @@ func TestChatHTTPStopKillsCommandAndNextPromptReachesProvider(t *testing.T) {
 	case <-commandEntered:
 	case <-readerDone:
 		t.Fatalf("command did not reach local fixture: %s", captured.String())
-	case <-time.After(3 * time.Second):
+	case <-time.After(completionHangBound):
 		t.Fatal("timeout waiting for curl TCP request")
 	}
 	stopAt := time.Now()
@@ -135,7 +135,7 @@ func TestChatHTTPStopKillsCommandAndNextPromptReachesProvider(t *testing.T) {
 	response.Body.Close()
 	waitCompletionTest(t, readerDone, "client SSE abort")
 	waitCompletionTest(t, commandCanceled, "actual curl socket closed after Stop")
-	receiptCtx, stopReceipt := context.WithTimeout(context.Background(), 3*time.Second)
+	receiptCtx, stopReceipt := context.WithTimeout(context.Background(), completionHangBound)
 	defer stopReceipt()
 	receiptRequest, _ := http.NewRequestWithContext(receiptCtx, http.MethodGet, api.URL+"/api/chat/completion?id=http-stop-command", nil)
 	completed, err := client.Do(receiptRequest)

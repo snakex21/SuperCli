@@ -39,11 +39,17 @@ func (c *completionWaitContext) Done() <-chan struct{} {
 	c.once.Do(func() { close(c.entered) })
 	return c.Context.Done()
 }
+// completionHangBound only detects a hang: every wait it bounds is an
+// ordering check (the event must happen), not a speed requirement. 3 s
+// failed under a full parallel run on Windows, where killing a real child
+// process tree and persisting the turn can take longer.
+const completionHangBound = 30 * time.Second
+
 func waitCompletionTest(t *testing.T, done <-chan struct{}, label string) {
 	t.Helper()
 	select {
 	case <-done:
-	case <-time.After(3 * time.Second):
+	case <-time.After(completionHangBound):
 		t.Fatalf("timeout waiting for %s", label)
 	}
 }
