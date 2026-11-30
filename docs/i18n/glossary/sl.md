@@ -16,6 +16,7 @@ Enter potrdi"). Plurals: one / two / few / other (1 datoteka, 2 datoteki,
 | Open / Close | Odpri / Zapri | |
 | Run / Stop | Zaženi / Ustavi | noun: izvajanje |
 | running / done / failed / queued / stopped | se izvaja (v teku) / končano / neuspešno / v čakalni vrsti / ustavljeno | neuter status words |
+| Running now / Generating | Trenutno v teku / Generira | side panel: conversations working now, any project; turn status |
 | Refresh / Reload | Osveži / Znova naloži | |
 | Reset | Ponastavi | button; noun ponastavitev (also banked ChatGPT limit resets) |
 | Resets (limit renews) | obnovitev | "obnovitev čez {rel}" |

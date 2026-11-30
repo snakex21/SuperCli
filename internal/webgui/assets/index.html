@@ -183,6 +183,12 @@
                 data-i18n-title="common.closePanel" data-i18n-aria="common.closePanel">×</button>
       </div>
 
+      <!-- Running now: conversations working in any project (sync stream; hidden when none) -->
+      <section class="running-now" id="running-now" hidden aria-labelledby="running-now-heading">
+        <div class="side-label" id="running-now-heading" data-i18n="runningNow.title">Running now</div>
+        <div class="side-list running-now-list" id="running-now-list"></div>
+      </section>
+
       <!-- Stats tab -->
       <div class="side-pane active" id="tab-stats">
         <div class="stats-block" id="stats-block"></div>
@@ -206,10 +212,6 @@
           <button id="add-project" type="button" title="Add project folder" data-i18n-title="project.addFolder">＋ <span data-i18n="side.add">add</span></button>
         </div>
         <div class="side-list projects" id="project-list"></div>
-        <section id="running-elsewhere" hidden aria-labelledby="running-elsewhere-heading">
-          <div class="side-label" id="running-elsewhere-heading" data-i18n="project.runningElsewhere">Running in other projects</div>
-          <div class="side-list" id="running-elsewhere-list"></div>
-        </section>
       </div>
 
       <div class="side-pane" id="tab-tasks">

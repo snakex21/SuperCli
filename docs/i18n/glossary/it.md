@@ -12,6 +12,7 @@ Annulla, Riprova); domande di conferma all'infinito ("Eliminare...?").
 | Open / Close | Apri / Chiudi | |
 | Run / Stop | Esegui / Interrompi (Ferma per un sottoagente) | |
 | running / done / failed / queued / stopped | in esecuzione / completato / non riuscito / in coda / interrotto (fermato) | maschile (riferito a compito/sottoagente) |
+| Running now / Generating | In esecuzione ora / Generazione | side panel: conversations working now, any project; turn status |
 | Refresh / Reload | Aggiorna / Ricarica | |
 | Reset | Ripristina | pulsante; i "reset" del limite ChatGPT restano "reset" |
 | Resets | rinnovo / si rinnova tra | quando un limite di utilizzo si rinnova |

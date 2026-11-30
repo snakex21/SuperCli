@@ -13,6 +13,7 @@ so a placeholder needs no suffix; if a suffix is unavoidable use "a(z) {n}".
 | Open / Close | Megnyitás / Bezárás | |
 | Run / Stop | Futtatás / Leállítás | a run (noun) = futás |
 | running / done / failed / queued / stopped | fut / kész / sikertelen / sorban áll / leállítva | also: megszakítva (interrupted), dolgozik (working) |
+| Running now / Generating | Most fut / Generál | side panel: conversations working now, any project; turn status |
 | Refresh / Reload | Frissítés / Újratöltés | |
 | Reset | Visszaállítás | "Minden visszaállítása alapértelmezettre" |
 | Resets | Visszaáll | "visszaáll 2 ó múlva"; ChatGPT reset credit = visszaállítás |

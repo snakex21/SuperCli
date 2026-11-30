@@ -12,6 +12,7 @@ in both catalogs; change a term everywhere at once.
 | Open / Close | Открыть / Закрыть | buttons in the infinitive |
 | Run / Stop | Запустить / Остановить | a run (noun) = «запуск» |
 | running / done / failed / queued / stopped | выполняется / готово / ошибка / в очереди / остановлено | neuter status words; `task.sum.*` uses one\|few\|many\|other |
+| Running now / Generating | Сейчас работают / Генерирует | side panel: conversations working now, any project; turn status |
 | Refresh / Reload | Обновить / Перезагрузить | |
 | Reset | Сбросить | «Сбросить все настройки» |
 | Resets | Сброс (через …) | time when a limit renews |

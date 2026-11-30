@@ -13,6 +13,7 @@ projektu") ar "tu".
 | Open / Close | Atvērt / Aizvērt | pogas nenoteiksmē |
 | Run / Stop | Palaist / Apturēt | |
 | running / done / failed / queued / stopped | darbojas / pabeigts / neizdevās / rindā / apturēts | task.sum.*: `pabeigts\|pabeigti\|pabeigti\|pabeigti` |
+| Running now / Generating | Darbojas tagad / Ģenerē | side panel: conversations working now, any project; turn status |
 | Refresh / Reload | Atsvaidzināt / Pārlādēt | |
 | Reset | Atiestatīt | poga |
 | Resets | Atiestatās (pēc …) | limita atjaunošanās laiks |

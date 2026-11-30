@@ -15,6 +15,7 @@ number after a colon ("poruka: %d").
 | Open / Close | Otvori / Zatvori | |
 | Run / Stop | Pokreni / Zaustavi | not "Stani", not "trči" |
 | running / done / failed / queued / stopped | radi / završeno (gotovo) / neuspelo / u redu čekanja / zaustavljeno | task.sum: radi, gotov, prekinut... in one\|few\|many\|other |
+| Running now / Generating | Trenutno radi / Generiše | side panel: conversations working now, any project; turn status |
 | Refresh / Reload | Osveži / Učitaj ponovo | |
 | Reset | Vrati podrazumevano | "resetovanje" only for ChatGPT limit resets |
 | Resets (time) | Obnavlja se / obnova za … | never "resetuje se" |

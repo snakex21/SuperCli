@@ -12,6 +12,7 @@ these with the same meaning. "UI part" says where the word is used.
 | Open / Close | buttons: open a file/panel, close a dialog | buttons |
 | Run / Stop | start / stop a run or worker (verb, button) | composer, tasks |
 | running / done / failed / queued / stopped | status of a run, worker or task | tasks, workers |
+| Running now / Generating | conversations working now in any project / a turn producing output | side panel |
 | Refresh / Reload | fetch data again / reload a page | usage, preview |
 | Reset | restore default values (button) | settings |
 | Resets | when a usage limit renews (time) | account usage |

@@ -14,6 +14,7 @@ Use the Ukrainian apostrophe ’ (пам’ять), "проєкт" (with є), "�
 | Open / Close | Відкрити / Закрити | buttons |
 | Run / Stop | Запустити / Зупинити | buttons; never "СТІЙ" |
 | running / done / failed / queued / stopped | працює / готово / помилка / у черзі / зупинено | statuses |
+| Running now / Generating | Зараз працюють / Генерує | side panel: conversations working now, any project; turn status |
 | Refresh / Reload | Оновити / Перезавантажити | |
 | Reset | Скинути | button; "типові значення" = defaults |
 | Resets | Скидання (через …) | when a usage limit renews |

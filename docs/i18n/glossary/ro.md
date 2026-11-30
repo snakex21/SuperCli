@@ -14,6 +14,7 @@ Alege, Introdu; întrebări de confirmare: "Ștergi…?"). Diacritice cu virgul�
 | Open / Close | Deschide / Închide | butoane |
 | Run / Stop | Rulează / Oprește | verb, buton; substantiv: rulare |
 | running / done / failed / queued / stopped | rulează (în execuție) / finalizat / eșuat / în coadă / oprit | `task.sum.*`: pluralul -e (finalizate, eșuate) |
+| Running now / Generating | Rulează acum / Generează | side panel: conversations working now, any project; turn status |
 | Refresh / Reload | Reîmprospătează / Reîncarcă | |
 | Reset | Resetează | buton |
 | Resets | Se resetează | momentul reînnoirii limitei; "se resetează în …" |

@@ -13,6 +13,7 @@ a placeholder needs no suffix ("Model: %s", "Kaldırıldı: {n}").
 | Open / Close | Aç / Kapat | |
 | Run / Stop | Çalıştır / Durdur | noun "run" = çalıştırma |
 | running / done / failed / queued / stopped | çalışıyor / tamamlandı / başarısız / kuyrukta / durduruldu | lowercase status words |
+| Running now / Generating | Şu anda çalışıyor / Üretiyor | side panel: conversations working now, any project; turn status |
 | Refresh / Reload | Yenile / Yeniden yükle | |
 | Reset | Sıfırla | limit-reset credit = sıfırlama |
 | Resets (time) | Yenilenme | "{rel} sonra sıfırlanır" in sentences |

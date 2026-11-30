@@ -14,6 +14,7 @@ not "SuperClija".
 | Open / Close | Otvori / Zatvori | buttons |
 | Run / Stop | Pokreni / Zaustavi | never "Stop" |
 | running / done / failed / queued / stopped | u tijeku (radi) / gotovo / neuspješno / u redu čekanja / zaustavljeno | neuter status words |
+| Running now / Generating | Trenutačno u tijeku / Generira | side panel: conversations working now, any project; turn status |
 | Refresh / Reload | Osvježi / Ponovno učitaj | |
 | Reset (settings) | Vrati zadano | button |
 | Resets (limit) | obnova | "obnova za {rel}"; banked limit-reset credits: "poništavanje ograničenja" |

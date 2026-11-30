@@ -12,6 +12,7 @@ naraz, nie w jednym ciągu.
 | Open / Close | Otwórz / Zamknij | Przyciski w trybie rozkazującym. |
 | Run / Stop | Uruchom / Zatrzymaj | Nigdy „Stop” po angielsku. Zatrzymanie trwającej pracy: „Zatrzymaj trwającą odpowiedź”. |
 | running / done / failed / queued / stopped | w toku / gotowe / nieudane / w kolejce / zatrzymane | Status: rodzaj nijaki. Agent: „pracuje”. Liczniki task.sum.*: 1 gotowy, 2 gotowe, 5 gotowych. |
+| Running now / Generating | Aktywne teraz / Generuje | Panel boczny: rozmowy pracujące teraz w dowolnym projekcie; status tury. |
 | Refresh / Reload | Odśwież / Wczytaj ponownie | Podgląd strony: „Odśwież”. |
 | Reset (button) | Przywróć domyślne | „Przywróć wszystkie domyślne”. |
 | Resets (usage limit) | Odnowienie | „odnowienie za 3 h”. Reset limitu ChatGPT (kredyt do wykorzystania): „reset”. |

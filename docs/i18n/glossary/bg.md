@@ -14,6 +14,7 @@ nouns ("Отваряне", "Enter запазване · Esc отказ").
 | Open / Close | Отвори / Затвори | |
 | Run / Stop | Изпълни / Спри | |
 | running / done / failed / queued / stopped | изпълнява се (работи) / готово / неуспешно / на опашка / спряно | `task.sum.*`: 4-item pipe list one\|other\|other\|other (готов\|готови\|готови\|готови) |
+| Running now / Generating | Активни сега / Генерира | side panel: conversations working now, any project; turn status |
 | Refresh / Reload | Обнови / Презареди | not "опресни" |
 | Reset | Нулирай; "Възстанови стойностите по подразбиране" | |
 | Resets (limit) | Подновява се | "подновяване" of a usage limit; a redeemable limit reset is "нулиране" |

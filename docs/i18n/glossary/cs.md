@@ -13,6 +13,7 @@ model (e.g. "pokračuj") may use tykání.
 | Open / Close | Otevřít / Zavřít | |
 | Run / Stop | Spustit / Zastavit | |
 | running / done / failed / queued / stopped | běží (probíhá) / hotovo / selhalo / ve frontě / zastaveno | neuter status words; interrupted = přerušeno |
+| Running now / Generating | Právě běží / Generuje | side panel: conversations working now, any project; turn status |
 | Refresh / Reload | Obnovit / Znovu načíst | |
 | Reset | Obnovit výchozí | button restoring defaults |
 | Resets | Obnovení / obnoví se za … | time when a limit renews |

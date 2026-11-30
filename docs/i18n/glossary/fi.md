@@ -14,6 +14,7 @@ taivuttamatta: käytä rakennetta "SuperCli-sovellukseen", "komento /darwin",
 | Open / Close | Avaa / Sulje | painikkeet |
 | Run / Stop | Suorita, Aja / Pysäytä | ajo = run (substantiivi) |
 | running / done / failed / queued / stopped | käynnissä / valmis / epäonnistui / jonossa / pysäytetty | tilasanat; ei "tehty" |
+| Running now / Generating | Käynnissä nyt / Generoi | side panel: conversations working now, any project; turn status |
 | Refresh / Reload | Päivitä / Lataa uudelleen | |
 | Reset | Palauta oletukset | asetusten palautus |
 | Resets | Nollautuu | käyttörajan uusiutuminen |

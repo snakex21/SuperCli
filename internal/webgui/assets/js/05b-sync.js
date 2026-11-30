@@ -12,6 +12,8 @@ var syncClockOffsetMS = 0;
 var syncProjectsPending = false;
 // Running background agents per conversation (server background_agents frames).
 var syncBackgroundCounts = Object.create(null);
+// Their conversation's project, title, start and live counters ("Running now").
+var syncBackgroundInfo = Object.create(null);
 // Reports held at the automatic wake-up cap (server background_wake_held
 // frames): session -> {n, limit}. Shown as a banner with a Resume button.
 var syncWakeHeld = Object.create(null);
@@ -143,8 +145,22 @@ function syncBackgroundEvent(ev) {
   else if (ev.type === "question_closed" && typeof closeQuestionOverlay === "function") closeQuestionOverlay(ev.id);
   else if (ev.type === "background_held" && typeof toast === "function") toast(t("background.held").replace("{n}", String(ev.run || 0)));
 }
-function syncRenderElsewhere() {
-  if (typeof renderRunningElsewhere === "function") renderRunningElsewhere();
+function syncRenderRunning() {
+  if (typeof renderRunningNow === "function") renderRunningNow();
+}
+// A run's live counters and current tool (run_started, run_updated).
+function syncApplyRunInfo(run, info) {
+  run.state = info.state; run.title = info.title;
+  run.project_path = info.project_path; run.project_name = info.project_name;
+  run.tool = info.tool || ""; run.steps = info.steps || 0;
+  run.tok_in = info.tok_in || 0; run.tok_out = info.tok_out || 0;
+}
+function syncSetBackgroundInfo(frame) {
+  if (frame.count > 0) {
+    syncBackgroundInfo[frame.session_id] = {project_path: frame.project_path || "", project_name: frame.project_name || "",
+      title: frame.title || "", started_at_ms: frame.started_at_ms || 0, steps: frame.steps || 0,
+      tok_in: frame.tok_in || 0, tok_out: frame.tok_out || 0};
+  } else delete syncBackgroundInfo[frame.session_id];
 }
 function syncLoadProjects() {
   if (syncProjectsPending || typeof loadProjects !== "function") return;
@@ -326,6 +342,7 @@ function syncRender(run, ev) {
 function syncMakeRun(info) {
   var run = {remote: true, sessionID: info.session_id, turnID: info.turn_id, prompt: info.prompt,
     project_path: info.project_path, project_name: info.project_name, title: info.title, state: info.state,
+    tool: info.tool || "", steps: info.steps || 0, tok_in: info.tok_in || 0, tok_out: info.tok_out || 0,
     auto: !!info.auto, accepted: true, detached: true, attached: false, userSeq: 0, events: [], current: null, start: info.started_at_ms > 0 ? info.started_at_ms - syncClockOffsetMS : Date.now(), startedAtMS: info.started_at_ms || 0};
   run.abortCtl = {abort: function () {
     jpost("/api/sync/stop", {session_id: run.sessionID, turn_id: run.turnID}).catch(function (error) { toast(error.message); });
@@ -390,7 +407,9 @@ function syncHandleFrame(frame) {
     var hadAgents = !!syncBackgroundCounts[frame.session_id];
     if (frame.count > 0) syncBackgroundCounts[frame.session_id] = frame.count;
     else delete syncBackgroundCounts[frame.session_id];
+    syncSetBackgroundInfo(frame);
     renderBackgroundAgents();
+    syncRenderRunning();
     // A project turns active or idle with its conversations' workers.
     if (hadAgents !== frame.count > 0) syncLoadProjects();
     return;
@@ -409,6 +428,8 @@ function syncHandleFrame(frame) {
     syncRuns = Object.create(null);
     syncBackgroundCounts = Object.create(null);
     Object.keys(frame.background || {}).forEach(function (id) { syncBackgroundCounts[id] = frame.background[id]; });
+    syncBackgroundInfo = Object.create(null);
+    (frame.workers || []).forEach(function (w) { if (w && w.session_id) syncSetBackgroundInfo(w); });
     syncWakeHeld = Object.create(null);
     Object.keys(frame.held || {}).forEach(function (id) { syncWakeHeld[id] = {n: frame.held[id], limit: frame.limit || 0}; });
     syncQuestionCounts = Object.create(null);
@@ -426,7 +447,7 @@ function syncHandleFrame(frame) {
       syncRuns[info.session_id] = run;
       if (info.session_id === syncSession) (frame.events || []).forEach(function (ev) { syncRemember(run, ev); });
     });
-    syncRenderElsewhere();
+    syncRenderRunning();
     syncLoadProjects();
     syncBackoff = 500;
     if (typeof loadPromptQueue === "function") loadPromptQueue();
@@ -443,16 +464,15 @@ function syncHandleFrame(frame) {
   if (frame.type === "run_started") {
     syncRuns[id] = syncOwnRun(frame) ? frame : syncMakeRun(frame);
     if (id === activeSessionID) syncEchoRunStarted(syncRuns[id]);
-    syncRenderElsewhere();
+    syncRenderRunning();
     syncLoadSessions();
     return;
   }
   var run = syncRuns[id];
   if (frame.type === "run_updated") {
     if (run) {
-      run.state = frame.state; run.title = frame.title;
-      run.project_path = frame.project_path; run.project_name = frame.project_name;
-      syncRenderElsewhere();
+      syncApplyRunInfo(run, frame);
+      syncRenderRunning();
     }
     return;
   }
@@ -468,7 +488,7 @@ function syncHandleFrame(frame) {
       if (typeof queueAutoDrain !== "undefined") queueAutoDrain = null;
     }
     delete syncRuns[id];
-    syncRenderElsewhere();
+    syncRenderRunning();
     if (run && run.remote) {
       delete detachedRuns[id];
       syncReleaseView(run);

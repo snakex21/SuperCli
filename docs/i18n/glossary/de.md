@@ -14,6 +14,7 @@ PgUp/PgDn, Home/End, Del, Space); der Test verlangt identische `Ctrl+…`/`Shift
 | Open / Close | Öffnen / Schließen | |
 | Run / Stop | Ausführen / Stoppen | Substantiv „Lauf“ (run), nicht „Ausführung“/„Aufgabe“ |
 | running / done / failed / queued / stopped | läuft / fertig / fehlgeschlagen / in Warteschlange / gestoppt | „arbeitet“ für working |
+| Running now / Generating | Läuft gerade / Generiert | side panel: conversations working now, any project; turn status |
 | Refresh / Reload | Aktualisieren / Neu laden | |
 | Reset | Zurücksetzen | Schaltfläche |
 | Resets (limit) | Reset / wird zurückgesetzt in … | „Limit-Reset“ für ChatGPT-Reset-Guthaben |

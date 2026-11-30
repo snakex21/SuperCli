@@ -12,6 +12,7 @@ Termos padronizados para `pt-BR`. Botões e ações no infinitivo ("Salvar",
 | Open / Close | Abrir / Fechar | |
 | Run / Stop | Executar / Parar | "Interromper" para a execução atual ou um turno |
 | running / done / failed / queued / stopped | em execução / concluído / falhou / na fila / parado | `task.sum.*`: "trabalhando", "com erro", "concluído\|concluídos", "parado\|parados" |
+| Running now / Generating | Em execução agora / Gerando | side panel: conversations working now, any project; turn status |
 | Refresh / Reload | Atualizar / Recarregar | |
 | Reset (button) | Redefinir | "redefinição de limite" para os créditos de reset do ChatGPT |
 | Resets (time) | Renova em | renovação do limite de uso |

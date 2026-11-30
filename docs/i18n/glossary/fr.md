@@ -12,6 +12,7 @@ Termes standard de l'interface française. Boutons à l'infinitif
 | Open / Close | Ouvrir / Fermer | boutons |
 | Run / Stop | Exécuter / Arrêter | « Arrêt » seulement comme nom |
 | running / done / failed / queued / stopped | en cours / terminé / échec / en file d'attente / arrêté | statuts ; « échec » plutôt que « échoué » |
+| Running now / Generating | En cours maintenant / Génération | side panel: conversations working now, any project; turn status |
 | Refresh / Reload | Actualiser / Recharger | jamais « rafraîchir » |
 | Reset | Réinitialiser | bouton |
 | Resets | Réinitialisation | renouvellement d'une limite (« réinitialisation dans 2 h ») |

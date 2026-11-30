@@ -5,68 +5,157 @@ var projectDeleteCheckpointsOnRemove = false;
 var projectCleanupPending = false;
 // Unlike projectEpoch, this advances before a workspace change is acknowledged.
 var projectTransitionSeq = 0;
-var runningElsewhereProjectPath = "", runningElsewhereTimer = null, runningElsewhereOpening = false;
-var runningElsewhereClocks = [];
+// "Running now" (side panel, above the tabs): every conversation that works
+// right now, in any project — its own turn (live run) or its background
+// workers. Rows come from the sync stream's in-memory state (syncRuns,
+// syncBackgroundCounts/syncBackgroundInfo); nothing is fetched for them.
+// The list is never rebuilt: rows are added, moved or removed one by one and
+// only text that changed is written, so nothing flickers.
+var runningNowProjectPath = "", runningNowTimer = null, runningNowOpening = false;
+var runningNowRows = Object.create(null);
 
-function updateRunningElsewhereTimes() {
-  runningElsewhereClocks.forEach(function (clock) {
-    var seconds = clock.started > 0 ? Math.floor(Math.max(0, syncServerNow() - clock.started) / 1000) : 0;
-    clock.node.textContent = clock.state + " · " + Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
-  });
+function runningNowClock(ms) {
+  var seconds = Math.floor(Math.max(0, ms) / 1000), h = Math.floor(seconds / 3600), m = Math.floor(seconds % 3600 / 60);
+  var ss = String(seconds % 60).padStart(2, "0");
+  return h > 0 ? h + ":" + String(m).padStart(2, "0") + ":" + ss : m + ":" + ss;
 }
 
-function runningElsewhereRuns() {
-  if (typeof syncRuns === "undefined" || !runningElsewhereProjectPath) return [];
-  return Object.keys(syncRuns).map(function (id) {
-    var run = syncRuns[id];
-    return {id: id, run: run};
-  }).filter(function (item) {
-    return item.run.project_path && item.run.project_path !== runningElsewhereProjectPath;
-  }).sort(function (a, b) {
-    return (a.run.startedAtMS || a.run.started_at_ms || 0) - (b.run.startedAtMS || b.run.started_at_ms || 0) || a.id.localeCompare(b.id);
+function runningNowItems() {
+  var byID = Object.create(null), out = [];
+  var runs = typeof syncRuns === "undefined" ? {} : syncRuns;
+  var counts = typeof syncBackgroundCounts === "undefined" ? {} : syncBackgroundCounts;
+  var infos = typeof syncBackgroundInfo === "undefined" ? {} : syncBackgroundInfo;
+  Object.keys(runs).forEach(function (id) {
+    var run = runs[id];
+    if (!run) return;
+    byID[id] = {id: id, run: run, project_path: run.project_path || "", project_name: run.project_name || "", title: run.title || "",
+      started: run.startedAtMS || run.started_at_ms || 0, workers: counts[id] || 0};
   });
+  Object.keys(counts).forEach(function (id) {
+    if (!(counts[id] > 0)) return;
+    if (byID[id]) return;
+    var info = infos[id] || {};
+    byID[id] = {id: id, run: null, project_path: info.project_path || "", project_name: info.project_name || "", title: info.title || "",
+      started: info.started_at_ms || 0, workers: counts[id], info: info};
+  });
+  Object.keys(byID).forEach(function (id) {
+    var item = byID[id];
+    // A run's frames may come without a project/title (own run before its
+    // details): the workers' details fill the gap.
+    var info = infos[id];
+    if (info) {
+      if (!item.project_path) { item.project_path = info.project_path || ""; item.project_name = info.project_name || ""; }
+      if (!item.title) item.title = info.title || "";
+    }
+    out.push(item);
+  });
+  return out.sort(function (a, b) { return (a.started || 0) - (b.started || 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
 }
 
-async function openRunningElsewhere(id) {
-  if (runningElsewhereOpening || typeof syncRuns === "undefined" || !syncRuns[id]) return;
-  runningElsewhereOpening = true;
-  var run = syncRuns[id];
+function runningNowStatus(item) {
+  var run = item.run, parts = [];
+  if (run) {
+    if (run.state === "waiting_answer") parts.push(t("project.waitingAnswer"));
+    else if (run.tool) parts.push(t("runningNow.tool").replace("{n}", run.tool));
+    else parts.push(t("runningNow.generating"));
+  }
+  if (item.workers > 0) parts.push(tn("runningNow.workers", item.workers));
+  return parts.join(" · ");
+}
+
+function runningNowCounters(item) {
+  var src = item.run || item.info || {};
+  var steps = src.steps || 0, tokens = (src.tok_in || 0) + (src.tok_out || 0);
+  var parts = [runningNowClock(item.started > 0 ? syncServerNow() - item.started : 0)];
+  if (steps > 0) parts.push(tn("task.stepCount", steps));
+  if (tokens > 0) parts.push(fmtCompactNumber(tokens) + " tok");
+  return parts.join(" · ");
+}
+
+// Changes only the text node's value (one characterData mutation); the
+// element and its text node stay.
+function runningNowSetText(node, text) {
+  if (!node || node.textContent === text) return;
+  var only = node.firstChild;
+  if (only && only === node.lastChild && only.nodeType === 3 && text) only.nodeValue = text;
+  else node.textContent = text;
+}
+
+function runningNowRow(id) {
+  var row = runningNowRows[id];
+  if (row) return row;
+  var button = el("button", "side-item running-now-item");
+  button.type = "button";
+  button.dataset.sessionId = id;
+  var title = el("span", "t running-now-title");
+  var meta = el("span", "s running-now-meta");
+  var project = el("span", "running-now-project");
+  var here = el("span", "running-now-here");
+  var status = el("span", "running-now-status");
+  meta.appendChild(project);
+  meta.appendChild(here);
+  meta.appendChild(status);
+  var counters = el("span", "s running-now-counters");
+  button.appendChild(title);
+  button.appendChild(meta);
+  button.appendChild(counters);
+  button.addEventListener("click", function () { openRunningNow(id); });
+  row = runningNowRows[id] = {node: button, title: title, project: project, here: here, status: status, counters: counters};
+  return row;
+}
+
+function renderRunningNow() {
+  var section = $("#running-now"), list = $("#running-now-list");
+  if (!section || !list) return;
+  var items = runningNowItems(), keep = Object.create(null);
+  items.forEach(function (item, index) {
+    keep[item.id] = true;
+    var row = runningNowRow(item.id), node = row.node;
+    var title = item.title || t("project.runningTitle");
+    var project = item.project_name || item.project_path || "";
+    var here = !!item.project_path && item.project_path === runningNowProjectPath;
+    runningNowSetText(row.title, title);
+    runningNowSetText(row.project, project);
+    runningNowSetText(row.here, here ? t("runningNow.thisProject") : "");
+    if (row.here.hidden !== !here) row.here.hidden = !here;
+    runningNowSetText(row.status, runningNowStatus(item));
+    runningNowSetText(row.counters, runningNowCounters(item));
+    var label = t("project.openRunning") + ": " + title + (project ? " — " + project : "");
+    if (node.title !== title + (project ? " — " + project : "")) node.title = title + (project ? " — " + project : "");
+    if (node.getAttribute("aria-label") !== label) node.setAttribute("aria-label", label);
+    if (node.classList) {
+      if (node.classList.contains("current-project") !== here) node.classList.toggle("current-project", here);
+      var open = typeof activeSessionID !== "undefined" && activeSessionID === item.id;
+      if (node.classList.contains("active") !== open) node.classList.toggle("active", open);
+    }
+    // Order by start; move a row only when it is out of place.
+    if (list.children[index] !== node) list.insertBefore(node, list.children[index] || null);
+  });
+  Object.keys(runningNowRows).forEach(function (id) {
+    if (keep[id]) return;
+    var node = runningNowRows[id].node;
+    if (node.parentNode) node.parentNode.removeChild(node);
+    delete runningNowRows[id];
+  });
+  if (section.hidden !== !items.length) section.hidden = !items.length;
+  // The clock ticks only while something runs; each tick rewrites only text
+  // that changed (the elapsed time), never the rows.
+  if (items.length && runningNowTimer === null) runningNowTimer = setInterval(renderRunningNow, 1000);
+  if (!items.length && runningNowTimer !== null) { clearInterval(runningNowTimer); runningNowTimer = null; }
+}
+
+async function openRunningNow(id) {
+  if (runningNowOpening) return;
+  var item = runningNowItems().find(function (it) { return it.id === id; });
+  if (!item) return;
+  runningNowOpening = true;
   try {
     // projectAction detaches the current run and resets only this view. Await
     // the switch before attaching through the ordinary history + sync path.
-    if (run.project_path !== runningElsewhereProjectPath && !await projectAction("use", run.project_path)) return;
-    await resumeSession(id, {id: id, title: run.title});
-  } finally { runningElsewhereOpening = false; }
-}
-
-function renderRunningElsewhere() {
-  var section = $("#running-elsewhere"), list = $("#running-elsewhere-list");
-  if (!section || !list) return;
-  var items = runningElsewhereRuns();
-  section.hidden = !items.length;
-  list.innerHTML = "";
-  runningElsewhereClocks = [];
-  items.forEach(function (item) {
-    var run = item.run;
-    var button = el("button", "side-item running-elsewhere-item");
-    button.type = "button";
-    var title = run.title || t("project.runningTitle"), project = run.project_name || run.project_path;
-    button.title = title + " — " + project;
-    button.setAttribute("aria-label", t("project.openRunning") + ": " + button.title);
-    button.appendChild(el("span", "t", title));
-    button.appendChild(el("span", "s running-elsewhere-project", project));
-    var state = t(run.state === "waiting_answer" ? "project.waitingAnswer" : "project.runWorking");
-    var started = run.startedAtMS || run.started_at_ms || 0;
-    var clock = el("span", "s running-elsewhere-state");
-    runningElsewhereClocks.push({node: clock, started: started, state: state});
-    button.appendChild(clock);
-    button.addEventListener("click", function () { openRunningElsewhere(item.id); });
-    list.appendChild(button);
-  });
-  updateRunningElsewhereTimes();
-  // Only update clock text on ticks: don't replace a focused/clicked row.
-  if (items.length && runningElsewhereTimer === null) runningElsewhereTimer = setInterval(updateRunningElsewhereTimes, 1000);
-  if (!items.length && runningElsewhereTimer !== null) { clearInterval(runningElsewhereTimer); runningElsewhereTimer = null; }
+    if (item.project_path && item.project_path !== runningNowProjectPath && !await projectAction("use", item.project_path)) return;
+    if (typeof activeSessionID !== "undefined" && activeSessionID === id) return;
+    await resumeSession(id, {id: id, title: item.title});
+  } finally { runningNowOpening = false; }
 }
 
 async function loadProjects() {
@@ -77,8 +166,8 @@ async function loadProjects() {
     list.innerHTML = "";
     var projects = got.projects || [];
     var current = projects.find(function (project) { return project.cwd; });
-    runningElsewhereProjectPath = current ? current.path : "";
-    renderRunningElsewhere();
+    runningNowProjectPath = current ? current.path : "";
+    renderRunningNow();
     if (!projects.length) {
       list.appendChild(i18nEl("div", "side-empty", "side.noProjects"));
       return;

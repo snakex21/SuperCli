@@ -11,6 +11,7 @@ Standard terms for the Swedish UI. Use them in both catalogs (GUI and TUI).
 | Open / Close | Öppna / Stäng | buttons |
 | Run / Stop | Kör / Stoppa | verbs and buttons; "Avbryt" only for cancel |
 | running / done / failed / queued / stopped | körs (arbetar) / klar / misslyckad / i kö / stoppad | status words; plural klara, misslyckade, stoppade |
+| Running now / Generating | Körs nu / Genererar | side panel: conversations working now, any project; turn status |
 | Refresh / Reload | Uppdatera / Läs in igen | |
 | Reset | Återställ | restore defaults |
 | Resets | Återställs | when a usage limit renews ("återställs om 2 h") |

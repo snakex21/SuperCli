@@ -12,6 +12,7 @@ both catalogs; change a term everywhere at once.
 | Open / Close | Atidaryti / Uždaryti | not "Atverti/Užverti" |
 | Run / Stop | Paleisti / Stabdyti | noun: vykdymas (a run) |
 | running / done / failed / queued / stopped | vykdoma (veikia) / atlikta / nepavyko / eilėje / sustabdyta | short status words |
+| Running now / Generating | Vykdoma dabar / Generuoja | side panel: conversations working now, any project; turn status |
 | Refresh / Reload | Atnaujinti / Įkelti iš naujo | |
 | Reset | Atkurti numatytąjį (-uosius) | settings button |
 | Resets | Atsinaujina | usage limit renewal; a ChatGPT limit reset = atstatymas |

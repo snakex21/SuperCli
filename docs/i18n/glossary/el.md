@@ -13,6 +13,7 @@ string, in both catalogs. Formal address (εσείς), imperative for hints
 | Open / Close | Άνοιγμα / Κλείσιμο | buttons |
 | Run / Stop | Εκτέλεση / Διακοπή | buttons; "Διακόψτε…" in hints |
 | running / done / failed / queued / stopped / interrupted | εκτελείται (εργάζεται) / ολοκληρώθηκε / απέτυχε / σε ουρά / σταμάτησε / διακόπηκε | statuses |
+| Running now / Generating | Σε εξέλιξη τώρα / Παράγει | side panel: conversations working now, any project; turn status |
 | Refresh / Reload | Ανανέωση / Επαναφόρτωση | |
 | Reset | Επαναφορά | restore defaults |
 | Resets (limit) | επαναφορά (σε {time}) | limit renewal; ChatGPT "limit reset" credit = επαναφορά ορίου |

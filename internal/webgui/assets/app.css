@@ -431,6 +431,26 @@ a:hover { text-decoration: underline; }
   .side-item .s { padding-right: 72px; }
 }
 .side-item .dot { color: var(--accent); margin-right: 5px; font-size: 9px; }
+/* Running now: above the tabs, only while something runs. Rows are updated
+   in place; numbers use tabular digits so a ticking clock never shifts. */
+.running-now { flex: none; display: flex; flex-direction: column; max-height: 38%; min-height: 0; border-bottom: 1px solid var(--line); }
+.running-now[hidden] { display: none; }
+.running-now .side-label { padding-top: 9px; }
+.running-now-list { flex: 0 1 auto; padding-bottom: 6px; }
+.running-now-item { cursor: pointer; }
+.running-now-item:last-child { border-bottom: 0; }
+.running-now-meta > span + span:not([hidden])::before { content: " · "; }
+.running-now-here { color: var(--accent); }
+.running-now-here[hidden] { display: none; }
+.running-now-status { color: var(--status-running); }
+.running-now-counters { font-variant-numeric: tabular-nums; }
+.running-now-item .running-now-title::before {
+  content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%;
+  vertical-align: 1px; background: var(--status-running);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .running-now-item .running-now-title::before { animation: bg-agents-pulse 1.6s ease-in-out infinite; }
+}
 .side-empty { padding: 8px 6px; font-size: var(--fs-sm); color: var(--faint); }
 
 /* Goal stays a quiet inspector beside chat; editing remains in Control panel. */

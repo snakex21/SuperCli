@@ -38,6 +38,60 @@ type syncFrame struct {
 	Event       *wireEvent     `json:"event,omitempty"`
 	Runs        []syncFrame    `json:"runs,omitempty"`
 	Events      []wireEvent    `json:"events,omitempty"`
+	// Live progress of a run (run_updated) or of a conversation's background
+	// workers (background_agents): model steps, tokens and, for a run, the
+	// tool that runs now. Counted in memory from the run's own events and
+	// usage; nothing is read from the database for them.
+	Steps  int    `json:"steps,omitempty"`
+	TokIn  int    `json:"tok_in,omitempty"`
+	TokOut int    `json:"tok_out,omitempty"`
+	Tool   string `json:"tool,omitempty"`
+	// Workers (snapshot): conversations whose background workers run, with
+	// their project, title, start and progress ("Running now" list).
+	Workers []syncFrame `json:"workers,omitempty"`
+}
+
+// syncProgressEvery bounds how often live counters are published per run
+// or conversation: a burst of tools or usage reports is one frame.
+const syncProgressEvery = time.Second
+
+// progressThrottle runs publish at most once per syncProgressEvery; a change
+// inside the window is published once at its end (never lost).
+type progressThrottle struct {
+	mu    sync.Mutex
+	last  time.Time
+	timer *time.Timer
+}
+
+func (t *progressThrottle) do(publish func()) {
+	t.mu.Lock()
+	if t.timer != nil {
+		t.mu.Unlock()
+		return // a trailing publish is already scheduled
+	}
+	wait := syncProgressEvery - time.Since(t.last)
+	if wait <= 0 {
+		t.last = time.Now()
+		t.mu.Unlock()
+		publish()
+		return
+	}
+	t.timer = time.AfterFunc(wait, func() {
+		t.mu.Lock()
+		t.timer, t.last = nil, time.Now()
+		t.mu.Unlock()
+		publish()
+	})
+	t.mu.Unlock()
+}
+
+func (t *progressThrottle) stop() {
+	t.mu.Lock()
+	if t.timer != nil {
+		t.timer.Stop()
+		t.timer = nil
+	}
+	t.mu.Unlock()
 }
 
 type syncIdentity struct{ turnID, clientID string }
@@ -47,6 +101,11 @@ type liveSyncRun struct {
 	events   []wireEvent
 	cancel   context.CancelFunc
 	terminal bool
+	// Tool calls still running (id -> name, in start order): the latest
+	// one is the run's current tool.
+	openTools map[string]string
+	toolOrder []string
+	progress  progressThrottle
 }
 type syncSubscriber struct {
 	session, client string
@@ -65,6 +124,9 @@ type syncHub struct {
 	heldLimit      map[string]int
 	// Unanswered background-worker questions per conversation.
 	questionCounts map[string]int
+	// Project, title, start and progress of conversations whose background
+	// workers run (keys follow backgroundCounts).
+	backgroundInfo map[string]syncFrame
 	subscribers    map[*syncSubscriber]struct{}
 }
 
@@ -148,6 +210,9 @@ func (h *syncHub) event(run *liveSyncRun, event wireEvent) {
 	} else {
 		run.events = append(run.events, event)
 	}
+	if run.noteTool(event) {
+		h.progressLocked(run)
+	}
 	if event.Type == "question" || event.Type == "question_closed" {
 		run.info.State = "running"
 		for _, pending := range run.events {
@@ -170,6 +235,76 @@ func (h *syncHub) event(run *liveSyncRun, event wireEvent) {
 	frame.Type, frame.Prompt, frame.Event = "run_event", "", &event
 	h.publishLocked(frame)
 }
+
+// noteTool follows the run's running tool calls; true when the current tool
+// changed.
+func (run *liveSyncRun) noteTool(event wireEvent) bool {
+	switch event.Type {
+	case "tool_call":
+		if event.ID == "" {
+			return false
+		}
+		if run.openTools == nil {
+			run.openTools = map[string]string{}
+		}
+		if _, open := run.openTools[event.ID]; !open {
+			run.toolOrder = append(run.toolOrder, event.ID)
+		}
+		run.openTools[event.ID] = event.Name
+	case "tool_result":
+		if _, open := run.openTools[event.ID]; !open {
+			return false
+		}
+		delete(run.openTools, event.ID)
+		for i, id := range run.toolOrder {
+			if id == event.ID {
+				run.toolOrder = append(run.toolOrder[:i], run.toolOrder[i+1:]...)
+				break
+			}
+		}
+	default:
+		return false
+	}
+	tool := ""
+	if n := len(run.toolOrder); n > 0 {
+		tool = run.openTools[run.toolOrder[n-1]]
+	}
+	changed := tool != run.info.Tool
+	run.info.Tool = tool
+	return changed
+}
+
+// progressLocked publishes the run's live counters (run_updated), at most
+// once per syncProgressEvery. Caller holds h.mu; the publish takes it again
+// on its own goroutine or timer.
+func (h *syncHub) progressLocked(run *liveSyncRun) {
+	session := run.info.SessionID
+	publish := func() {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		if h.runs[session] != run {
+			return
+		}
+		update := run.info
+		update.Type, update.Prompt = "run_updated", ""
+		h.publishLocked(update)
+	}
+	go run.progress.do(publish)
+}
+
+// usage adds one model call of the run to its live counters.
+func (h *syncHub) usage(run *liveSyncRun, in, out int) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if run == nil || h.runs[run.info.SessionID] != run {
+		return
+	}
+	run.info.Steps++
+	run.info.TokIn += in
+	run.info.TokOut += out
+	h.progressLocked(run)
+}
+
 func (h *syncHub) finish(run *liveSyncRun, err error) {
 	if err != nil {
 		h.mu.Lock()
@@ -186,6 +321,7 @@ func (h *syncHub) finish(run *liveSyncRun, err error) {
 	}
 	delete(h.runs, run.info.SessionID)
 	run.events = nil
+	run.progress.stop()
 	frame := run.info
 	frame.Type, frame.Prompt = "run_finished", ""
 	h.publishLocked(frame)
@@ -213,6 +349,11 @@ func (h *syncHub) subscribe(session, client string) (*syncSubscriber, syncFrame,
 				snapshot.Limit = h.heldLimit[id]
 			}
 		}
+	}
+	for id, n := range h.backgroundCounts {
+		info := h.backgroundInfo[id]
+		info.Type, info.SessionID, info.Count = "", id, n
+		snapshot.Workers = append(snapshot.Workers, info)
 	}
 	if len(h.questionCounts) > 0 {
 		snapshot.Questions = make(map[string]int, len(h.questionCounts))
@@ -293,18 +434,58 @@ func (h *syncHub) backgroundQuestions(session string, count int) {
 
 // backgroundAgents publishes the running background-agent count of one
 // conversation to every view (sidebar/composer badge).
-func (h *syncHub) backgroundAgents(session string, count int) {
+// details (optional) carry the conversation's project and title and the
+// workers' live steps/tokens; the start time is the first frame's with
+// workers running. An unchanged count and progress publish nothing.
+func (h *syncHub) backgroundAgents(session string, count int, details ...syncFrame) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	if h.backgroundCounts == nil {
 		h.backgroundCounts = map[string]int{}
 	}
+	if h.backgroundInfo == nil {
+		h.backgroundInfo = map[string]syncFrame{}
+	}
+	frame := syncFrame{Type: "background_agents", SessionID: session, Count: count}
 	if count > 0 {
+		old, known := h.backgroundInfo[session]
+		info := old
+		if len(details) > 0 {
+			d := details[0]
+			if d.ProjectPath != "" || d.Title != "" {
+				info.ProjectPath, info.ProjectName, info.Title = d.ProjectPath, d.ProjectName, d.Title
+			}
+			info.Steps, info.TokIn, info.TokOut = d.Steps, d.TokIn, d.TokOut
+		}
+		if info.StartedAtMS == 0 {
+			info.StartedAtMS = time.Now().UnixMilli()
+		}
+		if known && h.backgroundCounts[session] == count && sameBackgroundInfo(old, info) {
+			return
+		}
 		h.backgroundCounts[session] = count
+		h.backgroundInfo[session] = info
+		frame.ProjectPath, frame.ProjectName, frame.Title = info.ProjectPath, info.ProjectName, info.Title
+		frame.StartedAtMS, frame.Steps, frame.TokIn, frame.TokOut = info.StartedAtMS, info.Steps, info.TokIn, info.TokOut
 	} else {
 		delete(h.backgroundCounts, session)
+		delete(h.backgroundInfo, session)
 	}
-	h.publishLocked(syncFrame{Type: "background_agents", SessionID: session, Count: count})
+	h.publishLocked(frame)
+}
+
+func sameBackgroundInfo(a, b syncFrame) bool {
+	return a.ProjectPath == b.ProjectPath && a.ProjectName == b.ProjectName && a.Title == b.Title &&
+		a.StartedAtMS == b.StartedAtMS && a.Steps == b.Steps && a.TokIn == b.TokIn && a.TokOut == b.TokOut
+}
+
+// backgroundKnown reports whether the conversation's running workers already
+// have their project and title (a progress update then needs no lookup).
+func (h *syncHub) backgroundKnown(session string) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	info, ok := h.backgroundInfo[session]
+	return ok && (info.ProjectPath != "" || info.Title != "")
 }
 
 // benchSlot publishes who holds a conversation's bench slot ("" = free).

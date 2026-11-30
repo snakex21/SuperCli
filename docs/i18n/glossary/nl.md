@@ -13,6 +13,7 @@ the user with informal "je/jouw", never "u/uw". Buttons use the infinitive
 | Open / Close | Openen / Sluiten | |
 | Run / Stop | Uitvoeren / Stoppen | noun "run" = uitvoering |
 | running / done / failed / queued / stopped | actief (bezig) / klaar / mislukt / in wachtrij / gestopt | "bezig" for work in progress |
+| Running now / Generating | Nu actief / Genereert | side panel: conversations working now, any project; turn status |
 | Refresh / Reload | Vernieuwen / Opnieuw laden | |
 | Reset | Terugzetten (naar standaard) | settings button |
 | Resets | Reset (over …) | usage-limit renewal; "limietreset" for a reset credit |

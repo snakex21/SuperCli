@@ -12,6 +12,7 @@ terms consistent everywhere.
 | Open / Close | Åpne / Lukk | buttons |
 | Run / Stop | Kjør / Stopp | imperative buttons ("Stopp", not "Stoppe") |
 | running / done / failed / queued / stopped | kjører / ferdig / mislyktes / i kø / stoppet | status; plural "ferdige", "avbrutte" in `task.sum.*` |
+| Running now / Generating | Kjører nå / Genererer | side panel: conversations working now, any project; turn status |
 | Refresh / Reload | Oppdater / Last inn på nytt | |
 | Reset | Tilbakestill | button |
 | Resets | Tilbakestilles | usage limit renewal; "tilbakestilles om {rel}" |

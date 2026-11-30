@@ -51,6 +51,8 @@ type sessionBackground struct {
 	// yet, kept for the next run (which may load them above its previous
 	// answer: they arrived while that answer was being written).
 	unread []agent.WorkerReportRef
+	// progress throttles the workers' live counters (publishProgress).
+	progress progressThrottle
 }
 
 func (e *Engine) wakeConfig(home string) agent.WakeConfig {
@@ -200,8 +202,48 @@ func (bg *sessionBackground) publishCount() {
 	bg.last = n
 	bg.mu.Unlock()
 	if changed {
-		bg.e.syncHub.backgroundAgents(bg.sid, n)
+		bg.e.syncHub.backgroundAgents(bg.sid, n, bg.details(n))
 	}
+}
+
+// details: the conversation's project and title (looked up once, while its
+// workers run; one sessions row, no transcript) and its running workers'
+// live steps and tokens from the in-memory registry.
+func (bg *sessionBackground) details(n int) syncFrame {
+	var info syncFrame
+	if n <= 0 {
+		return info
+	}
+	if !bg.e.syncHub.backgroundKnown(bg.sid) {
+		bg.e.bgMu.Lock()
+		home := bg.home
+		bg.e.bgMu.Unlock()
+		info = bg.e.syncRunDetails(bg.sid, home, "")
+	}
+	if bg.e.workers != nil {
+		for _, w := range bg.e.workers.List() {
+			snap := w.Snapshot()
+			if snap.SessionID == bg.sid && (snap.Status == "running" || snap.Status == "created") {
+				info.Steps += snap.Steps
+				info.TokIn += snap.TokensIn
+				info.TokOut += snap.TokensOut
+			}
+		}
+	}
+	return info
+}
+
+// publishProgress refreshes the running workers' live counters in every
+// view, at most once per syncProgressEvery.
+func (bg *sessionBackground) publishProgress() {
+	bg.progress.do(func() {
+		bg.mu.Lock()
+		n := bg.last
+		bg.mu.Unlock()
+		if n > 0 {
+			bg.e.syncHub.backgroundAgents(bg.sid, n, bg.details(n))
+		}
+	})
 }
 
 // held: automatic wake-ups paused at the cap. The view shows a persistent
@@ -232,6 +274,7 @@ func (bg *sessionBackground) pump() {
 			bg.publishCount()
 			continue
 		case agent.WorkerNotificationEvent, agent.WorkerProgressEvent:
+			bg.publishProgress()
 		default:
 			continue // detached loops have no live turn to render
 		}

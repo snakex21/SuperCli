@@ -12,6 +12,7 @@ Standard Slovak terms for the core SuperCli concepts (see `en.md`). Formal
 | Open / Close | Otvoriť / Zavrieť | infinitive on buttons, not imperative |
 | Run / Stop | Spustiť / Zastaviť | |
 | running / done / failed / queued / stopped | beží / hotovo / zlyhalo / vo fronte / zastavené | status words; workers summary: pracuje, zlyhal, hotový... |
+| Running now / Generating | Práve beží / Generuje | side panel: conversations working now, any project; turn status |
 | run (noun) | beh | not "chod", not "úloha" |
 | turn | kolo | not "ťah", "odbočka", "zákruta" |
 | Refresh / Reload | Obnoviť / Znova načítať | |

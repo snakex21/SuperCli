@@ -13,6 +13,7 @@ Español neutro/internacional. Tratamiento de **tú** (imperativo: "Elige",
 | Open / Close | Abrir / Cerrar | |
 | Run / Stop | Ejecutar / Detener | |
 | running / done / failed / queued / stopped | en ejecución / completado / fallido / en cola / detenido | task.sum: "completado\|completados", "fallido\|fallidos" |
+| Running now / Generating | En ejecución ahora / Generando | side panel: conversations working now, any project; turn status |
 | Refresh / Reload | Actualizar / Recargar | nunca "refrescar" |
 | Reset (button) | Restablecer | |
 | Resets (usage limit) | se renueva / renovación | "se renueva en {rel}"; los créditos de ChatGPT para reiniciar el límite: "reinicio" |

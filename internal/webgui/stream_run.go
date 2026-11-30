@@ -242,6 +242,13 @@ func (e *Engine) runStreamWithImages(ctx context.Context, prompt, sessionID, use
 		}
 	}
 	ctx = llm.WithCallSink(ctx, telemetryCallSink(telemetry))
+	// Live steps and tokens of this turn for every view ("Running now"),
+	// from the same in-memory call reports; nothing is read back.
+	ctx = llm.WithCallSink(ctx, func(s llm.CallStat) {
+		if !s.Background {
+			e.syncHub.usage(syncedRun, s.TokensIn, s.TokensOut)
+		}
+	})
 	lateChanges := &deferredCheckpointChanges{store: usageStore, sessionID: sid}
 	var checkpointTurn *checkpoint.Turn
 	if manager, openErr := e.checkpointManager(home); openErr == nil {

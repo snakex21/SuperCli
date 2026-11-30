@@ -14,6 +14,7 @@ names uninflected or attach the case ending with a hyphen ("SuperCli-ga",
 | Open / Close | Ava / Sule | buttons |
 | Run / Stop | Käivita / Peata | a run = käivitus; "current run" = praegune töö |
 | running / done / failed / queued / stopped | töötab / valmis / nurjunud / järjekorras / peatatud | short status words; "nurjus" as a verb |
+| Running now / Generating | Töötab praegu / Genereerib | side panel: conversations working now, any project; turn status |
 | Refresh / Reload | Värskenda / Laadi uuesti | |
 | Reset | Lähtesta | button |
 | Resets | Lähtestub | time when a limit renews |

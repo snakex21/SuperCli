@@ -9,6 +9,7 @@
 | Open / Close | Åbn / Luk | imperative on buttons |
 | Run / Stop | Kør / Stop | |
 | running / done / failed / queued / stopped | kører / færdig / mislykket / i kø / stoppet | plural: færdige, mislykkede, stoppede |
+| Running now / Generating | Kører nu / Genererer | side panel: conversations working now, any project; turn status |
 | Refresh / Reload | Opdater / Genindlæs | |
 | Reset | Nulstil | |
 | Resets | Nulstilles | "nulstilles om {rel}" |
