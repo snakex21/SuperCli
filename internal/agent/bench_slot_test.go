@@ -13,7 +13,18 @@ import (
 	"supercli/internal/tools"
 )
 
-func benchKey(t *testing.T) string { return "test:" + t.Name() }
+// benchKey is the test's own slot; a slot still held when the test ends is
+// released, so -count=N runs start clean (a held slot used to make the next
+// run's acquire wait for the limit).
+func benchKey(t *testing.T) string {
+	key := "test:" + t.Name()
+	t.Cleanup(func() {
+		if holder := BenchSlotOf(key).Holder; holder != "" {
+			releaseBenchSlot(key, holder)
+		}
+	})
+	return key
+}
 
 func benchCall(name, args string) llm.ToolCall {
 	return llm.ToolCall{ID: "c-" + name, Name: name, Arguments: args}
@@ -106,29 +117,32 @@ func TestBenchSlotQueuesOthersHeavyCommandsUntilRelease(t *testing.T) {
 // acquire limit; a slot held by another worker is not taken after the wait.
 func TestBenchSlotAcquireWaitIsBounded(t *testing.T) {
 	old := benchSlotAcquireWait
-	benchSlotAcquireWait = 200 * time.Millisecond
 	defer func() { benchSlotAcquireWait = old }()
 	key := benchKey(t)
-	// B's build is running: A waits for it, then (bounded) takes the slot.
+	// B's build is running: A waits for it, then takes the slot. The limit
+	// is far away, so only B's end can let A in (ordering, not a timing
+	// window: a 60-180 ms window failed under machine load).
+	benchSlotAcquireWait = time.Minute
 	doneB, _ := benchGate(context.Background(), key, "worker-B", zigBuild, nil, func(bool) {})
-	start := time.Now()
-	go func() { time.Sleep(80 * time.Millisecond); doneB() }()
+	var released atomic.Bool
+	go func() { time.Sleep(80 * time.Millisecond); released.Store(true); doneB() }()
 	if _, err := acquireBenchSlot(context.Background(), key, "worker-A"); err != nil {
 		t.Fatal(err)
 	}
-	if took := time.Since(start); took < 60*time.Millisecond || took > 180*time.Millisecond {
-		t.Fatalf("acquire waited %v, want until B's build ended", took)
+	if !released.Load() {
+		t.Fatal("acquire took the slot while B's build was still running")
 	}
 	// A build that never ends: the acquire takes the slot after the limit.
+	benchSlotAcquireWait = 200 * time.Millisecond
 	releaseBenchSlot(key, "worker-A")
 	stuck, _ := benchGate(context.Background(), key, "worker-B", zigBuild, nil, func(bool) {})
 	defer stuck()
-	start = time.Now()
+	start := time.Now()
 	if _, err := acquireBenchSlot(context.Background(), key, "worker-A"); err != nil {
 		t.Fatal(err)
 	}
-	if took := time.Since(start); took < 180*time.Millisecond || took > time.Second {
-		t.Fatalf("bounded acquire took %v", took)
+	if took := time.Since(start); took < 200*time.Millisecond {
+		t.Fatalf("bounded acquire gave up after %v, before the limit", took)
 	}
 	// Held by A: C gives up after the limit.
 	if _, err := acquireBenchSlot(context.Background(), key, "worker-C"); err == nil || !strings.Contains(err.Error(), "worker-A") {
@@ -151,8 +165,10 @@ func TestBenchSlotMaxHold(t *testing.T) {
 		t.Fatal(err)
 	}
 	done()
-	if took := time.Since(start); took < 100*time.Millisecond || took > 2*time.Second {
-		t.Fatalf("queued build started after %v", took)
+	// Lower bound only: the hold limit must have passed (a slow machine may
+	// start the queued build later, never earlier).
+	if took := time.Since(start); took < 150*time.Millisecond {
+		t.Fatalf("queued build started after %v, before the maximum hold", took)
 	}
 	if st := BenchSlotOf(key); st.Holder != "" {
 		t.Fatalf("slot still held: %+v", st)

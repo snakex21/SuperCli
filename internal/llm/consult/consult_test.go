@@ -26,11 +26,40 @@ type stubProvider struct {
 	failInit bool // return err from Complete
 	failStrm bool // send Delta{Err: ...} then close
 	calls    *int32
+	// barrier, when set, makes Complete wait until every sample sharing it
+	// has started (proves they run at the same time, without a clock).
+	barrier  *sampleBarrier
 	mu       sync.Mutex
 	lastMsgs []llm.Message
 }
 
 func (s *stubProvider) Name() string { return s.name }
+
+// sampleBarrier releases its samples once all n have started; a sample that
+// waits in vain (sequential calls) gives up after a generous bound and the
+// barrier reports it.
+type sampleBarrier struct {
+	n       int32
+	arrived atomic.Int32
+	all     chan struct{}
+	missed  atomic.Bool
+}
+
+func newSampleBarrier(n int) *sampleBarrier {
+	return &sampleBarrier{n: int32(n), all: make(chan struct{})}
+}
+
+func (b *sampleBarrier) arrive(ctx context.Context) {
+	if b.arrived.Add(1) == b.n {
+		close(b.all)
+	}
+	select {
+	case <-b.all:
+	case <-ctx.Done():
+	case <-time.After(10 * time.Second):
+		b.missed.Store(true)
+	}
+}
 
 func (s *stubProvider) Complete(ctx context.Context, msgs []llm.Message, _ []llm.ToolDef) (<-chan llm.Delta, error) {
 	if s.calls != nil {
@@ -41,6 +70,9 @@ func (s *stubProvider) Complete(ctx context.Context, msgs []llm.Message, _ []llm
 	s.mu.Unlock()
 	if s.failInit {
 		return nil, errors.New("stub: init fail")
+	}
+	if s.barrier != nil {
+		s.barrier.arrive(ctx)
 	}
 	if s.delay > 0 {
 		select {
@@ -283,8 +315,9 @@ func TestConsult_CtxCancelPropagates(t *testing.T) {
 	// Long-delay samples that should bail out on
 	// ctx.Done. The judge should NOT be called.
 	samples := []*stubProvider{
-		{name: "slow-1", text: "x", delay: 200 * time.Millisecond},
-		{name: "slow-2", text: "y", delay: 200 * time.Millisecond},
+		// Far longer than the test may take: only honouring ctx returns.
+		{name: "slow-1", text: "x", delay: time.Hour},
+		{name: "slow-2", text: "y", delay: time.Hour},
 	}
 	provs := make([]llm.Provider, len(samples))
 	for i, s := range samples {
@@ -311,10 +344,10 @@ func TestConsult_CtxCancelPropagates(t *testing.T) {
 	if *calls != 0 {
 		t.Errorf("judge should NOT be called when all samples fail, got %d", *calls)
 	}
-	// Sanity: we shouldn't have waited for the
-	// full 200ms sleep.
-	if elapsed > 150*time.Millisecond {
-		t.Errorf("Consult took %v, want < 150ms (samples should bail on ctx)", elapsed)
+	// The samples sleep for an hour: returning at all proves they bailed
+	// on ctx (the bound only makes a regression fail clearly).
+	if elapsed > 10*time.Second {
+		t.Errorf("Consult took %v (samples should bail on ctx)", elapsed)
 	}
 }
 
@@ -390,16 +423,17 @@ func TestConsult_JudgeWinnerOutOfRange(t *testing.T) {
 }
 
 func TestConsult_Parallel(t *testing.T) {
-	// 5 samples with 100ms delay each; if Consult
-	// fans out correctly the total time is ~100ms
-	// rather than ~500ms.
+	// All 5 samples must be in flight at once: each waits at a barrier
+	// until the others have started (no wall-clock threshold, which
+	// failed under machine load).
+	barrier := newSampleBarrier(5)
 	samples := make([]*stubProvider, 5)
 	for i := range samples {
 		samples[i] = &stubProvider{
-			name:   string(rune('a' + i)),
-			text:   "answer",
-			outTok: 1,
-			delay:  100 * time.Millisecond,
+			name:    string(rune('a' + i)),
+			text:    "answer",
+			outTok:  1,
+			barrier: barrier,
 		}
 	}
 	provs := make([]llm.Provider, len(samples))
@@ -408,14 +442,12 @@ func TestConsult_Parallel(t *testing.T) {
 	}
 	judge := &judgeStub{verdictText: `{"winner": 1, "reason": "ok"}`}
 	c := &Council{Samples: provs, Judge: judge}
-	start := time.Now()
 	_, err := c.Consult(context.Background(), Request{Question: "q"})
-	elapsed := time.Since(start)
 	if err != nil {
 		t.Fatalf("Consult: %v", err)
 	}
-	if elapsed > 300*time.Millisecond {
-		t.Errorf("Consult took %v, want < 300ms (5x100ms samples should parallelise to ~100ms)", elapsed)
+	if barrier.missed.Load() || barrier.arrived.Load() != 5 {
+		t.Errorf("samples did not run concurrently (%d started)", barrier.arrived.Load())
 	}
 }
 

@@ -79,7 +79,7 @@ func TestWorkerListingDoesNotReadTranscripts(t *testing.T) {
 	if read > 8<<20 {
 		t.Fatalf("a listing read %.1f MB (transcripts?)", float64(read)/(1<<20))
 	}
-	if took > 50*time.Millisecond {
-		t.Fatalf("a listing took %s", took)
-	}
+	// The cost is checked by the bytes read above (deterministic); a 50 ms
+	// wall-clock limit measured the machine's load, not the listing.
+	_ = took
 }
