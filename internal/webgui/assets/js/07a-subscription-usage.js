@@ -23,7 +23,7 @@ function subscriptionWindowLabel(window) {
     var key = "acct.usage.durationSeconds", n = seconds;
     if (seconds % 86400 === 0) { key = "acct.usage.durationDays"; n /= 86400; }
     else if (seconds % 3600 === 0) { key = "acct.usage.durationHours"; n /= 3600; }
-    duration = t(key).replace("{n}", fmtInteger(n));
+    duration = tnv(key, n, null, fmtInteger(n));
   }
   var family = {seven_day_opus: "Opus", seven_day_sonnet: "Sonnet", seven_day_oauth_apps: "OAuth"}[window.id];
   return family ? family + " · " + duration : duration;
@@ -104,7 +104,7 @@ function newResetRedeemID() {
 }
 function resetCreditMessage(res) {
   switch (res && res.code) {
-    case "reset": return t("reset.done").replace("{n}", String(res.windows_reset || 0)).replace("{left}", String(res.left || 0));
+    case "reset": return tnv("reset.done", res.windows_reset || 0, {left: res.left || 0});
     case "nothing_to_reset": return t("reset.nothing");
     case "no_credit": return t("reset.noCredit");
     case "already_redeemed": return t("reset.already");
@@ -116,7 +116,7 @@ function resetCreditMessage(res) {
 async function redeemResetCreditFlow(account) {
   var n = resetCreditCount(account);
   if (!n) return "";
-  var ok = await appConfirm(t("reset.confirm").replace("{n}", String(n)), {danger: true, confirmLabel: t("reset.use")});
+  var ok = await appConfirm(tnv("reset.confirm", n), {danger: true, confirmLabel: t("reset.use")});
   if (!ok) return "";
   var label = account.account || "default";
   var id = resetCreditRedeemIDs[label] || (resetCreditRedeemIDs[label] = newResetRedeemID());

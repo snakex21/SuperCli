@@ -33,7 +33,7 @@ function renderDarwinCard(card, run) {
   var cands = Array.isArray(run.candidates) ? run.candidates : [];
   var pending = run.status === "pending";
   var head = el("div", "darwin-card-head");
-  head.appendChild(el("span", "darwin-card-title", t("darwin.title").replace("{n}", cands.length)));
+  head.appendChild(el("span", "darwin-card-title", tnv("darwin.title", cands.length)));
   if (run.score > 0) head.appendChild(el("span", "darwin-card-score", t("darwin.score").replace("{score}", Number(run.score).toFixed(2))));
   head.appendChild(el("span", "darwin-card-tok", fmtTok(run.total_tokens) + " tok"));
   card.appendChild(head);

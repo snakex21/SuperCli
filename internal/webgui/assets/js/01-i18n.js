@@ -85,8 +85,10 @@ function pluralCategory(lang, n) {
     return n === 1 ? "one" : "other";
   }
 }
+// A form may hold {name} placeholders the caller fills after the form is
+// picked ("one {Limit reset (# window). Resets left: {left}.} other {...}").
 function pluralForms(text) {
-  var forms = Object.create(null), re = /(zero|one|two|few|many|other)\s*\{([^{}]*)\}/g, m;
+  var forms = Object.create(null), re = /(zero|one|two|few|many|other)\s*\{((?:[^{}]|\{[a-z_]+\})*)\}/g, m;
   while ((m = re.exec(text))) forms[m[1]] = m[2];
   return forms;
 }
@@ -100,6 +102,16 @@ function tn(key, n, shown) {
   if (form === undefined) form = forms.other;
   if (form === undefined) return text + " " + t(key);
   return form.replace(/#/g, text);
+}
+// tnv: a counted sentence with more placeholders: picks the form for n and
+// fills {name} from vars. A catalog value without plural forms (an old
+// translation) gets {count} replaced the old way.
+function tnv(key, n, vars, shown, countName) {
+  var message = pluralForms(t(key)).other !== undefined ? tn(key, n, shown) :
+    t(key).replace("{" + (countName || "n") + "}", shown === undefined ? String(n) : String(shown));
+  return message.replace(/\{([a-z_]+)\}/g, function (all, name) {
+    return vars && Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name]) : all;
+  });
 }
 
 // The agent loop still emits a few fixed English notices and stop messages.
@@ -157,7 +169,7 @@ var SYSTEM_TEXTS = [
   // Context housekeeping and run status (agent loop, webgui stream.go). The
   // numbers and settings behind them are under the line's details (detail: 0
   // is the whole original text).
-  { key: "notice.pruned", re: /^pruned (\d+) old tool result\(s\), reclaimed ~(\d+) tokens \(trigger=[^)]*\)$/, args: ["n", "tokens"], detail: 0, format: { tokens: "compact" } },
+  { key: "notice.pruned", re: /^pruned (\d+) old tool result\(s\), reclaimed ~(\d+) tokens \(trigger=[^)]*\)$/, args: ["n", "tokens"], plural: "tokens", detail: 0, format: { tokens: "compact" } },
   { key: "notice.shorterContext", re: /^Preparing a shorter context for this model…$/, args: [] },
   { key: "notice.compacted", re: /^context compacted \([^)]*\): removed \d+, [\s\S]*$/, args: [], detail: 0 },
   { key: "notice.messagesHidden", re: /^hid (\d+) old message\(s\) from the model's view \([\s\S]*\)$/, args: ["n"], detail: 0 },
@@ -214,6 +226,14 @@ function localizeSystemText(text) {
     if (message === entry.key) return text;
     var args = {};
     entry.args.forEach(function (name, index) { args[name] = systemTextArg(entry, name, m[index + 1]); });
+    // A counted notice picks its plural form by the count ("n" unless the
+    // entry names another argument); "#" shows it as formatted above.
+    var count = entry.plural || "n", forms = pluralForms(message);
+    if (forms.other !== undefined && entry.args.indexOf(count) >= 0) {
+      var lang = normalizeLanguage(ui.lang) || "en";
+      var form = forms[pluralCategory(lang, Math.abs(Number(m[entry.args.indexOf(count) + 1]) || 0))];
+      message = (form === undefined ? forms.other : form).replace(/#/g, args[count]);
+    }
     return message.replace(/\{([a-z_]+)\}/g, function (all, name) {
       return Object.prototype.hasOwnProperty.call(args, name) ? args[name] : all;
     });

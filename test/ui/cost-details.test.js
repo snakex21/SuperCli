@@ -1,5 +1,12 @@
 'use strict';
 import {assert, test, readSource, readDir, sourcePath, testDir, createSandbox, runScript, parseHTML} from './harness.js';
+// English plural message of a counted catalog string (one/other).
+function enPlural(message, shown) {
+  const n = Number(String(shown).replace(/,/g, ''));
+  const forms = Object.fromEntries([...message.matchAll(/(one|other)\s*\{((?:[^{}]|\{[a-z_]+\})*)\}/g)].map(m => [m[1], m[2]]));
+  return (n === 1 && forms.one !== undefined ? forms.one : forms.other).replace(/#/g, shown);
+}
+
 
 const assets = sourcePath(testDir, '../../internal/webgui/assets');
 const catalog = JSON.parse(readSource(sourcePath(assets, 'locales/en.json'), 'utf8'));
@@ -95,7 +102,7 @@ test('clickable total opens a labeled model table, historical notes and accessib
   const tokens = rows[0].querySelector('td');
   assert.match(tokens.title, /120.*20.*30.*5/); assert.match(tokens.getAttribute('aria-label'), /150.*120.*20.*30.*5/);
   assert.match(rows[1].textContent, /Exchange rate unavailable/);
-  assert.ok(dialog.textContent.includes(catalog['cost.legacyNote'].replace('{n}', '1')));
+  assert.ok(dialog.textContent.includes(enPlural(catalog['cost.legacyNote'], '1')));
   assert.match(dialog.textContent, /3 calls excluded/);
   assert.match(dialog.querySelector('details').textContent, /NBP.*2026-10-08, 2026-10-09/);
   const select = dialog.querySelector('select'), close = dialog.querySelector('.app-dialog-actions button:last-child');

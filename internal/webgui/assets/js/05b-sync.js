@@ -50,7 +50,7 @@ function renderWakeHeld() {
   var held = activeSessionID && syncWakeHeld[activeSessionID];
   box.hidden = !held;
   if (!held) return;
-  var text = t("background.heldBanner").replace("{n}", String(held.n)).replace("{limit}", String(held.limit || ""));
+  var text = tnv("background.heldBanner", held.n, {limit: held.limit || ""});
   var label = box.querySelector(".wake-held-text");
   if (label && label.textContent !== text) label.textContent = text;
   var btn = box.querySelector(".wake-held-resume");
@@ -147,7 +147,7 @@ function syncBackgroundEvent(ev) {
   // A background worker's question (no turn is running): answer it here.
   else if (ev.type === "question" && ev.question && typeof showQuestion === "function") showQuestion(ev.question);
   else if (ev.type === "question_closed" && typeof closeQuestionOverlay === "function") closeQuestionOverlay(ev.id);
-  else if (ev.type === "background_held" && typeof toast === "function") toast(t("background.held").replace("{n}", String(ev.run || 0)));
+  else if (ev.type === "background_held" && typeof toast === "function") toast(tnv("background.held", ev.run || 0));
 }
 function syncRenderRunning() {
   if (typeof renderRunningNow === "function") renderRunningNow();

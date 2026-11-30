@@ -194,7 +194,7 @@ function rewindOverlapChoice(overlaps) {
     return "• " + o.file + " — " + holder;
   });
   var more = (overlaps || []).length - shown.length;
-  if (more > 0) shown.push(t("workflow.rewindOverlapMore").replace("{n}", fmtInteger(more)));
+  if (more > 0) shown.push(tnv("workflow.rewindOverlapMore", more, null, fmtInteger(more)));
   return showAppDialog({
     className: "rewind-overlap",
     title: t("workflow.rewindOverlapTitle"),

@@ -382,7 +382,9 @@ async function showRewindDialog(sessionID, seq, text, trigger, messageID, attach
     var fileCopy = el("span", "question-option-copy");
     fileCopy.appendChild(i18nEl("strong", "", "workflow.rewindFiles"));
     fileCopy.appendChild(el("span", "question-option-desc",
-      t("workflow.rewindFilesHint").replace("{c}", fmtInteger(preview.checkpoints || 0)).replace("{n}", fmtInteger((preview.files || []).length))));
+      t("workflow.rewindFilesHint")
+        .replace("{checkpoints}", tn("workflow.checkpointCount", preview.checkpoints || 0, fmtInteger(preview.checkpoints || 0)))
+        .replace("{files}", tn("workflow.fileCount", (preview.files || []).length, fmtInteger((preview.files || []).length)))));
     fileOption.appendChild(fileCopy);
     panel.appendChild(fileOption);
   }
@@ -3630,9 +3632,9 @@ function humanWorkerError(text) {
   if (stop) return t("task.noProgress").replace("{min}", stop[1]);
   if (/^network stop: /.test(s.replace(/^(agent: )?/i, ""))) return t("task.networkStop");
   stop = /max steps safety net \((\d+)\) tripped/.exec(s);
-  if (stop) return t("task.maxSteps").replace("{n}", stop[1]);
+  if (stop) return tnv("task.maxSteps", Number(stop[1]));
   stop = /SuperCli stopped this worker: (\d+) file changes in a row failed/.exec(s);
-  if (stop) return t("task.deadEnd").replace("{n}", stop[1]);
+  if (stop) return tnv("task.deadEnd", Number(stop[1]));
   var m = s.match(/http (\d{3}):\s*(\{[\s\S]*\})/i);
   if (m) {
     var message = "";

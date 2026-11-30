@@ -277,8 +277,10 @@ func TestReasoningFallbackSentenceLivesInTheUILanguageCatalog(t *testing.T) {
 		if strings.TrimSpace(value) == "" {
 			t.Fatal("missing reasoning.noSummary")
 		}
-		if !strings.Contains(value, "{n}") {
-			t.Error("reasoning.noSummary must interpolate the token count as {n}")
+		// A plural message ("one {... # token ...} other {... # tokens ...}")
+		// shows the count as "#" in every form.
+		if !strings.Contains(value, "other {") || strings.Count(value, "#") < 2 {
+			t.Errorf("reasoning.noSummary must be a plural message showing the token count as #: %q", value)
 		}
 	})
 }

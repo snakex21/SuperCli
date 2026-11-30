@@ -1828,7 +1828,7 @@ async function sendPrompt(text, attachments, draft, queuedItem, dispatchScope) {
 // here so it follows the selected UI language instead of being frozen in Go.
 function reasoningFallbackText(tokens) {
   if (!tokens || tokens <= 0) return "";
-  return t("reasoning.noSummary").replace("{n}", fmtInteger(tokens));
+  return tnv("reasoning.noSummary", tokens, null, fmtInteger(tokens));
 }
 
 // A known failure arrives as a catalog key so the sentence follows the UI

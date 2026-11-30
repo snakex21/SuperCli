@@ -267,7 +267,7 @@ function renderUsageHistoryCharts(view) {
     tokenContent.appendChild(usageChartLegend(tokenStacks));
   }
   grid.appendChild(usageChartCard("usage.history.tokens",
-    fmtCompactNumber(tokenTotal) + " · " + t("usage.history.calls").replace("{n}", fmtInteger(calls)), tokenContent));
+    fmtCompactNumber(tokenTotal) + " · " + tnv("usage.history.calls", calls, null, fmtInteger(calls)), tokenContent));
 
   var currency = (view && view.currency) || "USD";
   var costValues = series.map(function (d) { return usageHistoryCost(d.cost, currency).amount || 0; });
@@ -357,7 +357,7 @@ function renderUsageHistorySection() {
   range.setAttribute("aria-label", t("usage.history.range"));
   var loaded = false;
   usageHistoryRanges.forEach(function (n) {
-    var btn = el("button", "", t("usage.history.days").replace("{n}", String(n)));
+    var btn = el("button", "", tnv("usage.history.days", n));
     btn.type = "button";
     btn.dataset.days = String(n);
     btn.setAttribute("aria-pressed", n === usageHistoryDays ? "true" : "false");

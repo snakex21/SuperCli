@@ -358,7 +358,7 @@ function usagePurposeLabel(purpose) {
   return translated === key ? purpose || "—" : translated + " (" + purpose + ")";
 }
 function usageCoverage(reported, calls) {
-  return t("usage.coverage").replace("{n}", fmtInteger(reported)).replace("{calls}", fmtInteger(calls));
+  return tnv("usage.coverage", calls, {n: fmtInteger(reported)}, fmtInteger(calls), "calls");
 }
 function appendUsageCells(tr, row) {
   var calls = statNumber(row.calls);
@@ -377,8 +377,8 @@ function appendUsageCells(tr, row) {
 }
 function appendUsageToolEstimate(parent, row) {
   if (!row.context_tool_estimate_known || row.context_estimate_source !== "request-shape") return;
-  var estimate = el("p", "cost-details-caption", t("usage.toolEstimate")
-    .replace("{n}", fmtInteger(row.context_tool_estimate)));
+  var estimate = el("p", "cost-details-caption", tnv("usage.toolEstimate",
+    row.context_tool_estimate, null, fmtInteger(row.context_tool_estimate)));
   estimate.title = usageCoverage(row.context_estimate_calls, row.calls);
   estimate.setAttribute("aria-label", estimate.textContent + "; " + estimate.title);
   parent.appendChild(estimate);
@@ -519,11 +519,11 @@ function renderUsageDetails(data) {
   }
   if (rows.length !== 1) appendUsageToolEstimate(body, totals);
   var unattributed = data.legacy_unattributed || {};
-  if (statNumber(unattributed.total) > 0) body.appendChild(el("p", "cost-details-caption", t("usage.unattributed")
-    .replace("{n}", fmtInteger(unattributed.total))));
+  if (statNumber(unattributed.total) > 0) body.appendChild(el("p", "cost-details-caption", tnv("usage.unattributed",
+    unattributed.total, null, fmtInteger(unattributed.total))));
   var gap = data.legacy_gap || {};
-  if (statNumber(gap.total) > 0) body.appendChild(el("p", "cost-details-caption usage-gap-note", t("usage.legacyGap")
-    .replace("{n}", fmtInteger(gap.total))));
+  if (statNumber(gap.total) > 0) body.appendChild(el("p", "cost-details-caption usage-gap-note", tnv("usage.legacyGap",
+    gap.total, null, fmtInteger(gap.total))));
   return body;
 }
 var usageDetailsState = null;
@@ -741,9 +741,9 @@ function renderCostDetails(data, fetchRates) {
       if (typeof source === "string" && source && sources.indexOf(source) < 0) sources.push(source);
     });
   });
-  if (legacy) body.appendChild(el("p", "cost-details-caption", t("cost.legacyNote").replace("{n}", fmtInteger(legacy))));
+  if (legacy) body.appendChild(el("p", "cost-details-caption", tnv("cost.legacyNote", legacy, null, fmtInteger(legacy))));
   if (missing) {
-    body.appendChild(el("p", "cost-details-caption", t("cost.missingFxNote").replace("{n}", fmtInteger(missing))));
+    body.appendChild(el("p", "cost-details-caption", tnv("cost.missingFxNote", missing, null, fmtInteger(missing))));
     if (fetchRates) {
       var fetch = i18nEl("button", "btn cost-details-fetch-rates", "cost.fetchRates");
       fetch.type = "button";

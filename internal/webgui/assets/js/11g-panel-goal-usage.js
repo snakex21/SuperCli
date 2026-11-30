@@ -174,7 +174,7 @@ function renderContextInspector(context) {
       var result = await jpost("/api/context/compact", { session_id: activeSessionID });
       var next = normalizedContext(result.context);
       section.replaceWith(renderContextInspector(next));
-      toast(t("context.compacted").replace("{n}", fmtInteger(result.removed)));
+      toast(tnv("context.compacted", result.removed, null, fmtInteger(result.removed)));
     } catch (err) {
       toast(err.message);
       compact.disabled = false;

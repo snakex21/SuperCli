@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -23,9 +24,15 @@ func TestEmbeddedGUICatalogsMatchLanguagesAndPlaceholders(t *testing.T) {
 		t.Fatal(err)
 	}
 	placeholders := regexp.MustCompile(`\{[a-zA-Z0-9_]+\}`)
+	plural := regexp.MustCompile(`(^|\s)other\s*\{`)
+	// A plural message repeats each placeholder once per form and languages
+	// have different numbers of forms: compare the set of names there.
 	tokens := func(value string) []string {
 		out := placeholders.FindAllString(value, -1)
 		sort.Strings(out)
+		if plural.MatchString(value) {
+			out = slices.Compact(out)
+		}
 		return out
 	}
 	for _, lang := range uilang.Languages() {

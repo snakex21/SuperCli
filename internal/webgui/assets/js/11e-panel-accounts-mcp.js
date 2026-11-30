@@ -187,7 +187,7 @@ function codexUsageWindowLabel(seconds, slot) {
   if (seconds % 86400 === 0) { key = "acct.usage.durationDays"; n = seconds / 86400; }
   else if (seconds % 3600 === 0) { key = "acct.usage.durationHours"; n = seconds / 3600; }
   else if (seconds % 60 === 0) { key = "acct.usage.durationMinutes"; n = seconds / 60; }
-  return t("acct.usage.period").replace("{duration}", t(key).replace("{n}", fmtInteger(n)));
+  return t("acct.usage.period").replace("{duration}", tnv(key, n, null, fmtInteger(n)));
 }
 // The Accounts panel's snapshot as the account shape the shared reset row
 // reads (label, count, windows with ISO reset times).

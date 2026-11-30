@@ -64,7 +64,10 @@ test('catalogs have exactly the supported languages, keys and placeholders',()=>
   let translated=0;
   for(const key of keys) {
    assert.equal(typeof copy[key],'string',lang+'/'+key);assert.ok(copy[key].trim(),lang+'/'+key);
-   assert.deepEqual((copy[key].match(/\{[\w]+\}/g)||[]).sort(),(english[key].match(/\{[\w]+\}/g)||[]).sort(),lang+'/'+key+' placeholders');
+   // A plural message repeats its placeholders once per form, and languages
+   // have different numbers of forms: compare the set of names there.
+   const names=text=>(text.match(/\{[\w]+\}/g)||[]).sort(), plural=/(^|\s)other\s*\{/.test(english[key]);
+   assert.deepEqual(plural?[...new Set(names(copy[key]))]:names(copy[key]),plural?[...new Set(names(english[key]))]:names(english[key]),lang+'/'+key+' placeholders');
    if(copy[key]!==english[key])translated++;
   }
   if(lang!=='en')assert.ok(translated>keys.length*.7,lang+' must contain translated sentences, not an English clone');
@@ -151,6 +154,55 @@ test('counted nouns use the plural forms of the UI language (Polish 1/2/5/22/25)
   const glued=source.match(/(\.length|[Cc]ount\([^()]*\)|fmtInteger\([^()]*\))\s*\+\s*" "\s*\+\s*t\(/);
   assert.equal(glued,null,file+': count joined to a fixed word: '+(glued&&glued[0]));
  }
+});
+// A count inside a sentence ("{n} days", "{n} calls", "N kroków") must be a
+// plural message in every language: one catalog key with CLDR forms, picked
+// by Intl.PluralRules (tn/tnv). Label style ("Files: {n}") needs no forms.
+const PLURAL_RE=/(zero|one|two|few|many|other)\s*\{((?:[^{}]|\{[a-z_]+\})*)\}/g;
+function pluralFormsOf(text){return new Map([...String(text).matchAll(PLURAL_RE)].map(m=>[m[1],m[2]]));}
+// Count placeholders followed by a word that is not a counted noun.
+const NOT_A_COUNT={
+ 'chat.noProvider':'{n} is a model name',
+ 'prov.warn.scanTimeout':'{n} is a provider name, {c} a duration',
+};
+test('every count inside a sentence has plural forms in every language',()=>{
+ const en=catalog('en');
+ // A count (not "#{n}", an ordinal) followed by a word, unless the word is a
+ // unit abbreviation or does not inflect with the count ("3 left", "5 new").
+ const countBeforeWord=/(^|[^#])\{(n|c|count|calls|tokens|days|hours|left|total|steps|files|workers|runs|reports)\}\s+(?!(?:s|ms|min|h|d|tok|of|in|out|w|left|new|per)\b)[a-z]{2,}/;
+ for (const [key,value] of Object.entries(en)) {
+  if (pluralFormsOf(value).size || NOT_A_COUNT[key]) continue;
+  assert.ok(!countBeforeWord.test(value),key+': a count before a noun needs plural forms: '+value);
+  assert.ok(!/[a-z]\(s\)/.test(value),key+': "(s)" instead of plural forms: '+value);
+ }
+ for (const key of Object.keys(NOT_A_COUNT)) assert.ok(en[key]!==undefined,'stale NOT_A_COUNT entry '+key);
+ for (const code of languages) {
+  const c=catalog(code), rules=new Intl.PluralRules(code);
+  for (const [key,value] of Object.entries(en)) {
+   const enForms=pluralFormsOf(value);
+   if (!enForms.size) continue;
+   const forms=pluralFormsOf(c[key]);
+   assert.ok(forms.has('other'),code+' '+key+' is not a plural message: '+c[key]);
+   for (let n=0;n<120;n++) assert.ok(forms.has(rules.select(n)),code+' '+key+' lacks the '+rules.select(n)+' form');
+   const want=[...(enForms.get('other').match(/\{[a-z_]+\}/g)||[])].sort().join();
+   for (const [cat,form] of forms) {
+    assert.equal([...(form.match(/\{[a-z_]+\}/g)||[])].sort().join(),want,code+' '+key+' '+cat+' placeholders');
+    assert.ok(form.includes('#'),code+' '+key+' '+cat+' does not show the number');
+   }
+  }
+ }
+});
+test('tnv fills a counted sentence and its other placeholders (Polish)',async()=>{
+ const ui=languageUI(); await ui.loadLanguage('pl');
+ const one=ui.tnv('reset.done',1,{left:3}), few=ui.tnv('reset.done',2,{left:3}), many=ui.tnv('reset.done',5,{left:3});
+ assert.ok(one.includes('1 ')&&few.includes('2 ')&&many.includes('5 ')&&!/[{}#]/.test(one+few+many),one+' / '+few+' / '+many);
+ assert.notEqual(one.replace('1','N'),many.replace('5','N'),'Polish 1 and 5 use the same noun form');
+ assert.ok(one.includes('3')&&many.includes('3'),'other placeholder not filled');
+ ui.ui.lang='en';
+ assert.equal(ui.tnv('usage.history.calls',1),'1 call'); assert.equal(ui.tnv('usage.history.calls',7,null,'7'),'7 calls');
+ assert.equal(ui.tnv('usage.coverage',5,{n:'3'},'5','calls'),'3 of 5 calls reported this value.');
+ assert.equal(ui.localizeSystemText('SuperCli stopped this worker: 1 file changes in a row failed with the same error, so more attempts would not help.'),
+  'SuperCli stopped the worker: 1 file change failed with the same error, so more attempts would not help.');
 });
 test('tn picks CLDR plural forms in every language and keeps "#" as the number',async()=>{
  const ui=languageUI(); await ui.loadLanguage('pl');

@@ -1,5 +1,12 @@
 'use strict';
 import {assert, test, readSource, readDir, sourcePath, testDir, createSandbox, runScript, parseHTML} from './harness.js';
+// English plural message of a counted catalog string (one/other).
+function enPlural(message, shown) {
+  const n = Number(String(shown).replace(/,/g, ''));
+  const forms = Object.fromEntries([...message.matchAll(/(one|other)\s*\{((?:[^{}]|\{[a-z_]+\})*)\}/g)].map(m => [m[1], m[2]]));
+  return (n === 1 && forms.one !== undefined ? forms.one : forms.other).replace(/#/g, shown);
+}
+
 
 const assets = sourcePath(testDir, '../../internal/webgui/assets');
 const catalog = JSON.parse(readSource(sourcePath(assets, 'locales/en.json'), 'utf8'));
@@ -84,9 +91,9 @@ test('the simple total token row opens a measured per-model breakdown with parti
   assert.match(dialog.textContent, /Main work \(main\).*Worker task \(task\).*Context compaction \(compact\)/);
   assert.ok(dialog.textContent.includes(catalog['usage.partsNote']));
   assert.ok(dialog.textContent.includes(catalog['usage.partialNote']));
-  assert.ok(dialog.textContent.includes(catalog['usage.unattributed'].replace('{n}', '11')));
+  assert.ok(dialog.textContent.includes(enPlural(catalog['usage.unattributed'], '11')));
   assert.equal(dialog.textContent.includes('999,999'), false, 'unavailable tool estimates must not be displayed');
-  assert.ok(dialog.textContent.includes(catalog['usage.toolEstimate'].replace('{n}', '32')));
+  assert.ok(dialog.textContent.includes(enPlural(catalog['usage.toolEstimate'], '32')));
   const select = dialog.querySelector('select'), close = dialog.querySelector('.app-dialog-actions button:last-child');
   assert.equal(h.document.activeElement, close);
   assert.equal(h.key('Tab').defaultPrevented, true); assert.equal(h.document.activeElement, select);
@@ -157,7 +164,7 @@ test('usage errors are recoverable, no-session scope is history, and untrusted i
 test('only a known request-shape tool estimate is displayed, including a known zero', () => {
   const h = fixture();
   const body = h.w.renderUsageDetails(report({rows: [], totals: counters({context_tool_estimate: 0})}));
-  assert.ok(body.textContent.includes(catalog['usage.toolEstimate'].replace('{n}', '0')));
+  assert.ok(body.textContent.includes(enPlural(catalog['usage.toolEstimate'], '0')));
   for (const override of [{context_tool_estimate_known: false}, {context_estimate_source: 'unknown'}]) {
     const unknown = h.w.renderUsageDetails(report({rows: [], totals: counters(override)}));
     assert.equal(unknown.textContent.includes('Estimated tool context'), false);
@@ -202,7 +209,7 @@ test('a single model tool-context estimate is shown once, with totals retained f
   const h = fixture();
   const data = counters({calls: 1124, context_estimate_calls: 1124, context_tool_estimate: 5000});
   const row = {provider: 'p', model: 'm', ...data, purposes: []};
-  const text = catalog['usage.toolEstimate'].replace('{n}', '5,000');
+  const text = enPlural(catalog['usage.toolEstimate'], '5,000');
   const one = h.w.renderUsageDetails(report({totals: data, rows: [row]}));
   assert.equal(one.textContent.split(text).length - 1, 1);
   const many = h.w.renderUsageDetails(report({totals: data, rows: [row, {...row, model: 'second'}]}));
@@ -280,8 +287,8 @@ test('included legacy usage and historical gaps have separate notes without chan
   assert.match(body.querySelector('.cost-details-total').textContent, /477/);
   const modelTotals = Array.from(body.querySelectorAll('.cost-details-model'), label => label.parentNode.querySelectorAll('td')[5].textContent);
   assert.deepEqual(modelTotals, ['205', '32']);
-  assert.ok(body.textContent.includes(catalog['usage.unattributed'].replace('{n}', '240')));
-  assert.equal(body.querySelector('.usage-gap-note').textContent, catalog['usage.legacyGap'].replace('{n}', '53'));
+  assert.ok(body.textContent.includes(enPlural(catalog['usage.unattributed'], '240')));
+  assert.equal(body.querySelector('.usage-gap-note').textContent, enPlural(catalog['usage.legacyGap'], '53'));
   assert.equal(body.querySelector('.cost-details-total').textContent.includes('530'), false);
   assert.equal(h.w.renderUsageDetails(report()).querySelector('.usage-gap-note'), null, 'older server responses remain compatible');
   assert.equal(h.w.renderUsageDetails(report({legacy_gap: {total: 0}})).querySelector('.usage-gap-note'), null);
@@ -330,7 +337,9 @@ test('token details copy is translated with matching placeholders in all shipped
     const values = JSON.parse(readSource(sourcePath(assets, 'locales', file), 'utf8'));
     for (const key of keys) {
       assert.equal(typeof values[key], 'string', file + ' ' + key); assert.ok(values[key].trim());
-      assert.deepEqual((values[key].match(/\{[a-z_]+\}/g) || []).sort(), (catalog[key].match(/\{[a-z_]+\}/g) || []).sort(), file + ' ' + key);
+      // Plural messages repeat a placeholder once per form: compare the names.
+      const names = text => [...new Set(text.match(/\{[a-z_]+\}/g) || [])].sort();
+      assert.deepEqual(names(values[key]), names(catalog[key]), file + ' ' + key);
     }
   }
 });

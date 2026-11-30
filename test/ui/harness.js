@@ -440,6 +440,25 @@ export function createSandbox(context = {}) {
     if (existing.disposed) throw new Error('Sandbox belongs to a completed test');
     return context;
   }
+  // Modules count with tn/tnv (01-i18n.js). A sandbox that stubs only t gets
+  // the same plural selection over its stubbed catalog (English rules).
+  if (typeof context.t === 'function') {
+    const forms = text => {
+      const out = new Map();
+      for (const m of String(text).matchAll(/(zero|one|two|few|many|other)\s*\{((?:[^{}]|\{[a-z_]+\})*)\}/g)) out.set(m[1], m[2]);
+      return out;
+    };
+    if (!('tn' in context)) context.tn = (key, n, shown) => {
+      const text = shown === undefined ? String(n) : String(shown), f = forms(context.t(key));
+      const form = f.get(new Intl.PluralRules('en').select(Math.abs(Number(n) || 0))) ?? f.get('other');
+      return form === undefined ? text + ' ' + context.t(key) : form.replace(/#/g, text);
+    };
+    if (!('tnv' in context)) context.tnv = (key, n, vars, shown, countName) => {
+      const message = forms(context.t(key)).has('other') ? context.tn(key, n, shown) :
+        String(context.t(key)).replace('{' + (countName || 'n') + '}', shown === undefined ? String(n) : String(shown));
+      return message.replace(/\{([a-z_]+)\}/g, (all, name) => vars && Object.hasOwn(vars, name) ? String(vars[name]) : all);
+    };
+  }
   const candidate = nativeWindow(context) ? context : nativeWindow(context.window) ? context.window : null;
   const frame = candidate && frameForWindow.get(candidate) || newFrame();
   const realm = frame.realm, bound = new Map();
