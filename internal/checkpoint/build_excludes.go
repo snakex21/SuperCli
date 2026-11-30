@@ -261,6 +261,13 @@ func (m *Manager) noteCommandCaches(args []byte, workdir string) {
 	}
 }
 
+// snapshotBudgetContext bounds one whole-workspace capture. Tests replace it
+// to end the budget at a chosen point of the scan instead of by wall clock
+// (a 300 ms budget under machine load expired before the scan began).
+var snapshotBudgetContext = func(ctx context.Context, budget time.Duration) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(ctx, budget)
+}
+
 // budgetedSnapshot runs a whole-workspace capture under WholeSnapshotBudget.
 // Running out of budget is a snapshot limit (the caller narrows or skips the
 // checkpoint with a note), not a failure of the command.
@@ -269,7 +276,7 @@ func budgetedSnapshot(ctx context.Context, capture func(context.Context) error) 
 	if budget <= 0 {
 		return capture(ctx)
 	}
-	bounded, cancel := context.WithTimeout(ctx, budget)
+	bounded, cancel := snapshotBudgetContext(ctx, budget)
 	defer cancel()
 	err := capture(bounded)
 	if err != nil && ctx.Err() == nil && (errors.Is(err, context.DeadlineExceeded) || bounded.Err() != nil) {

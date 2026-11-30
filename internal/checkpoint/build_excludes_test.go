@@ -108,8 +108,9 @@ func TestSlowWorkspaceSnapshotDoesNotBlockOtherAgentsWrite(t *testing.T) {
 	m := openExcludeManager(t, home)
 	turn := m.NewTurn("session-1", "slow")
 
-	savedBudget := WholeSnapshotBudget
-	WholeSnapshotBudget = 300 * time.Millisecond
+	// The budget runs out once the scan has started (not by wall clock: a
+	// 300 ms budget under load expired before the first path was visited).
+	expire := useControlledSnapshotBudget(t)
 	started := make(chan struct{})
 	var once sync.Once
 	setSnapshotScanHook(func(string) {
@@ -118,7 +119,7 @@ func TestSlowWorkspaceSnapshotDoesNotBlockOtherAgentsWrite(t *testing.T) {
 		// (its scoped capture visits one path).
 		time.Sleep(10 * time.Millisecond)
 	})
-	defer func() { WholeSnapshotBudget = savedBudget; setSnapshotScanHook(nil) }()
+	defer setSnapshotScanHook(nil)
 
 	type result struct {
 		notice string
@@ -137,10 +138,10 @@ func TestSlowWorkspaceSnapshotDoesNotBlockOtherAgentsWrite(t *testing.T) {
 	select {
 	case <-started:
 	case r := <-cmd:
-		t.Fatalf("command checkpoint finished before the scan started (took %s, err %v, note %q); the budget ran out first, likely machine load", r.took, r.err, r.notice)
-	case <-time.After(10 * time.Second):
-		t.Fatal("snapshot scan did not start within 10 s")
+		t.Fatalf("command checkpoint finished before the scan started (took %s, err %v, note %q)", r.took, r.err, r.notice)
 	}
+	// The scan is under way and holds the lock: its budget runs out now.
+	expire()
 	begin := time.Now()
 	_, err := turn.ensureBeforeForToolNotice(context.Background(), "create_file", []byte(`{"path":"src/new.txt","content":"x"}`))
 	writeWait := time.Since(begin)
@@ -173,12 +174,14 @@ func TestOverBudgetSnapshotIsRememberedAndNoticedOnce(t *testing.T) {
 	}
 	writeTree(t, home, files...)
 	m := openExcludeManager(t, home)
-	savedBudget, savedRecheck := WholeSnapshotBudget, SnapshotBudgetRecheck
-	WholeSnapshotBudget = 150 * time.Millisecond
+	savedRecheck := SnapshotBudgetRecheck
+	// Each capture's budget ends at its first scanned path: over budget
+	// whatever the machine load (no wall-clock budget).
+	expire := useControlledSnapshotBudget(t)
 	var scans atomic.Int64
-	setSnapshotScanHook(func(string) { scans.Add(1); time.Sleep(5 * time.Millisecond) })
+	setSnapshotScanHook(func(string) { scans.Add(1); expire() })
 	defer func() {
-		WholeSnapshotBudget, SnapshotBudgetRecheck = savedBudget, savedRecheck
+		SnapshotBudgetRecheck = savedRecheck
 		setSnapshotScanHook(nil)
 	}()
 
@@ -190,13 +193,9 @@ func TestOverBudgetSnapshotIsRememberedAndNoticedOnce(t *testing.T) {
 	}
 	scansAfterFirst := scans.Load()
 	for i := 0; i < 3; i++ {
-		begin := time.Now()
 		notice, err := turn.ensureBeforeForToolNotice(context.Background(), "ctx_execute", cmd)
 		if err != nil || notice != "" {
 			t.Fatalf("command %d: notice %q err %v (want no repeated notice)", i+2, notice, err)
-		}
-		if took := time.Since(begin); took > 100*time.Millisecond {
-			t.Fatalf("command %d tried the snapshot again (%s)", i+2, took)
 		}
 	}
 	if scans.Load() != scansAfterFirst {
@@ -246,5 +245,31 @@ func TestOverBudgetMemoIsSharedAndPersisted(t *testing.T) {
 	second.ForgetSnapshotBudget()
 	if first.overBudget() != nil {
 		t.Fatal("forgetting did not re-check")
+	}
+}
+
+// useControlledSnapshotBudget replaces the wall-clock snapshot budget: every
+// whole-workspace capture runs until the returned expire is called (then the
+// capture is over budget, as if the time had run out). Restored at cleanup.
+func useControlledSnapshotBudget(t *testing.T) (expire func()) {
+	t.Helper()
+	var mu sync.Mutex
+	var cancels []context.CancelFunc
+	saved := snapshotBudgetContext
+	snapshotBudgetContext = func(ctx context.Context, _ time.Duration) (context.Context, context.CancelFunc) {
+		bounded, cancel := context.WithCancel(ctx)
+		mu.Lock()
+		cancels = append(cancels, cancel)
+		mu.Unlock()
+		return bounded, cancel
+	}
+	t.Cleanup(func() { snapshotBudgetContext = saved })
+	return func() {
+		mu.Lock()
+		defer mu.Unlock()
+		for _, cancel := range cancels {
+			cancel()
+		}
+		cancels = nil
 	}
 }
