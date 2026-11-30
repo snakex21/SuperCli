@@ -40,7 +40,7 @@ func TestClaudeUsageRefreshPatchesInPlaceBrowser(t *testing.T) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		fmt.Fprintf(w, `<!doctype html><link rel="stylesheet" href="/app.css"><main id="panel"></main><script>
 var catalog=%s,before=%s,afterToken=%s,afterUsage=%s,expired=%s,panelContent=document.getElementById('panel'),ui={lang:'pl'};
-function t(key){return catalog[key]||key;}function el(tag,cls,text){var n=document.createElement(tag);n.className=cls||'';if(text)n.textContent=text;return n;}
+function t(key){return catalog[key]||key;}function tnv(key,n,vars,shown){var s=t(key),f={},re=/(zero|one|two|few|many|other)\s*\{((?:[^{}]|\{[a-z_]+\})*)\}/g,m;while((m=re.exec(s)))f[m[1]]=m[2];var x=shown===undefined?String(n):String(shown),form=f[new Intl.PluralRules(ui.lang||'en').select(n)];if(form===undefined)form=f.other;s=form===undefined?s.replace('{n}',x):form.replace(/#/g,x);return s.replace(/\{([a-z_]+)\}/g,function(a,k){return vars&&Object.prototype.hasOwnProperty.call(vars,k)?String(vars[k]):a;});}function el(tag,cls,text){var n=document.createElement(tag);n.className=cls||'';if(text)n.textContent=text;return n;}
 function statsFormatter(){return new Intl.NumberFormat('pl-PL',{maximumFractionDigits:1});}function fmtInteger(n){return String(n);}function fmtDateTime(value){return new Date(value).toLocaleString('pl-PL');}
 var posts=[],answers=[],notices=[],statsRenders=0,loginOpened=0;
 function jpost(url,body){posts.push(url);return new Promise(function(resolve){answers.push(resolve);});}

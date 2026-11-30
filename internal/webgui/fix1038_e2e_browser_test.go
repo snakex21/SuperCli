@@ -150,7 +150,7 @@ func TestFix1038WorkerPhaseBadgeHeldBannerAndResume(t *testing.T) {
 	app.waitJS("held banner", `!document.querySelector('#wake-held').hidden`, 20*time.Second)
 	app.eval(fix1038State, &v)
 	t.Logf("held: %+v", v)
-	if !strings.Contains(v.HeldText, "Automatyczne wybudzanie wstrzymane") || !strings.Contains(v.HeldText, "czekające raporty agentów: 1") || !strings.Contains(v.HeldText, "Wznów") || v.Acks != 1 {
+	if !strings.Contains(v.HeldText, "Automatyczne wybudzanie wstrzymane") || !strings.Contains(v.HeldText, "czeka 1 raport agenta") || !strings.Contains(v.HeldText, "Wznów") || v.Acks != 1 {
 		t.Fatalf("held banner wrong: %+v", v)
 	}
 	app.cleanShot("1038_wake_held_banner", false)
