@@ -33,9 +33,13 @@ jobs:
       - name: Verify
         run: |
           go version
+          # The same checks as CI (ci.yml), so a tag cannot publish what CI
+          # would reject.
           go test -timeout 8m ./...
-          go vet ./...
           go run ./scripts/readme -check
+          go vet ./...
+          go build ./cmd/supercli ./cmd/supercli-web
+          GOOS=windows go vet ./... && GOOS=windows go build ./cmd/supercli ./cmd/supercli-web
       - name: Build six portable bundles
         env:
           RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
