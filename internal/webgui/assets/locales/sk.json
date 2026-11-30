@@ -1344,6 +1344,7 @@
   "task.blockedStatus": "Otázka na stav: žiadni agenti neboli spustení, obnovení ani zastavení",
   "task.blockedNeedsWord": "Obnovenie vyžaduje vašu požiadavku — napíšte „pokračuj“ alebo kliknite na Obnoviť",
   "task.blockedDuplicate": "Tento agent už pracuje na rovnakej úlohe",
+  "task.blockedBusy": "Agent stále pracuje na aktuálnej úlohe — pokračovanie nebolo odoslané",
   "task.blockedUsageLimit": "Model pomocných agentov vyčerpal limit využitia — zmeňte ho v nastaveniach alebo počkajte na reset (čas v Podrobnostiach)",
   "task.resumeAll": "Obnoviť všetkých ({n})",
   "task.resumeAllPrompt": "Obnov {ids} cez send_message a pokračuj v ich úlohách od miesta prerušenia; ich uložené konverzácie sa obnovia.",

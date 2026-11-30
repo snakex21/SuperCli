@@ -1344,6 +1344,7 @@
   "task.blockedStatus": "Vprašanje o stanju: noben agent ni bil zagnan, nadaljevan ali ustavljen",
   "task.blockedNeedsWord": "Za nadaljevanje je potrebna vaša zahteva — napišite »nadaljuj« ali kliknite Nadaljuj",
   "task.blockedDuplicate": "Ta agent že dela na isti nalogi",
+  "task.blockedBusy": "Agent še dela na trenutni nalogi — nadaljevanje ni bilo poslano",
   "task.blockedUsageLimit": "Omejitev porabe modela pomožnih agentov je izčrpana — zamenjajte model pomožnih agentov v nastavitvah ali počakajte na obnovitev (čas v Podrobnostih)",
   "task.resumeAll": "Nadaljuj vse ({n})",
   "task.resumeAllPrompt": "Nadaljuj {ids} s send_message in nadaljuj njihove naloge tam, kjer so se ustavile; njihovi shranjeni pogovori se obnovijo.",

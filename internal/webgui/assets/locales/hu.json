@@ -1344,6 +1344,7 @@
   "task.blockedStatus": "Állapotkérdés: nem indult, folytatódott vagy állt le ügynök",
   "task.blockedNeedsWord": "A folytatáshoz a kérésed kell — írd, hogy „folytasd”, vagy kattints a Folytatás gombra",
   "task.blockedDuplicate": "Ez az ügynök már ugyanazon a feladaton dolgozik",
+  "task.blockedBusy": "Az ügynök még dolgozik a jelenlegi feladatán — a folytatás nem lett elküldve",
   "task.blockedUsageLimit": "Az alügynökmodell használati korlátja elfogyott — válts alügynökmodellt a beállításokban, vagy várd meg a visszaállást (időpont a Részletekben)",
   "task.resumeAll": "Összes folytatása ({n})",
   "task.resumeAllPrompt": "Folytasd ezeket a send_message eszközzel: {ids}, onnan, ahol abbamaradtak; a mentett beszélgetéseik visszaállnak.",

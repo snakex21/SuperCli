@@ -1344,6 +1344,7 @@
   "task.blockedStatus": "Jautājums par stāvokli: neviens aģents netika palaists, atsākts vai apturēts",
   "task.blockedNeedsWord": "Atsākšanai vajadzīgs jūsu pieprasījums — uzrakstiet “turpini” vai noklikšķiniet uz Turpināt",
   "task.blockedDuplicate": "Šis aģents jau strādā pie tā paša uzdevuma",
+  "task.blockedBusy": "Aģents joprojām strādā pie pašreizējā uzdevuma — turpinājums netika nosūtīts",
   "task.blockedUsageLimit": "Apakšaģentu modeļa lietojuma limits ir izsmelts — iestatījumos nomainiet apakšaģentu modeli vai gaidiet atiestatīšanu (laiks sadaļā Sīkāka informācija)",
   "task.resumeAll": "Turpināt visus ({n})",
   "task.resumeAllPrompt": "Atsāc {ids} ar send_message un turpini to uzdevumus no vietas, kur tie apstājās; to saglabātās sarunas tiek atjaunotas.",

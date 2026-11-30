@@ -615,8 +615,7 @@ function buildHistoryFragment(messages, pager, prepend) {
         }
         row.appendChild(body);
         appendStream(row);
-        if ((persistedName === "task" || persistedName === "send_message" || persistedName === "task_stop") &&
-            /(^|\s|: )refused:/.test(String(m.content || "")) && typeof applyRefusedDelegation === "function") {
+        if (typeof delegationRefused === "function" && delegationRefused(persistedName, m.content) && typeof applyRefusedDelegation === "function") {
           // A declined delegation call reads as a quiet note in history too.
           row._stat = historyStat;
           applyRefusedDelegation(row, persistedName, String(m.content));

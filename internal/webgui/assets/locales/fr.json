@@ -1344,6 +1344,7 @@
   "task.blockedStatus": "Question d’état : aucun agent n’a été lancé, repris ni arrêté",
   "task.blockedNeedsWord": "La reprise nécessite votre demande — écrivez « reprends » ou cliquez sur Reprendre",
   "task.blockedDuplicate": "Cet agent travaille déjà sur la même tâche",
+  "task.blockedBusy": "L’agent travaille encore sur sa tâche en cours — la suite n’a pas été envoyée",
   "task.blockedUsageLimit": "La limite d’utilisation du modèle des sous-agents est épuisée — changez-le dans les paramètres ou attendez la réinitialisation (heure dans Détails)",
   "task.resumeAll": "Tout reprendre ({n})",
   "task.resumeAllPrompt": "Reprends {ids} avec send_message et continue leurs tâches là où elles se sont arrêtées ; leurs conversations enregistrées sont restaurées.",

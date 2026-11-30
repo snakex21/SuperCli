@@ -1344,6 +1344,7 @@
   "task.blockedStatus": "Pregunta de estado: no se inició, reanudó ni detuvo ningún subagente",
   "task.blockedNeedsWord": "Para reanudar hace falta que lo pidas: escribe «reanuda» o pulsa Reanudar",
   "task.blockedDuplicate": "Este subagente ya trabaja en la misma tarea",
+  "task.blockedBusy": "El agente sigue trabajando en su tarea actual: no se envió la continuación",
   "task.blockedUsageLimit": "El modelo de los subagentes agotó su límite de uso: cámbialo en Configuración o espera a que se renueve (hora en Detalles)",
   "task.resumeAll": "Reanudar todos ({n})",
   "task.resumeAllPrompt": "Reanuda {ids} con send_message y continúa sus tareas desde donde se detuvieron; se restauran sus conversaciones guardadas.",

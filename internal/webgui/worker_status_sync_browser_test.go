@@ -292,6 +292,15 @@ emit({type:'worker_progress',id:'worker-561',name:'code',kind:'finished',run:1,p
 syncBackgroundCounts['fixture']=1;nextWorkers=[Object.assign(snapshot('worker-561',2,'running','x.go'),{session:'other-chat'})];await resumeWorkerStatusSync();
 check(workerOverview['worker-561'].status==='done','foreign resumed worker revived this card');
 delete syncBackgroundCounts['fixture'];
+// "Continue" refused because the worker is busy: the worker keeps working.
+// The refused call is a quiet note, never a red failed card for the worker.
+reset();row=start('worker-570',3,'busy-run');
+emit({type:'tool_call',name:'send_message',args:JSON.stringify({to:'worker-570',message:'Kontynuuj pracę agenta'}),id:'busy-follow-up'});
+emit({type:'tool_result',id:'busy-follow-up',err:'worker worker-570 is already running; its current task must finish before a follow-up (use mode=steer to correct it)'});
+var refused=toolRows['busy-follow-up'];
+check(refused.classList.contains('refused')&&!refused.classList.contains('failed'),'busy refusal shown as a failed worker card');
+check(refused.textContent.indexOf(t('task.blockedBusy'))>=0,'busy refusal not explained: '+refused.textContent);
+check(workerOverview['worker-570'].status==='running'&&workerRows['worker-570']===row&&row._taskStatus==='running','busy refusal changed the running worker');
 
 // Activity explains what was recorded, without treating model steps as tool calls.
 reset();var activityRow=start('worker-50',1,'activity-call');

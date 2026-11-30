@@ -1344,6 +1344,7 @@
   "task.blockedStatus": "Domanda sullo stato: nessun sottoagente avviato, ripreso o fermato",
   "task.blockedNeedsWord": "Per riprendere serve una tua richiesta — scrivi «riprendi» o fai clic su Riprendi",
   "task.blockedDuplicate": "Questo sottoagente sta già lavorando sullo stesso compito",
+  "task.blockedBusy": "L’agente sta ancora lavorando al compito attuale — il seguito non è stato inviato",
   "task.blockedUsageLimit": "Il modello dei sottoagenti ha esaurito il limite di utilizzo — cambialo nelle impostazioni o attendi il rinnovo (orario nei Dettagli)",
   "task.resumeAll": "Riprendi tutti ({n})",
   "task.resumeAllPrompt": "Riprendi {ids} con send_message e continua i loro compiti da dove si sono fermati; le loro conversazioni salvate vengono ripristinate.",

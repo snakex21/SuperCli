@@ -3531,8 +3531,17 @@ function renderTaskResult(row, note, elapsed, prompt, err, history) {
 // question, a repeated task, a resume without the user's word): shown as a
 // quiet note with what the user can do, the exact reason inside.
 // refusedKey names what was declined, from the system's own reason text.
+// A delegation the system declined: the model's call changed nothing. A
+// follow-up to a worker that is still busy is one too (the worker keeps
+// working; its card must not turn red as if the worker had failed).
+function delegationRefused(toolName, reason) {
+  if (toolName !== "task" && toolName !== "send_message" && toolName !== "task_stop") return false;
+  var r = String(reason || "");
+  return /(^|\s|: )refused:/.test(r) || (toolName === "send_message" && /worker worker-\d+ is already running; its current task must finish/.test(r));
+}
 function refusedKey(toolName, reason) {
   var r = String(reason || "");
+  if (/is already running; its current task must finish/.test(r)) return "task.blockedBusy";
   if (/only asked for a status update/.test(r)) return "task.blockedStatus";
   if (/refused: usage limit:/.test(r)) return "task.blockedUsageLimit";
   if (/already working on this exact task/.test(r)) return "task.blockedDuplicate";
@@ -3876,7 +3885,7 @@ function addToolResult(id, output, err, at) {
     smartScroll();
     return;
   }
-  if (err && (row._toolName === "task" || row._toolName === "send_message" || row._toolName === "task_stop") && /(^|\s|: )refused:/.test(String(err))) {
+  if (err && delegationRefused(row._toolName, err)) {
     // The system declined the model's call (no user go-ahead). The worker is
     // unchanged: no failed card, no overview change.
     applyRefusedDelegation(row, row._toolName, String(err));

@@ -1344,6 +1344,7 @@
   "task.blockedStatus": "Pitanje o stanju: nijedan agent nije pokrenut, nastavljen ni zaustavljen",
   "task.blockedNeedsWord": "Za nastavak je potreban vaš zahtev — napišite „nastavi” ili kliknite Nastavi",
   "task.blockedDuplicate": "Ovaj agent već radi na istom zadatku",
+  "task.blockedBusy": "Agent još radi na trenutnom zadatku — nastavak nije poslat",
   "task.blockedUsageLimit": "Model pomoćnih agenata je potrošio ograničenje — promenite model u podešavanjima ili sačekajte obnovu (vreme u Detaljima)",
   "task.resumeAll": "Nastavi sve ({n})",
   "task.resumeAllPrompt": "Nastavi {ids} pomoću send_message i nastavi njihove zadatke od mesta gde su stali; njihovi sačuvani razgovori se vraćaju.",

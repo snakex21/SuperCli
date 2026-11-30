@@ -1344,6 +1344,7 @@
   "task.blockedStatus": "Pytanie o stan: nie uruchomiono, nie wznowiono ani nie zatrzymano agentów",
   "task.blockedNeedsWord": "Wznowienie wymaga Twojej prośby — napisz „wznów” albo kliknij Wznów",
   "task.blockedDuplicate": "Ten agent już pracuje nad tym samym zadaniem",
+  "task.blockedBusy": "Agent wciąż pracuje nad bieżącym zadaniem — nie wysłano kontynuacji",
   "task.blockedUsageLimit": "Model agentów pomocniczych wyczerpał limit zużycia — zmień model w ustawieniach albo poczekaj na odnowienie limitu (czas w Szczegółach)",
   "task.resumeAll": "Wznów wszystkie ({n})",
   "task.resumeAllPrompt": "Wznów {ids} przez send_message i kontynuuj ich zadania od miejsca przerwania; ich zapisane rozmowy zostaną przywrócone.",

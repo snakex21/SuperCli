@@ -1344,6 +1344,7 @@
   "task.blockedStatus": "Klausimas apie būseną: agentai nepaleisti, netęsti ir nesustabdyti",
   "task.blockedNeedsWord": "Tęsimui reikia jūsų prašymo – parašykite „tęsk“ arba spustelėkite „Tęsti“",
   "task.blockedDuplicate": "Šis agentas jau dirba su ta pačia užduotimi",
+  "task.blockedBusy": "Agentas vis dar dirba su dabartine užduotimi — tęsinys neišsiųstas",
   "task.blockedUsageLimit": "Subagentų modelio naudojimo limitas išnaudotas – nustatymuose pakeiskite subagentų modelį arba palaukite atstatymo (laikas skiltyje „Išsami informacija“)",
   "task.resumeAll": "Tęsti visus ({n})",
   "task.resumeAllPrompt": "Tęsk {ids} per send_message ir tęsk jų užduotis nuo ten, kur jos sustojo; jų išsaugoti pokalbiai atkuriami.",

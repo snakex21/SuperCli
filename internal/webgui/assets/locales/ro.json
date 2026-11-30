@@ -1344,6 +1344,7 @@
   "task.blockedStatus": "Întrebare despre stare: niciun agent nu a fost pornit, reluat sau oprit",
   "task.blockedNeedsWord": "Reluarea are nevoie de cererea ta — scrie „reia” sau apasă Reia",
   "task.blockedDuplicate": "Acest agent lucrează deja la aceeași sarcină",
+  "task.blockedBusy": "Agentul încă lucrează la sarcina curentă — continuarea nu a fost trimisă",
   "task.blockedUsageLimit": "Modelul subagenților și-a epuizat limita de utilizare — schimbă modelul subagenților în setări sau așteaptă resetarea (ora în Detalii)",
   "task.resumeAll": "Reia toți ({n})",
   "task.resumeAllPrompt": "Reia {ids} prin send_message și continuă sarcinile lor de unde s-au oprit; conversațiile lor salvate sunt restaurate.",

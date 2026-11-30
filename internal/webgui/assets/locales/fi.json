@@ -1344,6 +1344,7 @@
   "task.blockedStatus": "Tilakysymys: aliagentteja ei käynnistetty, jatkettu eikä pysäytetty",
   "task.blockedNeedsWord": "Jatkaminen vaatii pyyntösi — kirjoita ”jatka” tai napsauta Jatka",
   "task.blockedDuplicate": "Tämä aliagentti työskentelee jo saman tehtävän parissa",
+  "task.blockedBusy": "Agentti työskentelee yhä nykyisen tehtävänsä parissa — jatkoa ei lähetetty",
   "task.blockedUsageLimit": "Aliagentin mallin käyttöraja on täynnä — vaihda aliagentin malli asetuksista tai odota nollausta (aika kohdassa Lisätiedot)",
   "task.resumeAll": "Jatka kaikkia ({n})",
   "task.resumeAllPrompt": "Jatka aliagentteja {ids} send_message-työkalulla siitä, mihin ne jäivät; niiden tallennetut keskustelut palautetaan.",

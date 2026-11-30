@@ -1344,6 +1344,7 @@
   "task.blockedStatus": "Statusfrage: Es wurden keine Agenten gestartet, fortgesetzt oder gestoppt",
   "task.blockedNeedsWord": "Fortsetzen erfordert Ihre Anweisung – schreiben Sie „fortsetzen“ oder klicken Sie auf „Fortsetzen“",
   "task.blockedDuplicate": "Dieser Agent arbeitet bereits an derselben Aufgabe",
+  "task.blockedBusy": "Der Agent arbeitet noch an seiner aktuellen Aufgabe — die Fortsetzung wurde nicht gesendet",
   "task.blockedUsageLimit": "Das Nutzungslimit des Worker-Modells ist aufgebraucht – wechseln Sie das Worker-Modell in den Einstellungen oder warten Sie auf den Reset (Zeit unter Details)",
   "task.resumeAll": "Alle fortsetzen ({n})",
   "task.resumeAllPrompt": "Setze {ids} mit send_message fort und führe ihre Aufgaben dort weiter, wo sie gestoppt wurden; ihre gespeicherten Sitzungen werden wiederhergestellt.",
