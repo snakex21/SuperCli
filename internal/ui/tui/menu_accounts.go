@@ -15,28 +15,39 @@ import (
 	"supercli/internal/llm"
 )
 
-// menu_accounts.go is the graphical front for the multi-account
-// ChatGPT (Codex) auth that the /login, /logout and /accounts
-// commands implement. The menu does NOT duplicate auth logic — it
-// lists accounts via codexauth.ListAccounts and triggers the
-// existing slash handlers, so there is one source of truth.
+// menu_accounts.go is the /accounts menu, the TUI counterpart of the GUI
+// Accounts panel: the saved ChatGPT (Codex) and Claude accounts with their
+// place in the request rotation. Accounts are added (browser sign-in into a
+// new label), switched off or back on (rotation.SetExcluded), signed in
+// again and removed in place; see menu_accounts_actions.go.
 
-// accountRow is one line in the accounts menu: either a logged-in
-// account or the trailing "add account" action.
+// accountRow is one selectable line in the accounts menu: a saved ChatGPT
+// (provider rotation.Codex) or Claude (rotation.Claude) account, or that
+// provider's trailing "add account" action.
 type accountRow struct {
-	label string // account label; "" for the add-action row
-	email string // account email (from the token), "" if unknown
-	plan  string // ChatGPT plan type, "" if unknown
+	provider string // rotation.Codex or rotation.Claude
+	label    string // account label; "" for an add-action row
+	email    string // account email (from the token), "" if unknown
+	plan     string // ChatGPT plan type, "" if unknown
+	// state: "rotation", "limited" (until, when known), "reauth" (needs a
+	// new sign-in) or "excluded" (switched off by the user).
+	state string
+	until time.Time
 	isAdd bool
 }
 
-// accountRows builds the menu rows: every logged-in account first
-// (sorted, default first by ListAccounts order), then an
-// "add account" action row.
+// accountRows builds the menu rows: the signed-in ChatGPT accounts (default
+// first) and their add action, then the saved Claude accounts and theirs.
+// Every signed-in account of a provider is used in rotation unless switched
+// off. Local files and process-wide cooldowns only; never the network.
 func (m Model) accountRows() []accountRow {
 	var rows []accountRow
+	excluded := rotation.Excluded(m.dataDir, rotation.Codex)
 	for _, label := range m.loggedInAccounts() {
-		r := accountRow{label: label}
+		r := accountRow{provider: rotation.Codex, label: label, state: "rotation"}
+		if excluded[label] {
+			r.state = "excluded"
+		}
 		// Best-effort: decode the account's email/plan from its
 		// token so the user sees WHICH ChatGPT account this is, not
 		// just the local label. Never hits the network.
@@ -47,8 +58,20 @@ func (m Model) accountRows() []accountRow {
 		}
 		rows = append(rows, r)
 	}
-	rows = append(rows, accountRow{isAdd: true})
-	return rows
+	rows = append(rows, accountRow{provider: rotation.Codex, isAdd: true})
+	for _, l := range claudeAccountLines(m.dataDir, time.Now()) {
+		rows = append(rows, accountRow{provider: rotation.Claude, label: l.label, email: l.email, state: l.state, until: l.until})
+	}
+	return append(rows, accountRow{provider: rotation.Claude, isAdd: true})
+}
+
+// selectedAccountRow is the row under the cursor.
+func (m Model) selectedAccountRow() (accountRow, bool) {
+	rows := m.accountRows()
+	if len(rows) == 0 {
+		return accountRow{}, false
+	}
+	return rows[minInt(maxInt(m.menu.cursor, 0), len(rows)-1)], true
 }
 
 // loggedInAccounts returns the labels of accounts with usable
@@ -68,60 +91,115 @@ func (m Model) loggedInAccounts() []string {
 	return out
 }
 
-// accountsMenuEnter handles Enter in the accounts menu: on the
-// add-action row it starts a login (default account if none exists
-// yet, otherwise a prompt for a label); on an account row it opens
-// observed Codex limits (use 'd' to log out — see menuAccountsKey).
+// accountsMenuEnter handles Enter in the accounts menu: an add row signs a
+// NEW account in (in place, with a pending state), a ChatGPT account opens
+// its observed limits and an expired Claude account signs in again.
 func (m Model) accountsMenuEnter() (tea.Model, tea.Cmd) {
-	rows := m.accountRows()
-	if len(rows) == 0 {
+	row, ok := m.selectedAccountRow()
+	if !ok || m.accounts.login != nil {
 		return m, nil
 	}
-	row := rows[minInt(m.menu.cursor, len(rows)-1)]
-	if !row.isAdd {
+	switch {
+	case row.isAdd:
+		return m.beginAccountLogin(row.provider, "")
+	case row.provider == rotation.Codex:
 		return m.openCodexUsageMenu()
+	case row.state == "reauth":
+		return m.beginAccountLogin(row.provider, row.label)
 	}
-	// Add account: first account uses the default (bare /login);
-	// subsequent ones go through the labelled login form.
-	if len(m.loggedInAccounts()) == 0 {
-		next, _ := m.closeMenu()
-		return next.(Model).dispatchSlashCommand(SlashCommand{Name: "login"})
-	}
-	// Reuse the provider form as a single-field label prompt.
-	m.enterMenu(interactiveMenu{kind: menuAccountLabel, form: []string{""}, formAt: 0})
 	return m, nil
 }
 
-// menuAccountsKey handles non-Enter keys in the accounts menu.
-// 'd' logs out the account under the cursor (never the add row).
+// menuAccountsKey handles the action keys of the accounts menu. While a
+// sign-in is pending only Esc (cancel) and the arrows act; while a removal
+// waits for confirmation only y/Enter (remove) and n/Esc (keep) do.
 func (m Model) menuAccountsKey(key string) (tea.Model, tea.Cmd, bool) {
 	if m.menu.kind != menuAccounts {
 		return m, nil, false
 	}
-	if key != "d" && key != "D" && key != "delete" {
-		return m, nil, false
+	lower := strings.ToLower(key)
+	if m.accounts.confirm != nil {
+		switch lower {
+		case "y", "enter":
+			return m.removeConfirmedAccount()
+		case "n", "esc":
+			m.accounts.confirm = nil
+			return m, nil, true
+		}
+		return m, nil, true
 	}
-	rows := m.accountRows()
-	if len(rows) == 0 {
-		return m, nil, false
+	if m.accounts.login != nil {
+		switch lower {
+		case "esc", "c":
+			m.accounts.login.cancel()
+			return m, nil, true
+		case "up", "down", "k", "j":
+			return m, nil, false
+		}
+		return m, nil, true // no other action while the browser sign-in runs
 	}
-	row := rows[minInt(m.menu.cursor, len(rows)-1)]
-	if row.isAdd {
-		return m, nil, false
+	row, ok := m.selectedAccountRow()
+	switch lower {
+	case "enter":
+		mm, cmd := m.accountsMenuEnter()
+		return mm, cmd, true
+	case " ", "space", "x":
+		if !ok || row.isAdd {
+			return m, nil, true
+		}
+		off := row.state != "excluded"
+		if err := rotation.SetExcluded(m.dataDir, row.provider, row.label, off); err != nil {
+			m.accounts.notice, m.accounts.noticeErr = err.Error(), true
+			return m, nil, true
+		}
+		m.accounts.notice = ""
+		m.codexAccountsChanged = true
+		return m, nil, true
+	case "l":
+		if ok && row.provider == rotation.Claude && row.state == "reauth" {
+			mm, cmd := m.beginAccountLogin(row.provider, row.label)
+			return mm, cmd, true
+		}
+		return m, nil, true
+	case "d", "delete":
+		if !ok || row.isAdd {
+			return m, nil, false
+		}
+		r := row
+		m.accounts.confirm = &r
+		m.accounts.notice = ""
+		return m, nil, true
 	}
-	next, _ := m.closeMenu()
-	mm := next.(Model)
-	model, cmd := mm.dispatchSlashCommand(SlashCommand{Name: "logout", Args: row.label})
-	return model, cmd, true
+	return m, nil, false
 }
 
-// renderAccountsMenu draws the accounts list inside a bordered
-// panel: live accounts with a green check, the add-action row in
-// accent, and a round-robin status footer.
+// accountDisplayName is "ChatGPT label" / "Claude label (email)" for status
+// lines.
+func accountDisplayName(provider, label, email string) string {
+	name := "ChatGPT " + label
+	if provider == rotation.Claude {
+		name = "Claude " + label
+	}
+	if email != "" {
+		name += " (" + email + ")"
+	}
+	return name
+}
+
+// renderAccountsMenu draws both providers' accounts inside a bordered
+// panel: each account with its rotation state, the add-action rows in
+// accent, the pending sign-in / removal question / last result, and a key
+// hint. It re-renders in place from local state on every frame.
 func (m Model) renderAccountsMenu() string {
 	rows := m.accountRows()
-	nAccts := len(rows) - 1 // minus the add row
+	nAccts := 0
+	for _, r := range rows {
+		if r.provider == rotation.Codex && !r.isAdd {
+			nAccts++
+		}
+	}
 	width := maxInt(24, m.menuWidth()-6)
+	now := time.Now()
 
 	var body strings.Builder
 	title := m.palette.PanelTitle.Render(m.tr("tui.menu_accounts.4c505d7ed8"))
@@ -130,63 +208,35 @@ func (m Model) renderAccountsMenu() string {
 
 	start, end := 0, len(rows)
 	if m.height > 0 {
-		start, end = menuWindow(len(rows), m.menu.cursor, m.height-7)
+		start, end = menuWindow(len(rows), m.menu.cursor, m.height-14)
 	}
 	for i := start; i < end; i++ {
 		r := rows[i]
+		if r.provider == rotation.Claude && (i == start || rows[i-1].provider != rotation.Claude) {
+			body.WriteString("\n" + m.palette.PanelTitle.Render(m.tr("acct.claudeTitle")) + "\n")
+		}
 		selected := i == m.menu.cursor
 		cursor := "  "
 		if selected {
 			cursor = m.palette.HeaderMode.Render("> ")
 		}
-
-		var line string
-		if r.isAdd {
-			label := m.tr("tui.menu_accounts.762b022ef6")
-			if selected {
-				line = m.palette.HeaderMode.Render(label)
-			} else {
-				line = m.palette.Marker.Render(label)
-			}
-		} else {
-			name := r.label
-			// Show WHICH ChatGPT account this label maps to:
-			// email (and plan) decoded from the token. Falls back
-			// gracefully when the token has no email claim.
-			detail := ""
-			if r.email != "" {
-				detail = r.email
-			}
-			if r.plan != "" {
-				if detail != "" {
-					detail += " · "
-				}
-				detail += r.plan
-			}
-			if detail != "" {
-				detail = "  (" + detail + ")"
-			}
-			line = truncateText("[on] "+name+detail, width-2)
-			if selected {
-				line = m.palette.HeaderMode.Render(line)
-			} else {
-				line = m.palette.Bold.Render(line)
+		body.WriteString(cursor + m.renderAccountRow(r, selected, width, now) + "\n")
+		if r.provider == rotation.Codex && r.isAdd {
+			// Round-robin status of the ChatGPT accounts.
+			switch {
+			case nAccts >= 2:
+				body.WriteString(m.palette.Success.Render(truncateText(m.plural("tui.accounts.9655052ff3", nAccts), width)) + "\n")
+			case nAccts == 1:
+				body.WriteString(m.palette.Dim.Render(truncateText(m.tr("tui.menu_accounts.f7a697ac2d"), width)) + "\n")
+			default:
+				body.WriteString(m.palette.Dim.Render(truncateText(m.tr("tui.menu_accounts.ea033c0bc1"), width)) + "\n")
 			}
 		}
-		body.WriteString(cursor + line + "\n")
 	}
-
-	// Round-robin status footer.
-	body.WriteString("\n")
-	switch {
-	case nAccts >= 2:
-		body.WriteString(m.palette.Success.Render(truncateText(m.plural("tui.accounts.9655052ff3", nAccts), width)))
-	case nAccts == 1:
-		body.WriteString(m.palette.Dim.Render(truncateText(m.tr("tui.menu_accounts.f7a697ac2d"), width)))
-	default:
-		body.WriteString(m.palette.Dim.Render(m.tr("tui.menu_accounts.ea033c0bc1")))
+	body.WriteString("\n" + m.palette.Dim.Render(truncateText(m.tr("tui.accounts.rotationHint"), width)))
+	if status := m.accountsStatusLine(width); status != "" {
+		body.WriteString("\n\n" + status)
 	}
-	body.WriteString(m.renderClaudeAccountsSection(width))
 
 	// The card spans the frame like the other menu pages.
 	panel := m.palette.renderColors().renderer.NewStyle().
@@ -196,8 +246,80 @@ func (m Model) renderAccountsMenu() string {
 		Width(maxInt(24, m.menuWidth()-2)).
 		Render(body.String())
 
-	hint := m.palette.InputHint.Render(truncateText(m.tr("acct.usage.accountsHint")+" · Del "+lowerFirst(m.tr("acct.delete")), m.menuWidth()))
-	return panel + "\n" + hint
+	hint := m.tr("tui.accounts.keysHint")
+	switch {
+	case m.accounts.confirm != nil:
+		hint = m.tr("tui.accounts.confirmHint")
+	case m.accounts.login != nil:
+		hint = m.tr("tui.accounts.pendingHint")
+	}
+	return panel + "\n" + m.palette.InputHint.Render(truncateText(hint, m.menuWidth()))
+}
+
+// renderAccountRow is one account or add-action line.
+func (m Model) renderAccountRow(r accountRow, selected bool, width int, now time.Time) string {
+	if r.isAdd {
+		label := m.tr("tui.accounts.addChatGPT")
+		if r.provider == rotation.Claude {
+			label = m.tr("tui.accounts.addClaude")
+		}
+		if selected {
+			return m.palette.HeaderMode.Render(label)
+		}
+		return m.palette.Marker.Render(label)
+	}
+	mark := "[on] "
+	switch r.state {
+	case "reauth":
+		mark = "[!] "
+	case "limited":
+		mark = "[~] "
+	case "excluded":
+		mark = "[off] "
+	}
+	// Show WHICH account this label maps to: email (and plan) decoded
+	// from the token.
+	detail := r.email
+	if r.plan != "" {
+		if detail != "" {
+			detail += " · "
+		}
+		detail += r.plan
+	}
+	name := r.label
+	if detail != "" {
+		name += "  (" + detail + ")"
+	}
+	state := m.claudeRotationText(claudeAccountLine{state: r.state, until: r.until}, now)
+	line := truncateText(mark+name+"  · "+state, width-2)
+	switch {
+	case selected:
+		return m.palette.HeaderMode.Render(line)
+	case r.state == "rotation":
+		return m.palette.Success.Render(line)
+	}
+	return m.palette.Dim.Render(line)
+}
+
+// accountsStatusLine: the pending sign-in, the removal question or the
+// result of the last action ("" when there is nothing to say).
+func (m Model) accountsStatusLine(width int) string {
+	switch {
+	case m.accounts.confirm != nil:
+		c := m.accounts.confirm
+		text := strings.ReplaceAll(m.tr("tui.accounts.confirmRemove"), "{account}", accountDisplayName(c.provider, c.label, c.email))
+		return m.palette.Bold.Render(truncateText(text, width))
+	case m.accounts.login != nil:
+		l := m.accounts.login
+		text := strings.ReplaceAll(m.tr("tui.accounts.pending"), "{account}", accountDisplayName(l.provider, l.label, ""))
+		return m.palette.HeaderMode.Render(truncateText(text, width))
+	case m.accounts.notice != "":
+		if m.accounts.noticeErr {
+			return m.palette.Error.Render(truncateText(m.accounts.notice, width))
+		}
+		return m.palette.Success.Render(truncateText(m.accounts.notice, width))
+	}
+	return ""
 }
 
 // claudeAccountLine is one saved Claude account in the accounts menu with
@@ -262,105 +384,6 @@ func (m Model) claudeRotationText(l claudeAccountLine, now time.Time) string {
 		return m.tr("acct.state.excluded")
 	}
 	return m.tr("acct.state.rotation")
-}
-
-// renderClaudeAccountsSection: the Claude accounts below the ChatGPT ones,
-// each with its rotation state (in rotation, limited until, needs a new
-// sign-in, switched off). They are not menu rows (the cursor and Enter/d keep
-// acting on ChatGPT accounts); Claude accounts are added and switched off in
-// the GUI Accounts panel.
-func (m Model) renderClaudeAccountsSection(width int) string {
-	now := time.Now()
-	lines := claudeAccountLines(m.dataDir, now)
-	if len(lines) == 0 {
-		return ""
-	}
-	var b strings.Builder
-	b.WriteString("\n\n" + m.palette.PanelTitle.Render(m.tr("acct.claudeTitle")) + "\n")
-	for _, l := range lines {
-		mark := "[on] "
-		switch l.state {
-		case "reauth":
-			mark = "[!] "
-		case "limited":
-			mark = "[~] "
-		case "excluded":
-			mark = "[off] "
-		}
-		name := l.label
-		if l.email != "" {
-			name += "  (" + l.email + ")"
-		}
-		line := truncateText("  "+mark+name+"  · "+m.claudeRotationText(l, now), width)
-		if l.state == "rotation" {
-			b.WriteString(m.palette.Success.Render(line) + "\n")
-			continue
-		}
-		b.WriteString(m.palette.Dim.Render(line) + "\n")
-	}
-	b.WriteString(m.palette.Dim.Render(truncateText(m.tr("tui.accounts.rotationHint"), width)))
-	return strings.TrimRight(b.String(), "\n")
-}
-
-// renderAccountLabelMenu draws the single-field prompt for naming a
-// new account before login, in a bordered panel.
-func (m Model) renderAccountLabelMenu() string {
-	label := ""
-	if len(m.menu.form) > 0 {
-		label = m.menu.form[0]
-	}
-	var body strings.Builder
-	body.WriteString(m.palette.PanelTitle.Render(m.tr("tui.menu_accounts.d5fc89e4cb")) + "\n\n")
-	field := m.palette.HeaderMode.Render(" " + label + "▌ ")
-	body.WriteString(m.tr("tui.menu_accounts.1aca80e8b5") + "  " + field + "\n\n")
-	body.WriteString(m.palette.Dim.Render(m.tr("tui.menu_accounts.393e7ffde5")))
-
-	panel := m.palette.renderColors().renderer.NewStyle().
-		Border(lipgloss.RoundedBorder()).
-		BorderForeground(colorAccent).
-		Padding(0, 2).
-		Render(body.String())
-
-	hint := m.palette.InputHint.Render(m.tr("tui.menu_accounts.4d8bddecc0"))
-	return panel + "\n" + hint
-}
-
-// accountLabelKey handles typing/Enter/backspace in the label
-// prompt. Returns handled=false for keys it does not consume.
-func (m Model) accountLabelKey(key string) (tea.Model, tea.Cmd, bool) {
-	if m.menu.kind != menuAccountLabel {
-		return m, nil, false
-	}
-	switch key {
-	case "enter":
-		label := ""
-		if len(m.menu.form) > 0 {
-			label = strings.TrimSpace(m.menu.form[0])
-		}
-		if label == "" {
-			return m, nil, true // ignore empty submit
-		}
-		next, _ := m.closeMenu()
-		mm := next.(Model)
-		model, cmd := mm.dispatchSlashCommand(SlashCommand{Name: "login", Args: label})
-		return model, cmd, true
-	case "backspace":
-		if len(m.menu.form) > 0 && len(m.menu.form[0]) > 0 {
-			r := []rune(m.menu.form[0])
-			m.menu.form[0] = string(r[:len(r)-1])
-		}
-		return m, nil, true
-	default:
-		// Single printable character → append to the label.
-		if len(key) == 1 && key[0] >= 0x20 && key[0] < 0x7f {
-			if len(m.menu.form) == 0 {
-				m.menu.form = []string{""}
-			}
-			m.menu.form[0] += key
-			return m, nil, true
-		}
-	}
-	return m, nil, false
 }
 
 // lowerFirst lowercases the first letter of a catalog label used inside a

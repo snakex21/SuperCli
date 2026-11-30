@@ -120,10 +120,6 @@
   "tui.menu_accounts.f7a697ac2d": "yükü dağıtmak için ikinci bir hesap ekleyin (sırayla)",
   "tui.menu_accounts.ea033c0bc1": "henüz hesap yok — oturum açmak için bir hesap ekleyin",
   "tui.menu_accounts.436e0aaae1": "↑↓ seç · Enter ekle · d oturumu kapat · Esc geri",
-  "tui.menu_accounts.d5fc89e4cb": "Yeni hesaba ad verin",
-  "tui.menu_accounts.1aca80e8b5": "etiket",
-  "tui.menu_accounts.393e7ffde5": "ör. iş, özel — auth-<label>.json olarak kaydedilir",
-  "tui.menu_accounts.4d8bddecc0": "yazın · Enter giriş yap · Esc iptal",
   "tui.menu_actions.202d338320": "Bu sağlayıcı için bir ad girin.",
   "tui.menu_actions.f45b18a69c": "Etkin modeller",
   "tui.menu_actions.10c6f6b4d6": "↑↓ seç · yazarak filtrele · Enter kullan · R akıl yürütme · Esc geri",
@@ -1129,5 +1125,16 @@
   "acct.state.limited": "Sınıra ulaşıldı",
   "acct.state.reauth": "Yeniden oturum açılması gerekiyor",
   "acct.state.excluded": "Rotasyon dışı",
-  "tui.accounts.rotationHint": "oturum açılmış tüm hesaplar sırayla kullanılır · hesapları GUI'deki Hesaplar panelinde ekleyin veya kapatın"
+  "tui.accounts.rotationHint": "oturum açılmış tüm hesaplar sırayla kullanılır",
+  "tui.accounts.addChatGPT": "+  ChatGPT hesabı ekle",
+  "tui.accounts.addClaude": "+  Claude hesabı ekle",
+  "tui.accounts.pending": "{account} tarayıcıda oturum açıyor…",
+  "tui.accounts.pendingHint": "Esc oturum açmayı iptal et · oklar seç",
+  "tui.accounts.cancelled": "Oturum açma iptal edildi",
+  "tui.accounts.failed": "Oturum açılamadı: {error}",
+  "tui.accounts.signedIn": "Oturum açıldı: {account}",
+  "tui.accounts.confirmRemove": "{account} kaldırılsın mı? Kayıtlı oturum silinir.",
+  "tui.accounts.confirmHint": "y kaldır · n tut",
+  "tui.accounts.removed": "Kaldırıldı: {account}",
+  "tui.accounts.keysHint": "Enter aç · Space aç/kapat · L yeniden oturum aç · Del kaldır · Esc geri"
 }

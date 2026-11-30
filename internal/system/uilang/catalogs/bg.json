@@ -112,10 +112,6 @@
   "tui.menu_accounts.f7a697ac2d": "добавете втори акаунт за разпределяне на натоварването (поред)",
   "tui.menu_accounts.ea033c0bc1": "все още няма акаунти — добавете акаунт, за да влезете",
   "tui.menu_accounts.436e0aaae1": "↑↓ избор · Enter добавяне · d изход · Esc назад",
-  "tui.menu_accounts.d5fc89e4cb": "Дайте име на новия акаунт",
-  "tui.menu_accounts.1aca80e8b5": "етикет",
-  "tui.menu_accounts.393e7ffde5": "напр. work, private — записва се като auth-<label>.json",
-  "tui.menu_accounts.4d8bddecc0": "пишете · Enter вход · Esc отказ",
   "tui.menu_actions.202d338320": "Въведете име за този доставчик.",
   "tui.menu_actions.f45b18a69c": "Включени модели",
   "tui.menu_actions.10c6f6b4d6": "↑↓ избор · пишете за филтър · Enter използване · R разсъждение · Esc назад",
@@ -1129,5 +1125,16 @@
   "acct.state.limited": "Лимитът е достигнат",
   "acct.state.reauth": "Нужно е ново влизане",
   "acct.state.excluded": "Изключен от ротацията",
-  "tui.accounts.rotationHint": "всички влезли акаунти се използват последователно · добавяйте или изключвайте акаунти в панела Акаунти на GUI"
+  "tui.accounts.rotationHint": "всички влезли акаунти се използват последователно",
+  "tui.accounts.addChatGPT": "+  добавяне на акаунт в ChatGPT",
+  "tui.accounts.addClaude": "+  добавяне на акаунт в Claude",
+  "tui.accounts.pending": "Влизане с {account} в браузъра…",
+  "tui.accounts.pendingHint": "Esc отказ от влизането · стрелки избор",
+  "tui.accounts.cancelled": "Влизането е отменено",
+  "tui.accounts.failed": "Неуспешно влизане: {error}",
+  "tui.accounts.signedIn": "Влизането е успешно: {account}",
+  "tui.accounts.confirmRemove": "Премахване на {account}? Запазеното влизане ще бъде изтрито.",
+  "tui.accounts.confirmHint": "y премахни · n запази",
+  "tui.accounts.removed": "Премахнат: {account}",
+  "tui.accounts.keysHint": "Enter отвори · Space вкл./изкл. · L влез отново · Del премахни · Esc назад"
 }

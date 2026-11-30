@@ -29,7 +29,6 @@ const (
 	menuProviderPredefined
 	menuOpenAIAuth
 	menuAccounts
-	menuAccountLabel
 	menuProjects
 	menuGoal
 	menuReasoning

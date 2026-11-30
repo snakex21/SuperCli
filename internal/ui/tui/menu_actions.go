@@ -313,8 +313,6 @@ func (m Model) renderMenuContent() string {
 		return m.renderOpenAIAuthMenu()
 	case menuAccounts:
 		return m.renderAccountsMenu()
-	case menuAccountLabel:
-		return m.renderAccountLabelMenu()
 	case menuProjects:
 		return m.renderProjectsMenu()
 	case menuGoal:

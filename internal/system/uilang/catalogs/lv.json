@@ -112,10 +112,6 @@
   "tui.menu_accounts.f7a697ac2d": "pievienot vēl vienu kontu, lai sadalītu slodzi (pēc kārtas)",
   "tui.menu_accounts.ea033c0bc1": "vēl nav kontu — pievienojiet kontu, lai pieteiktos",
   "tui.menu_accounts.436e0aaae1": "↑↓ atlasīt · Enter pievienot · d izrakstīties · Esc atpakaļ",
-  "tui.menu_accounts.d5fc89e4cb": "Nosauciet jauno kontu",
-  "tui.menu_accounts.1aca80e8b5": "nosaukums",
-  "tui.menu_accounts.393e7ffde5": "piem., darbs, privāts — saglabāts kā auth-<label>.json",
-  "tui.menu_accounts.4d8bddecc0": "rakstiet · Enter pieteikties · Esc atcelt",
   "tui.menu_actions.202d338320": "Ievadiet šī pakalpojumu sniedzēja nosaukumu.",
   "tui.menu_actions.f45b18a69c": "Ieslēgtie modeļi",
   "tui.menu_actions.10c6f6b4d6": "↑↓ atlasīt · rakstiet, lai filtrētu · Enter izmantot · R domāšana · Esc atpakaļ",
@@ -1129,5 +1125,16 @@
   "acct.state.limited": "Limits sasniegts",
   "acct.state.reauth": "Nepieciešama atkārtota pieteikšanās",
   "acct.state.excluded": "Izslēgts no rotācijas",
-  "tui.accounts.rotationHint": "visi pieteiktie konti tiek izmantoti pēc kārtas · pievienojiet vai izslēdziet kontus GUI panelī Konti"
+  "tui.accounts.rotationHint": "visi pieteiktie konti tiek izmantoti pēc kārtas",
+  "tui.accounts.addChatGPT": "+  pievienot ChatGPT kontu",
+  "tui.accounts.addClaude": "+  pievienot Claude kontu",
+  "tui.accounts.pending": "Pieteikšanās {account} pārlūkā…",
+  "tui.accounts.pendingHint": "Esc atcelt pieteikšanos · bultiņas izvēle",
+  "tui.accounts.cancelled": "Pieteikšanās atcelta",
+  "tui.accounts.failed": "Pieteikšanās neizdevās: {error}",
+  "tui.accounts.signedIn": "Pieteicies: {account}",
+  "tui.accounts.confirmRemove": "Noņemt {account}? Saglabātā pieteikšanās tiks dzēsta.",
+  "tui.accounts.confirmHint": "y noņemt · n paturēt",
+  "tui.accounts.removed": "Noņemts: {account}",
+  "tui.accounts.keysHint": "Enter atvērt · Space ieslēgt/izslēgt · L pieteikties vēlreiz · Del noņemt · Esc atpakaļ"
 }

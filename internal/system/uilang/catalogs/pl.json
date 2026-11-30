@@ -112,10 +112,6 @@
   "tui.menu_accounts.f7a697ac2d": "dodaj kolejne konto, aby rozłożyć obciążenie (round-robin)",
   "tui.menu_accounts.ea033c0bc1": "brak kont — dodaj konto, aby się zalogować",
   "tui.menu_accounts.436e0aaae1": "↑↓ wybierz · Enter dodaj · d wyloguj · Esc wróć",
-  "tui.menu_accounts.d5fc89e4cb": "Nazwij nowe konto",
-  "tui.menu_accounts.1aca80e8b5": "nazwa",
-  "tui.menu_accounts.393e7ffde5": "np. praca, prywatne — zapisane jako auth-<label>.json",
-  "tui.menu_accounts.4d8bddecc0": "pisz · Enter zaloguj · Esc anuluj",
   "tui.menu_actions.202d338320": "Podaj nazwę dostawcy.",
   "tui.menu_actions.f45b18a69c": "Włączone modele",
   "tui.menu_actions.10c6f6b4d6": "↑↓ wybierz · pisz, aby filtrować · Enter użyj · R rozumowanie · Esc wróć",
@@ -1129,5 +1125,16 @@
   "acct.state.limited": "Limit osiągnięty",
   "acct.state.reauth": "Wymaga ponownego logowania",
   "acct.state.excluded": "Wyłączone z rotacji",
-  "tui.accounts.rotationHint": "wszystkie zalogowane konta są używane na zmianę · dodawanie i wyłączanie kont w panelu Konta w GUI"
+  "tui.accounts.rotationHint": "wszystkie zalogowane konta są używane na zmianę",
+  "tui.accounts.addChatGPT": "+  dodaj konto ChatGPT",
+  "tui.accounts.addClaude": "+  dodaj konto Claude",
+  "tui.accounts.pending": "Logowanie {account} w przeglądarce…",
+  "tui.accounts.pendingHint": "Esc anuluj logowanie · strzałki wybór",
+  "tui.accounts.cancelled": "Logowanie anulowane",
+  "tui.accounts.failed": "Logowanie nie powiodło się: {error}",
+  "tui.accounts.signedIn": "Zalogowano: {account}",
+  "tui.accounts.confirmRemove": "Usunąć {account}? Zapisane logowanie zostanie skasowane.",
+  "tui.accounts.confirmHint": "y usuń · n zostaw",
+  "tui.accounts.removed": "Usunięto {account}",
+  "tui.accounts.keysHint": "Enter otwórz · Space włącz/wyłącz · L zaloguj ponownie · Del usuń · Esc wstecz"
 }

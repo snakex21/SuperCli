@@ -112,10 +112,6 @@
   "tui.menu_accounts.f7a697ac2d": "adicione uma segunda conta para distribuir a carga (rodízio)",
   "tui.menu_accounts.ea033c0bc1": "nenhuma conta ainda — adicione uma para entrar",
   "tui.menu_accounts.436e0aaae1": "↑↓ selecionar · Enter adicionar · d sair · Esc voltar",
-  "tui.menu_accounts.d5fc89e4cb": "Dê um nome à nova conta",
-  "tui.menu_accounts.1aca80e8b5": "rótulo",
-  "tui.menu_accounts.393e7ffde5": "ex.: trabalho, pessoal — salvo como auth-<label>.json",
-  "tui.menu_accounts.4d8bddecc0": "digite · Enter entrar · Esc cancelar",
   "tui.menu_actions.202d338320": "Digite um nome para este provedor.",
   "tui.menu_actions.f45b18a69c": "Modelos ativados",
   "tui.menu_actions.10c6f6b4d6": "↑↓ selecionar · digite para filtrar · Enter usar · R raciocínio · Esc voltar",
@@ -1129,5 +1125,16 @@
   "acct.state.limited": "Limite atingido",
   "acct.state.reauth": "Requer novo login",
   "acct.state.excluded": "Fora do rodízio",
-  "tui.accounts.rotationHint": "todas as contas conectadas são usadas em revezamento · adicione ou desative contas no painel Contas da GUI"
+  "tui.accounts.rotationHint": "todas as contas conectadas são usadas em revezamento",
+  "tui.accounts.addChatGPT": "+  adicionar conta do ChatGPT",
+  "tui.accounts.addClaude": "+  adicionar conta do Claude",
+  "tui.accounts.pending": "Entrando com {account} no navegador…",
+  "tui.accounts.pendingHint": "Esc cancelar login · setas selecionar",
+  "tui.accounts.cancelled": "Login cancelado",
+  "tui.accounts.failed": "Falha no login: {error}",
+  "tui.accounts.signedIn": "Conectado: {account}",
+  "tui.accounts.confirmRemove": "Remover {account}? O login salvo será apagado.",
+  "tui.accounts.confirmHint": "y remover · n manter",
+  "tui.accounts.removed": "{account} removida",
+  "tui.accounts.keysHint": "Enter abrir · Space ativar/desativar · L entrar novamente · Del remover · Esc voltar"
 }

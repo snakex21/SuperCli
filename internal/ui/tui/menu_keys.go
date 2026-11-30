@@ -27,6 +27,11 @@ func (m Model) handleMenuKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if msg.String() == "ctrl+k" {
 		return m.closeMenu()
 	}
+	if m.menu.kind == menuAccounts {
+		if mm, cmd, handled := m.menuAccountsKey(msg.String()); handled {
+			return mm, cmd
+		}
+	}
 	if m.menu.kind == menuProviderPredefined {
 		return m.handleSearchMenuKey(msg, func() int { return len(m.providerTemplateRows()) }, m.menuEnter)
 	}
@@ -74,14 +79,6 @@ func (m Model) handleMenuKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	// navigation/special keys here, everything else falls to rune handler.
 	if m.menu.kind == menuProviderForm || m.menu.kind == menuGoalForm {
 		return m.handleFormKey(msg)
-	}
-
-	// Account label prompt: typing/enter/backspace go to its own
-	// handler so characters build the label instead of navigating.
-	if m.menu.kind == menuAccountLabel {
-		if mm, cmd, handled := m.accountLabelKey(msg.String()); handled {
-			return mm, cmd
-		}
 	}
 
 	// /settings integer editing: digits/enter/esc/backspace build the

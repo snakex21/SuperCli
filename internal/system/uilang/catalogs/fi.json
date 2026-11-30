@@ -112,10 +112,6 @@
   "tui.menu_accounts.f7a697ac2d": "lisää toinen tili kuorman tasaamiseksi (vuorottelu)",
   "tui.menu_accounts.ea033c0bc1": "ei vielä tilejä – lisää tili kirjautuaksesi",
   "tui.menu_accounts.436e0aaae1": "↑↓ valitse · Enter lisää · d kirjaudu ulos · Esc takaisin",
-  "tui.menu_accounts.d5fc89e4cb": "Nimeä uusi tili",
-  "tui.menu_accounts.1aca80e8b5": "tunniste",
-  "tui.menu_accounts.393e7ffde5": "esim. työ, henkilökohtainen — tallennetaan nimellä auth-<label>.json",
-  "tui.menu_accounts.4d8bddecc0": "kirjoita · Enter kirjaudu · Esc peruuta",
   "tui.menu_actions.202d338320": "Anna tälle AI-palvelulle nimi.",
   "tui.menu_actions.f45b18a69c": "Käytössä olevat mallit",
   "tui.menu_actions.10c6f6b4d6": "↑↓ valitse · kirjoita suodattaaksesi · Enter käytä · R ajatteluasetus · Esc takaisin",
@@ -1129,5 +1125,16 @@
   "acct.state.limited": "Raja saavutettu",
   "acct.state.reauth": "Vaatii uuden kirjautumisen",
   "acct.state.excluded": "Pois kierrosta",
-  "tui.accounts.rotationHint": "kaikkia kirjautuneita tilejä käytetään vuorotellen · lisää tai poista tilejä käytöstä GUI:n Tilit-paneelissa"
+  "tui.accounts.rotationHint": "kaikkia kirjautuneita tilejä käytetään vuorotellen",
+  "tui.accounts.addChatGPT": "+  lisää ChatGPT-tili",
+  "tui.accounts.addClaude": "+  lisää Claude-tili",
+  "tui.accounts.pending": "Kirjaudutaan {account} selaimessa…",
+  "tui.accounts.pendingHint": "Esc peruuta kirjautuminen · nuolet valitse",
+  "tui.accounts.cancelled": "Kirjautuminen peruutettu",
+  "tui.accounts.failed": "Kirjautuminen epäonnistui: {error}",
+  "tui.accounts.signedIn": "Kirjauduttu: {account}",
+  "tui.accounts.confirmRemove": "Poistetaanko {account}? Tallennettu kirjautuminen poistetaan.",
+  "tui.accounts.confirmHint": "y poista · n säilytä",
+  "tui.accounts.removed": "Poistettu: {account}",
+  "tui.accounts.keysHint": "Enter avaa · Space päälle/pois · L kirjaudu uudelleen · Del poista · Esc takaisin"
 }

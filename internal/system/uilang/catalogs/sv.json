@@ -120,10 +120,6 @@
   "tui.menu_accounts.f7a697ac2d": "lägg till ett andra konto för att sprida belastningen (round-robin)",
   "tui.menu_accounts.ea033c0bc1": "inga konton ännu – lägg till ett för att logga in",
   "tui.menu_accounts.436e0aaae1": "↑↓ välj · Enter lägg till · d logga ut · Esc tillbaka",
-  "tui.menu_accounts.d5fc89e4cb": "Namnge det nya kontot",
-  "tui.menu_accounts.1aca80e8b5": "etikett",
-  "tui.menu_accounts.393e7ffde5": "t.ex. arbete, privat — sparas som auth-<label>.json",
-  "tui.menu_accounts.4d8bddecc0": "skriv · Enter logga in · Esc avbryt",
   "tui.menu_actions.202d338320": "Ange ett namn på den här AI-tjänsten.",
   "tui.menu_actions.f45b18a69c": "Aktiverade modeller",
   "tui.menu_actions.10c6f6b4d6": "↑↓ välj · skriv för att filtrera · Enter använd · R tänkenivå · Esc tillbaka",
@@ -1129,5 +1125,16 @@
   "acct.state.limited": "Gränsen nådd",
   "acct.state.reauth": "Kräver ny inloggning",
   "acct.state.excluded": "Utanför rotation",
-  "tui.accounts.rotationHint": "alla inloggade konton används i tur och ordning · lägg till eller stäng av konton i GUI-panelen Konton"
+  "tui.accounts.rotationHint": "alla inloggade konton används i tur och ordning",
+  "tui.accounts.addChatGPT": "+  lägg till ChatGPT-konto",
+  "tui.accounts.addClaude": "+  lägg till Claude-konto",
+  "tui.accounts.pending": "Loggar in {account} i webbläsaren…",
+  "tui.accounts.pendingHint": "Esc avbryt inloggning · pilar välj",
+  "tui.accounts.cancelled": "Inloggningen avbröts",
+  "tui.accounts.failed": "Inloggningen misslyckades: {error}",
+  "tui.accounts.signedIn": "Inloggad: {account}",
+  "tui.accounts.confirmRemove": "Ta bort {account}? Den sparade inloggningen raderas.",
+  "tui.accounts.confirmHint": "y ta bort · n behåll",
+  "tui.accounts.removed": "{account} borttaget",
+  "tui.accounts.keysHint": "Enter öppna · Space på/av · L logga in igen · Del ta bort · Esc tillbaka"
 }

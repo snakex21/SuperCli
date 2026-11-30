@@ -120,10 +120,6 @@
   "tui.menu_accounts.f7a697ac2d": "добавьте второй аккаунт, чтобы распределять нагрузку (по очереди)",
   "tui.menu_accounts.ea033c0bc1": "аккаунтов пока нет — добавьте аккаунт, чтобы войти",
   "tui.menu_accounts.436e0aaae1": "↑↓ выбрать · Enter добавить · d выйти · Esc назад",
-  "tui.menu_accounts.d5fc89e4cb": "Назовите новый аккаунт",
-  "tui.menu_accounts.1aca80e8b5": "метка",
-  "tui.menu_accounts.393e7ffde5": "например, work, private — сохраняется как auth-<label>.json",
-  "tui.menu_accounts.4d8bddecc0": "ввод · Enter войти · Esc отмена",
   "tui.menu_actions.202d338320": "Введите название этого провайдера.",
   "tui.menu_actions.f45b18a69c": "Включённые модели",
   "tui.menu_actions.10c6f6b4d6": "↑↓ выбрать · ввод для фильтра · Enter использовать · R рассуждения · Esc назад",
@@ -1129,5 +1125,16 @@
   "acct.state.limited": "Лимит исчерпан",
   "acct.state.reauth": "Нужен повторный вход",
   "acct.state.excluded": "Исключён из ротации",
-  "tui.accounts.rotationHint": "все подключённые аккаунты используются по очереди · добавляйте или отключайте аккаунты в панели «Аккаунты» GUI"
+  "tui.accounts.rotationHint": "все подключённые аккаунты используются по очереди",
+  "tui.accounts.addChatGPT": "+  добавить аккаунт ChatGPT",
+  "tui.accounts.addClaude": "+  добавить аккаунт Claude",
+  "tui.accounts.pending": "Вход {account} в браузере…",
+  "tui.accounts.pendingHint": "Esc отменить вход · стрелки выбор",
+  "tui.accounts.cancelled": "Вход отменён",
+  "tui.accounts.failed": "Не удалось войти: {error}",
+  "tui.accounts.signedIn": "Вход выполнен: {account}",
+  "tui.accounts.confirmRemove": "Удалить {account}? Сохранённый вход будет стёрт.",
+  "tui.accounts.confirmHint": "y удалить · n оставить",
+  "tui.accounts.removed": "Удалено: {account}",
+  "tui.accounts.keysHint": "Enter открыть · Space вкл./выкл. · L войти снова · Del удалить · Esc назад"
 }

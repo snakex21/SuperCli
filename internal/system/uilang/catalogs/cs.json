@@ -112,10 +112,6 @@
   "tui.menu_accounts.f7a697ac2d": "přidat další účet pro rozložení zátěže (střídání)",
   "tui.menu_accounts.ea033c0bc1": "zatím žádné účty – přidejte účet a přihlaste se",
   "tui.menu_accounts.436e0aaae1": "↑↓ vybrat · Enter přidat · d odhlásit · Esc zpět",
-  "tui.menu_accounts.d5fc89e4cb": "Pojmenujte nový účet",
-  "tui.menu_accounts.1aca80e8b5": "označení",
-  "tui.menu_accounts.393e7ffde5": "např. pracovní, soukromý — uloženo jako auth-<label>.json",
-  "tui.menu_accounts.4d8bddecc0": "pište · Enter přihlásit · Esc zrušit",
   "tui.menu_actions.202d338320": "Zadejte název tohoto poskytovatele.",
   "tui.menu_actions.f45b18a69c": "Zapnuté modely",
   "tui.menu_actions.10c6f6b4d6": "↑↓ vybrat · pište pro filtr · Enter použít · R uvažování · Esc zpět",
@@ -1129,5 +1125,16 @@
   "acct.state.limited": "Limit vyčerpán",
   "acct.state.reauth": "Vyžaduje nové přihlášení",
   "acct.state.excluded": "Vyřazeno z rotace",
-  "tui.accounts.rotationHint": "všechny přihlášené účty se používají střídavě · účty přidáte nebo vypnete v panelu Účty v GUI"
+  "tui.accounts.rotationHint": "všechny přihlášené účty se používají střídavě",
+  "tui.accounts.addChatGPT": "+  přidat účet ChatGPT",
+  "tui.accounts.addClaude": "+  přidat účet Claude",
+  "tui.accounts.pending": "Přihlašování {account} v prohlížeči…",
+  "tui.accounts.pendingHint": "Esc zrušit přihlášení · šipky výběr",
+  "tui.accounts.cancelled": "Přihlášení zrušeno",
+  "tui.accounts.failed": "Přihlášení selhalo: {error}",
+  "tui.accounts.signedIn": "Přihlášeno: {account}",
+  "tui.accounts.confirmRemove": "Odebrat {account}? Uložené přihlášení bude smazáno.",
+  "tui.accounts.confirmHint": "y odebrat · n ponechat",
+  "tui.accounts.removed": "Odebráno: {account}",
+  "tui.accounts.keysHint": "Enter otevřít · Space zapnout/vypnout · L přihlásit znovu · Del odebrat · Esc zpět"
 }

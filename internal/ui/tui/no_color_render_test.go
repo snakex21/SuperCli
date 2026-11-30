@@ -33,7 +33,6 @@ func TestNoColorViewHasNoColourEscapes(t *testing.T) {
 	views := map[string]string{
 		"view":          m.View(),
 		"accounts":      m.renderAccountsMenu(),
-		"account label": m.renderAccountLabelMenu(),
 		"error style":   m.palette.Error.Render("boom"),
 	}
 	for name, v := range views {

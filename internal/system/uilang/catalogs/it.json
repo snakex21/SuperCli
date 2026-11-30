@@ -112,10 +112,6 @@
   "tui.menu_accounts.f7a697ac2d": "aggiungi un secondo account per distribuire il carico (round-robin)",
   "tui.menu_accounts.ea033c0bc1": "ancora nessun account — aggiungine uno per accedere",
   "tui.menu_accounts.436e0aaae1": "↑↓ seleziona · Enter aggiungi · d esci · Esc indietro",
-  "tui.menu_accounts.d5fc89e4cb": "Assegna un nome al nuovo account",
-  "tui.menu_accounts.1aca80e8b5": "etichetta",
-  "tui.menu_accounts.393e7ffde5": "ad es. lavoro, privato — salvato come auth-<label>.json",
-  "tui.menu_accounts.4d8bddecc0": "digita · Enter accedi · Esc annulla",
   "tui.menu_actions.202d338320": "Inserisci un nome per questo provider.",
   "tui.menu_actions.f45b18a69c": "Modelli attivati",
   "tui.menu_actions.10c6f6b4d6": "↑↓ seleziona · digita per filtrare · Enter usa · R ragionamento · Esc indietro",
@@ -1129,5 +1125,16 @@
   "acct.state.limited": "Limite raggiunto",
   "acct.state.reauth": "Serve un nuovo accesso",
   "acct.state.excluded": "Fuori rotazione",
-  "tui.accounts.rotationHint": "tutti gli account connessi vengono usati a turno · aggiungi o disattiva gli account nel pannello Account della GUI"
+  "tui.accounts.rotationHint": "tutti gli account connessi vengono usati a turno",
+  "tui.accounts.addChatGPT": "+  aggiungi account ChatGPT",
+  "tui.accounts.addClaude": "+  aggiungi account Claude",
+  "tui.accounts.pending": "Accesso di {account} nel browser…",
+  "tui.accounts.pendingHint": "Esc annulla accesso · frecce seleziona",
+  "tui.accounts.cancelled": "Accesso annullato",
+  "tui.accounts.failed": "Accesso non riuscito: {error}",
+  "tui.accounts.signedIn": "Accesso eseguito: {account}",
+  "tui.accounts.confirmRemove": "Rimuovere {account}? L’accesso salvato verrà eliminato.",
+  "tui.accounts.confirmHint": "y rimuovi · n mantieni",
+  "tui.accounts.removed": "{account} rimosso",
+  "tui.accounts.keysHint": "Enter apri · Space attiva/disattiva · L accedi di nuovo · Del rimuovi · Esc indietro"
 }

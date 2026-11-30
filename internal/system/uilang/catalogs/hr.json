@@ -112,10 +112,6 @@
   "tui.menu_accounts.f7a697ac2d": "dodajte drugi račun za raspodjelu opterećenja (naizmjenično)",
   "tui.menu_accounts.ea033c0bc1": "još nema računa — dodajte jedan za prijavu",
   "tui.menu_accounts.436e0aaae1": "↑↓ odabir · Enter dodaj · d odjava · Esc natrag",
-  "tui.menu_accounts.d5fc89e4cb": "Nazovite novi račun",
-  "tui.menu_accounts.1aca80e8b5": "oznaka",
-  "tui.menu_accounts.393e7ffde5": "npr. posao, privatno — spremljeno kao auth-<label>.json",
-  "tui.menu_accounts.4d8bddecc0": "tipkajte · Enter prijava · Esc odustani",
   "tui.menu_actions.202d338320": "Unesite naziv ovog pružatelja.",
   "tui.menu_actions.f45b18a69c": "Omogućeni modeli",
   "tui.menu_actions.10c6f6b4d6": "↑↓ odabir · tipkajte za filtriranje · Enter koristi · R razmišljanje · Esc natrag",
@@ -1129,5 +1125,16 @@
   "acct.state.limited": "Ograničenje dosegnuto",
   "acct.state.reauth": "Potrebna je nova prijava",
   "acct.state.excluded": "Isključeno iz rotacije",
-  "tui.accounts.rotationHint": "svi prijavljeni računi koriste se naizmjence · račune dodajte ili isključite na ploči Računi u GUI-ju"
+  "tui.accounts.rotationHint": "svi prijavljeni računi koriste se naizmjence",
+  "tui.accounts.addChatGPT": "+  dodaj ChatGPT račun",
+  "tui.accounts.addClaude": "+  dodaj Claude račun",
+  "tui.accounts.pending": "Prijava {account} u pregledniku…",
+  "tui.accounts.pendingHint": "Esc odustani od prijave · strelice odabir",
+  "tui.accounts.cancelled": "Prijava otkazana",
+  "tui.accounts.failed": "Prijava nije uspjela: {error}",
+  "tui.accounts.signedIn": "Prijavljeno: {account}",
+  "tui.accounts.confirmRemove": "Ukloniti {account}? Spremljena prijava bit će izbrisana.",
+  "tui.accounts.confirmHint": "y ukloni · n zadrži",
+  "tui.accounts.removed": "Uklonjeno: {account}",
+  "tui.accounts.keysHint": "Enter otvori · Space uključi/isključi · L prijavi se ponovno · Del ukloni · Esc natrag"
 }

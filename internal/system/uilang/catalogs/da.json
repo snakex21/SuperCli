@@ -112,10 +112,6 @@
   "tui.menu_accounts.f7a697ac2d": "tilføj en ekstra konto for at fordele belastningen (round-robin)",
   "tui.menu_accounts.ea033c0bc1": "ingen konti endnu — tilføj en for at logge ind",
   "tui.menu_accounts.436e0aaae1": "↑↓ vælg · Enter tilføj · d log ud · Esc tilbage",
-  "tui.menu_accounts.d5fc89e4cb": "Navngiv den nye konto",
-  "tui.menu_accounts.1aca80e8b5": "etiket",
-  "tui.menu_accounts.393e7ffde5": "f.eks. arbejde, privat — gemt som auth-<label>.json",
-  "tui.menu_accounts.4d8bddecc0": "skriv · Enter log ind · Esc annuller",
   "tui.menu_actions.202d338320": "Indtast et navn til denne udbyder.",
   "tui.menu_actions.f45b18a69c": "Aktiverede modeller",
   "tui.menu_actions.10c6f6b4d6": "↑↓ vælg · skriv for at filtrere · Enter brug · R tænkning · Esc tilbage",
@@ -1129,5 +1125,16 @@
   "acct.state.limited": "Grænse nået",
   "acct.state.reauth": "Kræver nyt login",
   "acct.state.excluded": "Ude af rotation",
-  "tui.accounts.rotationHint": "alle konti, der er logget ind, bruges på skift · tilføj eller slå konti fra i GUI-panelet Konti"
+  "tui.accounts.rotationHint": "alle konti, der er logget ind, bruges på skift",
+  "tui.accounts.addChatGPT": "+  tilføj ChatGPT-konto",
+  "tui.accounts.addClaude": "+  tilføj Claude-konto",
+  "tui.accounts.pending": "Logger {account} ind i browseren…",
+  "tui.accounts.pendingHint": "Esc annuller login · pile vælg",
+  "tui.accounts.cancelled": "Login annulleret",
+  "tui.accounts.failed": "Login mislykkedes: {error}",
+  "tui.accounts.signedIn": "Logget ind: {account}",
+  "tui.accounts.confirmRemove": "Fjern {account}? Det gemte login slettes.",
+  "tui.accounts.confirmHint": "y fjern · n behold",
+  "tui.accounts.removed": "{account} fjernet",
+  "tui.accounts.keysHint": "Enter åbn · Space til/fra · L log ind igen · Del fjern · Esc tilbage"
 }

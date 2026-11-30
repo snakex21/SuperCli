@@ -112,10 +112,6 @@
   "tui.menu_accounts.f7a697ac2d": "añade una segunda cuenta para repartir la carga (por turnos)",
   "tui.menu_accounts.ea033c0bc1": "aún no hay cuentas: añade una para iniciar sesión",
   "tui.menu_accounts.436e0aaae1": "↑↓ seleccionar · Enter añadir · d cerrar sesión · Esc volver",
-  "tui.menu_accounts.d5fc89e4cb": "Pon nombre a la nueva cuenta",
-  "tui.menu_accounts.1aca80e8b5": "etiqueta",
-  "tui.menu_accounts.393e7ffde5": "p. ej., trabajo, personal; se guarda como auth-<label>.json",
-  "tui.menu_accounts.4d8bddecc0": "escribe · Enter iniciar sesión · Esc cancelar",
   "tui.menu_actions.202d338320": "Introduce un nombre para este proveedor.",
   "tui.menu_actions.f45b18a69c": "Modelos activados",
   "tui.menu_actions.10c6f6b4d6": "↑↓ seleccionar · escribe para filtrar · Enter usar · R razonamiento · Esc volver",
@@ -1129,5 +1125,16 @@
   "acct.state.limited": "Límite alcanzado",
   "acct.state.reauth": "Requiere iniciar sesión de nuevo",
   "acct.state.excluded": "Fuera de rotación",
-  "tui.accounts.rotationHint": "todas las cuentas con sesión iniciada se usan por turnos · añade o desactiva cuentas en el panel Cuentas de la GUI"
+  "tui.accounts.rotationHint": "todas las cuentas con sesión iniciada se usan por turnos",
+  "tui.accounts.addChatGPT": "+  añadir cuenta de ChatGPT",
+  "tui.accounts.addClaude": "+  añadir cuenta de Claude",
+  "tui.accounts.pending": "Iniciando sesión de {account} en el navegador…",
+  "tui.accounts.pendingHint": "Esc cancelar inicio de sesión · flechas seleccionar",
+  "tui.accounts.cancelled": "Inicio de sesión cancelado",
+  "tui.accounts.failed": "Error al iniciar sesión: {error}",
+  "tui.accounts.signedIn": "Sesión iniciada: {account}",
+  "tui.accounts.confirmRemove": "¿Quitar {account}? Se borrará su sesión guardada.",
+  "tui.accounts.confirmHint": "y quitar · n conservar",
+  "tui.accounts.removed": "Se quitó {account}",
+  "tui.accounts.keysHint": "Enter abrir · Space activar/desactivar · L volver a iniciar sesión · Del quitar · Esc atrás"
 }

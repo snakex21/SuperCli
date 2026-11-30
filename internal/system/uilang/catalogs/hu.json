@@ -112,10 +112,6 @@
   "tui.menu_accounts.f7a697ac2d": "második fiók hozzáadása a terhelés elosztásához (round-robin)",
   "tui.menu_accounts.ea033c0bc1": "még nincs fiók — adj hozzá egyet a bejelentkezéshez",
   "tui.menu_accounts.436e0aaae1": "↑↓ választás · Enter hozzáadás · d kijelentkezés · Esc vissza",
-  "tui.menu_accounts.d5fc89e4cb": "Nevezd el az új fiókot",
-  "tui.menu_accounts.1aca80e8b5": "címke",
-  "tui.menu_accounts.393e7ffde5": "pl. munka, privát — auth-<label>.json néven mentve",
-  "tui.menu_accounts.4d8bddecc0": "gépelés · Enter bejelentkezés · Esc mégse",
   "tui.menu_actions.202d338320": "Add meg a szolgáltató nevét.",
   "tui.menu_actions.f45b18a69c": "Bekapcsolt modellek",
   "tui.menu_actions.10c6f6b4d6": "↑↓ választás · gépelj a szűréshez · Enter használat · R gondolkodás · Esc vissza",
@@ -1129,5 +1125,16 @@
   "acct.state.limited": "Korlát elérve",
   "acct.state.reauth": "Új bejelentkezés szükséges",
   "acct.state.excluded": "Rotáción kívül",
-  "tui.accounts.rotationHint": "minden bejelentkezett fiók felváltva használatos · fiókokat a GUI Fiókok paneljén adhat hozzá vagy kapcsolhat ki"
+  "tui.accounts.rotationHint": "minden bejelentkezett fiók felváltva használatos",
+  "tui.accounts.addChatGPT": "+  ChatGPT-fiók hozzáadása",
+  "tui.accounts.addClaude": "+  Claude-fiók hozzáadása",
+  "tui.accounts.pending": "{account} bejelentkezése a böngészőben…",
+  "tui.accounts.pendingHint": "Esc bejelentkezés megszakítása · nyilak kijelölés",
+  "tui.accounts.cancelled": "Bejelentkezés megszakítva",
+  "tui.accounts.failed": "A bejelentkezés sikertelen: {error}",
+  "tui.accounts.signedIn": "Bejelentkezve: {account}",
+  "tui.accounts.confirmRemove": "Eltávolítja: {account}? A mentett bejelentkezés törlődik.",
+  "tui.accounts.confirmHint": "y eltávolítás · n megtartás",
+  "tui.accounts.removed": "Eltávolítva: {account}",
+  "tui.accounts.keysHint": "Enter megnyitás · Space be/ki · L újra bejelentkezés · Del eltávolítás · Esc vissza"
 }

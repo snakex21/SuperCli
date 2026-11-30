@@ -112,10 +112,6 @@
   "tui.menu_accounts.f7a697ac2d": "zweites Konto hinzufügen, um die Last zu verteilen (Round-Robin)",
   "tui.menu_accounts.ea033c0bc1": "noch keine Konten – fügen Sie eines hinzu, um sich anzumelden",
   "tui.menu_accounts.436e0aaae1": "↑↓ auswählen · Enter hinzufügen · d abmelden · Esc zurück",
-  "tui.menu_accounts.d5fc89e4cb": "Neues Konto benennen",
-  "tui.menu_accounts.1aca80e8b5": "Bezeichnung",
-  "tui.menu_accounts.393e7ffde5": "z. B. Arbeit, privat – gespeichert als auth-<label>.json",
-  "tui.menu_accounts.4d8bddecc0": "tippen · Enter anmelden · Esc abbrechen",
   "tui.menu_actions.202d338320": "Geben Sie einen Namen für diesen Anbieter ein.",
   "tui.menu_actions.f45b18a69c": "Aktivierte Modelle",
   "tui.menu_actions.10c6f6b4d6": "↑↓ auswählen · tippen zum Filtern · Enter verwenden · R Denkaufwand · Esc zurück",
@@ -1129,5 +1125,16 @@
   "acct.state.limited": "Limit erreicht",
   "acct.state.reauth": "Neue Anmeldung nötig",
   "acct.state.excluded": "Aus der Rotation genommen",
-  "tui.accounts.rotationHint": "alle angemeldeten Konten werden abwechselnd verwendet · Konten im GUI-Bereich Konten hinzufügen oder ausschalten"
+  "tui.accounts.rotationHint": "alle angemeldeten Konten werden abwechselnd verwendet",
+  "tui.accounts.addChatGPT": "+  ChatGPT-Konto hinzufügen",
+  "tui.accounts.addClaude": "+  Claude-Konto hinzufügen",
+  "tui.accounts.pending": "Anmeldung {account} im Browser…",
+  "tui.accounts.pendingHint": "Esc Anmeldung abbrechen · Pfeile auswählen",
+  "tui.accounts.cancelled": "Anmeldung abgebrochen",
+  "tui.accounts.failed": "Anmeldung fehlgeschlagen: {error}",
+  "tui.accounts.signedIn": "Angemeldet: {account}",
+  "tui.accounts.confirmRemove": "{account} entfernen? Die gespeicherte Anmeldung wird gelöscht.",
+  "tui.accounts.confirmHint": "y entfernen · n behalten",
+  "tui.accounts.removed": "{account} entfernt",
+  "tui.accounts.keysHint": "Enter öffnen · Space ein/aus · L neu anmelden · Del entfernen · Esc zurück"
 }

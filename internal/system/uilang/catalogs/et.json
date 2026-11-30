@@ -112,10 +112,6 @@
   "tui.menu_accounts.f7a697ac2d": "lisa teine konto koormuse jagamiseks (kordamööda)",
   "tui.menu_accounts.ea033c0bc1": "kontosid veel pole — lisa üks, et sisse logida",
   "tui.menu_accounts.436e0aaae1": "↑↓ vali · Enter lisa · d logi välja · Esc tagasi",
-  "tui.menu_accounts.d5fc89e4cb": "Anna uuele kontole nimi",
-  "tui.menu_accounts.1aca80e8b5": "silt",
-  "tui.menu_accounts.393e7ffde5": "nt töö, isiklik — salvestatakse kui auth-<label>.json",
-  "tui.menu_accounts.4d8bddecc0": "tipi · Enter logi sisse · Esc tühista",
   "tui.menu_actions.202d338320": "Sisesta selle teenusepakkuja nimi.",
   "tui.menu_actions.f45b18a69c": "Lubatud mudelid",
   "tui.menu_actions.10c6f6b4d6": "↑↓ vali · tipi filtreerimiseks · Enter kasuta · R mõtlemine · Esc tagasi",
@@ -1129,5 +1125,16 @@
   "acct.state.limited": "Limiit täis",
   "acct.state.reauth": "Vajab uut sisselogimist",
   "acct.state.excluded": "Rotatsioonist väljas",
-  "tui.accounts.rotationHint": "kõiki sisselogitud kontosid kasutatakse kordamööda · lisa või lülita kontosid välja GUI paneelis Kontod"
+  "tui.accounts.rotationHint": "kõiki sisselogitud kontosid kasutatakse kordamööda",
+  "tui.accounts.addChatGPT": "+  lisa ChatGPT konto",
+  "tui.accounts.addClaude": "+  lisa Claude konto",
+  "tui.accounts.pending": "Konto {account} sisselogimine brauseris…",
+  "tui.accounts.pendingHint": "Esc tühista sisselogimine · nooled vali",
+  "tui.accounts.cancelled": "Sisselogimine tühistati",
+  "tui.accounts.failed": "Sisselogimine nurjus: {error}",
+  "tui.accounts.signedIn": "Sisse logitud: {account}",
+  "tui.accounts.confirmRemove": "Kas eemaldada {account}? Salvestatud sisselogimine kustutatakse.",
+  "tui.accounts.confirmHint": "y eemalda · n jäta alles",
+  "tui.accounts.removed": "Eemaldatud: {account}",
+  "tui.accounts.keysHint": "Enter ava · Space sisse/välja · L logi uuesti sisse · Del eemalda · Esc tagasi"
 }

@@ -120,10 +120,6 @@
   "tui.menu_accounts.f7a697ac2d": "додайте другий обліковий запис для розподілу навантаження (по черзі)",
   "tui.menu_accounts.ea033c0bc1": "ще немає облікових записів — додайте один, щоб увійти",
   "tui.menu_accounts.436e0aaae1": "↑↓ вибрати · Enter додати · d вийти · Esc назад",
-  "tui.menu_accounts.d5fc89e4cb": "Назвіть новий обліковий запис",
-  "tui.menu_accounts.1aca80e8b5": "мітка",
-  "tui.menu_accounts.393e7ffde5": "напр. робочий, особистий — зберігається як auth-<label>.json",
-  "tui.menu_accounts.4d8bddecc0": "друкуйте · Enter увійти · Esc скасувати",
   "tui.menu_actions.202d338320": "Введіть назву цього постачальника.",
   "tui.menu_actions.f45b18a69c": "Увімкнені моделі",
   "tui.menu_actions.10c6f6b4d6": "↑↓ вибрати · друкуйте для фільтра · Enter вибрати · R міркування · Esc назад",
@@ -1129,5 +1125,16 @@
   "acct.state.limited": "Ліміт вичерпано",
   "acct.state.reauth": "Потрібен повторний вхід",
   "acct.state.excluded": "Виключено з ротації",
-  "tui.accounts.rotationHint": "усі підключені акаунти використовуються по черзі · додавайте або вимикайте акаунти в панелі «Акаунти» GUI"
+  "tui.accounts.rotationHint": "усі підключені акаунти використовуються по черзі",
+  "tui.accounts.addChatGPT": "+  додати акаунт ChatGPT",
+  "tui.accounts.addClaude": "+  додати акаунт Claude",
+  "tui.accounts.pending": "Вхід {account} у браузері…",
+  "tui.accounts.pendingHint": "Esc скасувати вхід · стрілки вибір",
+  "tui.accounts.cancelled": "Вхід скасовано",
+  "tui.accounts.failed": "Не вдалося увійти: {error}",
+  "tui.accounts.signedIn": "Вхід виконано: {account}",
+  "tui.accounts.confirmRemove": "Видалити {account}? Збережений вхід буде стерто.",
+  "tui.accounts.confirmHint": "y видалити · n залишити",
+  "tui.accounts.removed": "Видалено: {account}",
+  "tui.accounts.keysHint": "Enter відкрити · Space увімк./вимк. · L увійти знову · Del видалити · Esc назад"
 }

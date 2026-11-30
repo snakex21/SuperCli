@@ -78,15 +78,17 @@ func TestAccountsMenuListsClaudeAccountsWithRotationState(t *testing.T) {
 	if strings.Contains(view, "· active") || !strings.Contains(view, "used in turn") {
 		t.Fatalf("an active account or no rotation hint:\n%s", view)
 	}
-	if rows := m.accountRows(); len(rows) != 1 || !rows[0].isAdd {
-		t.Fatalf("Claude accounts must not become ChatGPT menu rows: %+v", rows)
+	rows := m.accountRows()
+	if len(rows) != 6 || !rows[0].isAdd || rows[0].provider != rotation.Codex || !rows[5].isAdd || rows[5].provider != rotation.Claude {
+		t.Fatalf("want ChatGPT add row, four Claude accounts and the Claude add row: %+v", rows)
 	}
 }
 
-func TestAccountsMenuWithoutClaudeAccountsHasNoClaudeSection(t *testing.T) {
+func TestAccountsMenuWithoutClaudeAccountsOffersAddingOne(t *testing.T) {
 	m := New(Options{DataDir: t.TempDir(), Language: "en"})
 	m.enterMenu(interactiveMenu{kind: menuAccounts})
-	if view := m.renderAccountsMenu(); strings.Contains(view, "Claude accounts") {
-		t.Fatalf("empty Claude section shown:\n%s", view)
+	view := m.renderAccountsMenu()
+	if !strings.Contains(view, "add Claude account") || !strings.Contains(view, "add ChatGPT account") || strings.Contains(view, "[on]") {
+		t.Fatalf("add actions missing or phantom accounts:\n%s", view)
 	}
 }

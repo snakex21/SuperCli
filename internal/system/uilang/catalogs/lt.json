@@ -112,10 +112,6 @@
   "tui.menu_accounts.f7a697ac2d": "pridėkite antrą paskyrą, kad apkrova būtų paskirstyta (paeiliui)",
   "tui.menu_accounts.ea033c0bc1": "dar nėra paskyrų – pridėkite vieną, kad prisijungtumėte",
   "tui.menu_accounts.436e0aaae1": "↑↓ pasirinkti · Enter pridėti · d atsijungti · Esc atgal",
-  "tui.menu_accounts.d5fc89e4cb": "Pavadinkite naują paskyrą",
-  "tui.menu_accounts.1aca80e8b5": "žymė",
-  "tui.menu_accounts.393e7ffde5": "pvz., darbas, asmeninė – išsaugoma kaip auth-<label>.json",
-  "tui.menu_accounts.4d8bddecc0": "rašykite · Enter prisijungti · Esc atšaukti",
   "tui.menu_actions.202d338320": "Įveskite šio teikėjo pavadinimą.",
   "tui.menu_actions.f45b18a69c": "Įjungti modeliai",
   "tui.menu_actions.10c6f6b4d6": "↑↓ pasirinkti · rašykite filtrui · Enter naudoti · R samprotavimas · Esc atgal",
@@ -1129,5 +1125,16 @@
   "acct.state.limited": "Limitas pasiektas",
   "acct.state.reauth": "Reikia prisijungti iš naujo",
   "acct.state.excluded": "Pašalinta iš rotacijos",
-  "tui.accounts.rotationHint": "visos prisijungusios paskyros naudojamos paeiliui · paskyras pridėkite arba išjunkite GUI skydelyje Paskyros"
+  "tui.accounts.rotationHint": "visos prisijungusios paskyros naudojamos paeiliui",
+  "tui.accounts.addChatGPT": "+  pridėti ChatGPT paskyrą",
+  "tui.accounts.addClaude": "+  pridėti Claude paskyrą",
+  "tui.accounts.pending": "Prisijungiama {account} naršyklėje…",
+  "tui.accounts.pendingHint": "Esc atšaukti prisijungimą · rodyklės pasirinkti",
+  "tui.accounts.cancelled": "Prisijungimas atšauktas",
+  "tui.accounts.failed": "Prisijungti nepavyko: {error}",
+  "tui.accounts.signedIn": "Prisijungta: {account}",
+  "tui.accounts.confirmRemove": "Pašalinti {account}? Išsaugotas prisijungimas bus ištrintas.",
+  "tui.accounts.confirmHint": "y pašalinti · n palikti",
+  "tui.accounts.removed": "Pašalinta: {account}",
+  "tui.accounts.keysHint": "Enter atidaryti · Space įjungti/išjungti · L prisijungti iš naujo · Del pašalinti · Esc atgal"
 }

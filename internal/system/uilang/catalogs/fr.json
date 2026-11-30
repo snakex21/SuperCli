@@ -112,10 +112,6 @@
   "tui.menu_accounts.f7a697ac2d": "ajouter un deuxième compte pour répartir la charge (à tour de rôle)",
   "tui.menu_accounts.ea033c0bc1": "pas encore de compte — ajoutez-en un pour vous connecter",
   "tui.menu_accounts.436e0aaae1": "↑↓ sélectionner · Enter ajouter · d déconnecter · Esc retour",
-  "tui.menu_accounts.d5fc89e4cb": "Nommez le nouveau compte",
-  "tui.menu_accounts.1aca80e8b5": "libellé",
-  "tui.menu_accounts.393e7ffde5": "par ex. travail, privé — enregistré sous auth-<label>.json",
-  "tui.menu_accounts.4d8bddecc0": "saisissez · Enter se connecter · Esc annuler",
   "tui.menu_actions.202d338320": "Saisissez un nom pour ce fournisseur.",
   "tui.menu_actions.f45b18a69c": "Modèles activés",
   "tui.menu_actions.10c6f6b4d6": "↑↓ sélectionner · tapez pour filtrer · Enter utiliser · R raisonnement · Esc retour",
@@ -1129,5 +1125,16 @@
   "acct.state.limited": "Limite atteinte",
   "acct.state.reauth": "Nouvelle connexion requise",
   "acct.state.excluded": "Hors rotation",
-  "tui.accounts.rotationHint": "tous les comptes connectés sont utilisés à tour de rôle · ajoutez ou désactivez des comptes dans le panneau Comptes de l’interface graphique"
+  "tui.accounts.rotationHint": "tous les comptes connectés sont utilisés à tour de rôle",
+  "tui.accounts.addChatGPT": "+  ajouter un compte ChatGPT",
+  "tui.accounts.addClaude": "+  ajouter un compte Claude",
+  "tui.accounts.pending": "Connexion de {account} dans le navigateur…",
+  "tui.accounts.pendingHint": "Esc annuler la connexion · flèches sélection",
+  "tui.accounts.cancelled": "Connexion annulée",
+  "tui.accounts.failed": "Échec de la connexion : {error}",
+  "tui.accounts.signedIn": "Connecté : {account}",
+  "tui.accounts.confirmRemove": "Supprimer {account} ? Sa connexion enregistrée sera effacée.",
+  "tui.accounts.confirmHint": "y supprimer · n garder",
+  "tui.accounts.removed": "{account} supprimé",
+  "tui.accounts.keysHint": "Enter ouvrir · Space activer/désactiver · L se reconnecter · Del supprimer · Esc retour"
 }

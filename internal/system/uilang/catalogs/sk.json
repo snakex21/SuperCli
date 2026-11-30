@@ -120,10 +120,6 @@
   "tui.menu_accounts.f7a697ac2d": "pridajte druhý účet na rozloženie záťaže (striedavo)",
   "tui.menu_accounts.ea033c0bc1": "zatiaľ žiadne účty – pridajte účet a prihláste sa",
   "tui.menu_accounts.436e0aaae1": "↑↓ vybrať · Enter pridať · d odhlásiť · Esc späť",
-  "tui.menu_accounts.d5fc89e4cb": "Pomenujte nový účet",
-  "tui.menu_accounts.1aca80e8b5": "označenie",
-  "tui.menu_accounts.393e7ffde5": "napr. praca, sukromny — uloží sa ako auth-<label>.json",
-  "tui.menu_accounts.4d8bddecc0": "píšte · Enter prihlásiť · Esc zrušiť",
   "tui.menu_actions.202d338320": "Zadajte názov poskytovateľa.",
   "tui.menu_actions.f45b18a69c": "Zapnuté modely",
   "tui.menu_actions.10c6f6b4d6": "↑↓ vybrať · píšte na filtrovanie · Enter použiť · R uvažovanie · Esc späť",
@@ -1129,5 +1125,16 @@
   "acct.state.limited": "Limit vyčerpaný",
   "acct.state.reauth": "Vyžaduje nové prihlásenie",
   "acct.state.excluded": "Vyradené z rotácie",
-  "tui.accounts.rotationHint": "všetky prihlásené účty sa používajú striedavo · účty pridáte alebo vypnete v paneli Účty v GUI"
+  "tui.accounts.rotationHint": "všetky prihlásené účty sa používajú striedavo",
+  "tui.accounts.addChatGPT": "+  pridať účet ChatGPT",
+  "tui.accounts.addClaude": "+  pridať účet Claude",
+  "tui.accounts.pending": "Prihlasovanie {account} v prehliadači…",
+  "tui.accounts.pendingHint": "Esc zrušiť prihlásenie · šípky výber",
+  "tui.accounts.cancelled": "Prihlásenie zrušené",
+  "tui.accounts.failed": "Prihlásenie zlyhalo: {error}",
+  "tui.accounts.signedIn": "Prihlásené: {account}",
+  "tui.accounts.confirmRemove": "Odstrániť {account}? Uložené prihlásenie sa vymaže.",
+  "tui.accounts.confirmHint": "y odstrániť · n ponechať",
+  "tui.accounts.removed": "Odstránené: {account}",
+  "tui.accounts.keysHint": "Enter otvoriť · Space zapnúť/vypnúť · L prihlásiť znova · Del odstrániť · Esc späť"
 }

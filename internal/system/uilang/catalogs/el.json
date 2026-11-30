@@ -112,10 +112,6 @@
   "tui.menu_accounts.f7a697ac2d": "προσθέστε δεύτερο λογαριασμό για κατανομή του φόρτου (round-robin)",
   "tui.menu_accounts.ea033c0bc1": "δεν υπάρχουν ακόμη λογαριασμοί — προσθέστε έναν για να συνδεθείτε",
   "tui.menu_accounts.436e0aaae1": "↑↓ επιλογή · Enter προσθήκη · d αποσύνδεση · Esc πίσω",
-  "tui.menu_accounts.d5fc89e4cb": "Ονομάστε τον νέο λογαριασμό",
-  "tui.menu_accounts.1aca80e8b5": "ετικέτα",
-  "tui.menu_accounts.393e7ffde5": "π.χ. εργασία, προσωπικό — αποθηκεύεται ως auth-<label>.json",
-  "tui.menu_accounts.4d8bddecc0": "πληκτρολόγηση · Enter σύνδεση · Esc ακύρωση",
   "tui.menu_actions.202d338320": "Εισαγάγετε όνομα για αυτόν τον πάροχο.",
   "tui.menu_actions.f45b18a69c": "Ενεργοποιημένα μοντέλα",
   "tui.menu_actions.10c6f6b4d6": "↑↓ επιλογή · πληκτρολόγηση για φιλτράρισμα · Enter χρήση · R συλλογισμός · Esc πίσω",
@@ -1129,5 +1125,16 @@
   "acct.state.limited": "Το όριο εξαντλήθηκε",
   "acct.state.reauth": "Απαιτείται νέα σύνδεση",
   "acct.state.excluded": "Εκτός εναλλαγής",
-  "tui.accounts.rotationHint": "όλοι οι συνδεδεμένοι λογαριασμοί χρησιμοποιούνται εκ περιτροπής · προσθέστε ή απενεργοποιήστε λογαριασμούς στο πλαίσιο Λογαριασμοί του GUI"
+  "tui.accounts.rotationHint": "όλοι οι συνδεδεμένοι λογαριασμοί χρησιμοποιούνται εκ περιτροπής",
+  "tui.accounts.addChatGPT": "+  προσθήκη λογαριασμού ChatGPT",
+  "tui.accounts.addClaude": "+  προσθήκη λογαριασμού Claude",
+  "tui.accounts.pending": "Σύνδεση {account} στο πρόγραμμα περιήγησης…",
+  "tui.accounts.pendingHint": "Esc ακύρωση σύνδεσης · βέλη επιλογή",
+  "tui.accounts.cancelled": "Η σύνδεση ακυρώθηκε",
+  "tui.accounts.failed": "Η σύνδεση απέτυχε: {error}",
+  "tui.accounts.signedIn": "Συνδέθηκε: {account}",
+  "tui.accounts.confirmRemove": "Αφαίρεση {account}; Η αποθηκευμένη σύνδεση θα διαγραφεί.",
+  "tui.accounts.confirmHint": "y αφαίρεση · n διατήρηση",
+  "tui.accounts.removed": "Αφαιρέθηκε: {account}",
+  "tui.accounts.keysHint": "Enter άνοιγμα · Space ενεργό/ανενεργό · L νέα σύνδεση · Del αφαίρεση · Esc πίσω"
 }

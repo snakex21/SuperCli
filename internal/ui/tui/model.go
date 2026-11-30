@@ -130,6 +130,7 @@ type Model struct {
 	modelLister          ModelLister
 	modelSwapFn          ModelSwapFunc
 	codexAccountsChanged bool
+	accounts             accountsMenuState // /accounts: pending sign-in, removal confirmation, last result
 	resumeSession        func(context.Context, string, []llm.Message, []string) error
 	resumeContext        context.Context
 	prepareResume        func(context.Context, string) error
@@ -830,6 +831,8 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 		return m, nil
+	case accountLoginDoneMsg:
+		return m.accountLoginDone(msg), nil
 	case usageLoadedMsg:
 		if m.menu.kind == menuUsage && m.menu.category == msg.scope && (msg.request == nil || msg.request == m.menu.usage) {
 			if msg.err != nil {

@@ -112,10 +112,6 @@
   "tui.menu_accounts.f7a697ac2d": "add a second account to spread load (round-robin)",
   "tui.menu_accounts.ea033c0bc1": "no accounts yet — add one to sign in",
   "tui.menu_accounts.436e0aaae1": "↑↓ select · Enter add · d log out · Esc back",
-  "tui.menu_accounts.d5fc89e4cb": "Name the new account",
-  "tui.menu_accounts.1aca80e8b5": "label",
-  "tui.menu_accounts.393e7ffde5": "e.g. work, private — saved as auth-<label>.json",
-  "tui.menu_accounts.4d8bddecc0": "type · Enter sign in · Esc cancel",
   "tui.menu_actions.202d338320": "Enter a name for this provider.",
   "tui.menu_actions.f45b18a69c": "Enabled models",
   "tui.menu_actions.10c6f6b4d6": "↑↓ select · type to filter · Enter use · R reasoning · Esc back",
@@ -1129,5 +1125,16 @@
   "acct.state.limited": "Limit reached",
   "acct.state.reauth": "Needs a new sign-in",
   "acct.state.excluded": "Out of rotation",
-  "tui.accounts.rotationHint": "all signed-in accounts are used in turn · add or switch off accounts in the GUI Accounts panel"
+  "tui.accounts.rotationHint": "all signed-in accounts are used in turn",
+  "tui.accounts.addChatGPT": "+  add ChatGPT account",
+  "tui.accounts.addClaude": "+  add Claude account",
+  "tui.accounts.pending": "Signing in {account} in the browser…",
+  "tui.accounts.pendingHint": "Esc cancel sign-in · arrows select",
+  "tui.accounts.cancelled": "Sign-in cancelled",
+  "tui.accounts.failed": "Sign-in failed: {error}",
+  "tui.accounts.signedIn": "Signed in: {account}",
+  "tui.accounts.confirmRemove": "Remove {account}? Its saved sign-in is deleted.",
+  "tui.accounts.confirmHint": "y remove · n keep",
+  "tui.accounts.removed": "Removed {account}",
+  "tui.accounts.keysHint": "Enter open · Space on/off · L sign in again · Del remove · Esc back"
 }

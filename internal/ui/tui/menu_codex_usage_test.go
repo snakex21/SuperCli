@@ -166,7 +166,7 @@ func TestAccountsMenuUsesRealNewlinesAndUsageHint(t *testing.T) {
 	m := codexUsageTestModel(t)
 	m.enterMenu(interactiveMenu{kind: menuAccounts})
 	view := m.renderAccountsMenu()
-	if strings.Contains(view, `\n`) || !strings.Contains(view, "\n") || !strings.Contains(view, "Enter account limits") {
+	if strings.Contains(view, `\n`) || !strings.Contains(view, "\n") || !strings.Contains(view, "Enter open") {
 		t.Fatalf("account navigation hint or line breaks are wrong: %q", view)
 	}
 }
@@ -179,20 +179,20 @@ func TestAccountsDeleteKeyUsesSelectedAccountRemoval(t *testing.T) {
 		}
 	}
 	m.enterMenu(interactiveMenu{kind: menuAccounts, cursor: 1})
-	var removed string
-	m.commands = map[string]SlashHandler{"logout": func(_ context.Context, args string) (string, error) {
-		removed = args
-		return "removed", codexauth.NewManagerFor(m.dataDir, args, codexauth.Options{}).Logout()
-	}}
 	next, cmd, handled := m.menuAccountsKey("delete")
-	if !handled || cmd == nil {
-		t.Fatal("Del did not dispatch removal")
+	if !handled || cmd != nil || next.(Model).accounts.confirm == nil {
+		t.Fatal("Del did not ask for confirmation")
 	}
-	msg := cmd()
-	out, _ := next.(Model).Update(msg)
-	got := out.(Model)
-	if removed != "two" || !got.codexAccountsChanged {
-		t.Fatal("wrong account removed or pool not invalidated")
+	if view := next.(Model).renderAccountsMenu(); !strings.Contains(view, "Remove ChatGPT two?") {
+		t.Fatalf("confirmation not shown:\n%s", view)
+	}
+	if !codexauth.NewManagerFor(m.dataDir, "two", codexauth.Options{}).LoggedIn() {
+		t.Fatal("removed before confirmation")
+	}
+	next, _, _ = next.(Model).menuAccountsKey("y")
+	got := next.(Model)
+	if !got.codexAccountsChanged || got.mode != modeMenu || got.menu.kind != menuAccounts {
+		t.Fatal("pool not invalidated or the menu closed")
 	}
 	if codexauth.NewManagerFor(m.dataDir, "two", codexauth.Options{}).LoggedIn() || !codexauth.NewManagerFor(m.dataDir, "one", codexauth.Options{}).LoggedIn() {
 		t.Fatal("removal did not preserve other account")

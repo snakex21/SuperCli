@@ -112,10 +112,6 @@
   "tui.menu_accounts.f7a697ac2d": "legg til en ekstra konto for å spre belastningen (round-robin)",
   "tui.menu_accounts.ea033c0bc1": "ingen kontoer ennå – legg til en for å logge inn",
   "tui.menu_accounts.436e0aaae1": "↑↓ velg · Enter legg til · d logg ut · Esc tilbake",
-  "tui.menu_accounts.d5fc89e4cb": "Gi den nye kontoen et navn",
-  "tui.menu_accounts.1aca80e8b5": "etikett",
-  "tui.menu_accounts.393e7ffde5": "f.eks. jobb, privat – lagres som auth-<label>.json",
-  "tui.menu_accounts.4d8bddecc0": "skriv · Enter logg inn · Esc avbryt",
   "tui.menu_actions.202d338320": "Skriv inn et navn på denne leverandøren.",
   "tui.menu_actions.f45b18a69c": "Aktiverte modeller",
   "tui.menu_actions.10c6f6b4d6": "↑↓ velg · skriv for å filtrere · Enter bruk · R tenkning · Esc tilbake",
@@ -1129,5 +1125,16 @@
   "acct.state.limited": "Grensen er nådd",
   "acct.state.reauth": "Krever ny pålogging",
   "acct.state.excluded": "Ute av rotasjon",
-  "tui.accounts.rotationHint": "alle påloggede kontoer brukes etter tur · legg til eller slå av kontoer i GUI-panelet Kontoer"
+  "tui.accounts.rotationHint": "alle påloggede kontoer brukes etter tur",
+  "tui.accounts.addChatGPT": "+  legg til ChatGPT-konto",
+  "tui.accounts.addClaude": "+  legg til Claude-konto",
+  "tui.accounts.pending": "Logger på {account} i nettleseren…",
+  "tui.accounts.pendingHint": "Esc avbryt pålogging · piler velg",
+  "tui.accounts.cancelled": "Pålogging avbrutt",
+  "tui.accounts.failed": "Pålogging mislyktes: {error}",
+  "tui.accounts.signedIn": "Logget på: {account}",
+  "tui.accounts.confirmRemove": "Fjerne {account}? Den lagrede påloggingen slettes.",
+  "tui.accounts.confirmHint": "y fjern · n behold",
+  "tui.accounts.removed": "{account} fjernet",
+  "tui.accounts.keysHint": "Enter åpne · Space på/av · L logg på igjen · Del fjern · Esc tilbake"
 }

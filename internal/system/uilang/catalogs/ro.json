@@ -120,10 +120,6 @@
   "tui.menu_accounts.f7a697ac2d": "adaugă un al doilea cont pentru a distribui încărcarea (round-robin)",
   "tui.menu_accounts.ea033c0bc1": "niciun cont încă — adaugă unul pentru a te conecta",
   "tui.menu_accounts.436e0aaae1": "↑↓ selectează · Enter adaugă · d deconectare · Esc înapoi",
-  "tui.menu_accounts.d5fc89e4cb": "Denumește contul nou",
-  "tui.menu_accounts.1aca80e8b5": "etichetă",
-  "tui.menu_accounts.393e7ffde5": "de ex. lucru, privat — salvat ca auth-<label>.json",
-  "tui.menu_accounts.4d8bddecc0": "tastează · Enter conectare · Esc anulează",
   "tui.menu_actions.202d338320": "Introdu un nume pentru acest furnizor.",
   "tui.menu_actions.f45b18a69c": "Modele activate",
   "tui.menu_actions.10c6f6b4d6": "↑↓ selectează · tastează pentru filtrare · Enter folosește · R raționament · Esc înapoi",
@@ -1129,5 +1125,16 @@
   "acct.state.limited": "Limită atinsă",
   "acct.state.reauth": "Necesită o nouă autentificare",
   "acct.state.excluded": "Scos din rotație",
-  "tui.accounts.rotationHint": "toate conturile conectate sunt folosite pe rând · adaugă sau dezactivează conturi în panoul Conturi din GUI"
+  "tui.accounts.rotationHint": "toate conturile conectate sunt folosite pe rând",
+  "tui.accounts.addChatGPT": "+  adaugă cont ChatGPT",
+  "tui.accounts.addClaude": "+  adaugă cont Claude",
+  "tui.accounts.pending": "Se conectează {account} în browser…",
+  "tui.accounts.pendingHint": "Esc anulează conectarea · săgeți selectare",
+  "tui.accounts.cancelled": "Conectare anulată",
+  "tui.accounts.failed": "Conectarea a eșuat: {error}",
+  "tui.accounts.signedIn": "Conectat: {account}",
+  "tui.accounts.confirmRemove": "Elimini {account}? Conectarea salvată va fi ștearsă.",
+  "tui.accounts.confirmHint": "y elimină · n păstrează",
+  "tui.accounts.removed": "Eliminat: {account}",
+  "tui.accounts.keysHint": "Enter deschide · Space pornit/oprit · L conectare din nou · Del elimină · Esc înapoi"
 }
