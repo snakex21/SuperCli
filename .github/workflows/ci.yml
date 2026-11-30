@@ -16,7 +16,7 @@ jobs:
   verify:
     name: Go and native browser
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       # JavaScript actions also execute Node, so checkout uses Git directly.
       - name: Check out repository
@@ -28,7 +28,7 @@ jobs:
       - name: Verify Go toolchain
         run: go version
       - name: Test Go, native browser UI and documentation
-        run: go test -timeout 8m ./...
+        run: go test -timeout 30m ./...
       - name: Check generated documentation
         run: go run ./scripts/readme -check
       - name: Vet

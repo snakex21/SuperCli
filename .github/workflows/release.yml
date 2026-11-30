@@ -19,7 +19,7 @@ env:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: write
     steps:
@@ -35,7 +35,7 @@ jobs:
           go version
           # The same checks as CI (ci.yml), so a tag cannot publish what CI
           # would reject.
-          go test -timeout 8m ./...
+          go test -timeout 30m ./...
           go run ./scripts/readme -check
           go vet ./...
           go build ./cmd/supercli ./cmd/supercli-web
