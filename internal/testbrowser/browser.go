@@ -406,23 +406,31 @@ func (b *Browser) Close() error {
 			_ = b.cdp.call(ctx, "", "Browser.close", nil, nil)
 			cancel()
 		}
-		exited := false
+		exited, killed := false, false
 		if b.cdp == nil {
 			// Startup failed before a CDP connection existed.
 			_ = b.cmd.Process.Kill()
+			killed = true
 		} else {
 			timer := time.NewTimer(5 * time.Second)
 			select {
 			case <-b.waitDone:
 				exited = true
 			case <-timer.C:
-				errs = append(errs, errors.New("browser did not exit after Browser.close; killing owned process"))
+				// A slow graceful exit (a loaded machine) is not a failure:
+				// the owned process tree is killed, which is the documented
+				// fallback. Only a process that survives the kill is.
 				_ = b.cmd.Process.Kill()
+				if b.scope != nil {
+					_ = b.scope.Kill(b.cmd)
+				}
+				killed = true
 			}
 			timer.Stop()
 		}
 		if !exited {
-			timer := time.NewTimer(5 * time.Second)
+			// Hang detector only: a killed process normally ends at once.
+			timer := time.NewTimer(30 * time.Second)
 			select {
 			case <-b.waitDone:
 				exited = true
@@ -451,7 +459,8 @@ func (b *Browser) Close() error {
 				<-b.scanDone
 			}
 			timer.Stop()
-			if b.waitErr != nil && b.cdp != nil {
+			// The exit status of a process this Close killed says nothing.
+			if b.waitErr != nil && b.cdp != nil && !killed {
 				errs = append(errs, fmt.Errorf("browser exit: %w", b.waitErr))
 			}
 			if err := os.RemoveAll(b.profileDir); err != nil {
