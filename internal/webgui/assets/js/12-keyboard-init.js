@@ -75,6 +75,7 @@ document.addEventListener("keydown", function (e) {
 	loadPromptQueue();
 	loadWorkers();
   renderStats();
+  if (typeof uiBootDone !== "undefined") uiBootDone = true;
   // The desktop window stays hidden until this first frame is painted
   // (no black or white frame before the page).
   requestAnimationFrame(function () { requestAnimationFrame(function () {

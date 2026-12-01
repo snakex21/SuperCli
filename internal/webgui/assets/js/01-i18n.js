@@ -267,9 +267,25 @@ function instructionsCopy() {
   });
   return copy;
 }
+// After a language switch, views whose numbers, sizes, dates and durations
+// were formatted for the previous language are drawn again: the statistics,
+// the conversation list and the open control-panel section (its scroll
+// position kept). Small labels use registerLanguageRefresh instead.
+var i18nAppliedLanguage = "";
+// Set once start-up has loaded its views (12-keyboard-init.js): a language
+// settled during start-up needs no second load.
+var uiBootDone = false;
+function refreshLocaleFormattedViews() {
+  // A newer load may abort these; that is not an error.
+  if (typeof renderStats === "function") Promise.resolve(renderStats()).catch(function () {});
+  if (typeof loadSessions === "function") Promise.resolve(loadSessions()).catch(function () {});
+  if (typeof refreshOpenPanelSection === "function") refreshOpenPanelSection();
+}
 // Change text nodes in place so active inputs, icons and streamed content survive.
 function applyI18n() {
   var language = normalizeLanguage(ui.lang) || "en";
+  var switched = !!i18nAppliedLanguage && i18nAppliedLanguage !== language;
+  i18nAppliedLanguage = language;
   document.documentElement.lang = I18N[language] ? language : "en";
   document.documentElement.dir = "ltr";
   refreshModelFallback();
@@ -287,4 +303,5 @@ function applyI18n() {
   if (typeof updateSideTabFades === "function") updateSideTabFades();
   // The reasoning button ("auto", levels) and its menu follow the language.
   if (typeof renderReasoning === "function" && typeof lastReasoningState !== "undefined" && lastReasoningState) renderReasoning(lastReasoningState);
+  if (switched && uiBootDone) refreshLocaleFormattedViews();
 }

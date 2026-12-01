@@ -891,7 +891,7 @@ async function enqueuePrompt(text, attachments) {
     pauseQueue = false;
     renderPromptQueue();
   } catch (e) { toastError(e); return false; }
-  setRunState("running", promptQueue.length + " · " + t("composer.queued"));
+  setRunState("running", promptQueue.length + " · " + t("composer.queued"), function () { return promptQueue.length + " · " + t("composer.queued"); });
   return true;
 }
 function loadPromptQueue() {
@@ -1379,10 +1379,13 @@ var RUN_STATE_KEYS = ["composer.ready", "run.done", "composer.stopped", "compose
 function waitingForUser() {
   return typeof activeQuestionOverlay !== "undefined" && !!activeQuestionOverlay;
 }
-function setRunState(state, text) {
+// rebuild (optional) makes the text again in the current language and
+// number format; a language switch calls it (refreshRunLabels).
+function setRunState(state, text, rebuild) {
   text = text || "";
+  runStatus._rebuild = typeof rebuild === "function" ? rebuild : null;
   // A blocking approval/question outranks "working": the user holds the run.
-  if (state === "running" && waitingForUser()) { state = "pending"; text = t("question.waiting"); }
+  if (state === "running" && waitingForUser()) { state = "pending"; text = t("question.waiting"); runStatus._rebuild = null; }
   runStatus.textContent = text;
   var key = "", suffix = "";
   RUN_STATE_KEYS.some(function (k) {
@@ -1401,7 +1404,8 @@ function setRunState(state, text) {
   if (typeof renderBackgroundAgents === "function") renderBackgroundAgents();
 }
 function refreshRunLabels() {
-  if (runStatus.dataset.runKey) runStatus.textContent = t(runStatus.dataset.runKey) + (runStatus.dataset.runSuffix || "");
+  if (runStatus._rebuild) runStatus.textContent = runStatus._rebuild();
+  else if (runStatus.dataset.runKey) runStatus.textContent = t(runStatus.dataset.runKey) + (runStatus.dataset.runSuffix || "");
   sendBtn.textContent = t(sendBtn.classList.contains("queue") ? "composer.queue" : "composer.send");
 }
 
@@ -1966,7 +1970,7 @@ function handleEvent(ev, current) {
       if (pendingImmediate || (!pauseQueue && promptQueue.length)) {
         setRunState("running", t("composer.sendingQueued"));
       } else {
-        setRunState("idle", t("run.done") + " · " + fmtDuration(elapsed));
+        setRunState("idle", t("run.done") + " · " + fmtDuration(elapsed), function () { return t("run.done") + " · " + fmtDuration(elapsed); });
         notifyDone(elapsed);
       }
       return null;

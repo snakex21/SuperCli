@@ -445,8 +445,6 @@ sections.appearance = function () {
       saveUI();
       if (key === "lang") {
         $("#panel-title").textContent = t("panel." + currentSection);
-        renderStats();
-        loadSessions();
         renderActiveContextControl();
         if (lastReasoningState) renderReasoning(lastReasoningState);
         sections.appearance();
