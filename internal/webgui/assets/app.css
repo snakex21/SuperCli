@@ -2996,6 +2996,10 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
   .knob-row.knob-row-currency .k-name { flex-basis: 100%; }
 }
 .cost-details-total::first-letter { text-transform: uppercase; }
+/* Usage details and About diagnostics reuse lower-case catalog labels
+   ("provider", "input tokens"): each row starts with a capital, like
+   "Tokens today" beside them. */
+.usage-fact-label::first-letter, .doctor-row > span:first-child::first-letter { text-transform: uppercase; }
 /* Tasks tab: the task list takes the height of its rows (at most half the
    pane); helper agents follow right below instead of from the middle. */
 #tab-tasks #task-list { flex: 0 1 auto; max-height: 50%; }
