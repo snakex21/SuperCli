@@ -195,7 +195,10 @@ func TestCtxExecute_Execute_TruncationFlag(t *testing.T) {
 	tool := NewCtxExecuteTool(newCtxTestRunner(t), ".")
 	res, _ := tool.Execute(context.Background(), mustJSON(t, jsonObj(t, map[string]any{
 		"command":       cmd,
-		"timeout_ms":    800,
+		// The flood is finite (4 MB) and ends by itself; the timeout only
+		// catches a hang. 800 ms was spent on the interpreter's start under
+		// load, before the first byte, so nothing could be truncated.
+		"timeout_ms":    60000,
 		"max_stdout_kb": 1,
 		"max_stderr_kb": 1,
 	})))
@@ -374,13 +377,13 @@ func stdoutFloodCmd() ([]string, bool) {
 			if name == "py" {
 				return []string{p, "-3", "-u", "-c",
 					"import sys, time; " +
-						"[sys.stdout.write('a' * 65536) or sys.stdout.flush() or time.sleep(0.001) for _ in range(10000)]"}, true
+						"[sys.stdout.write('a' * 65536) or sys.stdout.flush() or time.sleep(0.001) for _ in range(64)]"}, true
 			}
 			continue
 		}
 		return []string{p, "-u", "-c",
 			"import sys, time; " +
-				"[sys.stdout.write('a' * 65536) or sys.stdout.flush() or time.sleep(0.001) for _ in range(10000)]"}, true
+				"[sys.stdout.write('a' * 65536) or sys.stdout.flush() or time.sleep(0.001) for _ in range(64)]"}, true
 	}
 	return nil, false
 }

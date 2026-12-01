@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -103,7 +104,18 @@ func viewportSize(width, height int) error {
 // browserSlots bounds how many browsers one process runs at once: browser
 // tests run in parallel, and twenty headless Chromes starting together on a
 // loaded machine made each one slow enough to miss its startup deadline.
-var browserSlots = make(chan struct{}, max(4, runtime.NumCPU()/2))
+var browserSlots = make(chan struct{}, browserSlotCount())
+
+// browserSlotCount: a quarter of the CPUs (2 at least, 6 at most). Each
+// headless Chrome runs several processes; with half the CPUs (8 here) in
+// a full parallel test run, three GUI tests missed their 30 s waits.
+// SUPERCLI_TEST_BROWSERS=<n> overrides it.
+func browserSlotCount() int {
+	if n, err := strconv.Atoi(os.Getenv("SUPERCLI_TEST_BROWSERS")); err == nil && n > 0 {
+		return n
+	}
+	return min(6, max(2, runtime.NumCPU()/4))
+}
 
 func Start(ctx context.Context, opts Options) (result *Browser, err error) {
 	if err := ctx.Err(); err != nil {
