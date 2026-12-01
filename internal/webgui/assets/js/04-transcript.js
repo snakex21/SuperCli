@@ -347,7 +347,7 @@ function addMessageRewind(node, seq, text, messageID, sessionID) {
   button.type = "button";
   button.title = t("workflow.rewindHint");
   button.setAttribute("aria-label", t("workflow.rewind"));
-  registerLanguageRefresh(button, function () {
+  if (typeof registerLanguageRefresh === "function") registerLanguageRefresh(button, function () {
     button.textContent = "↶ " + t("workflow.rewind");
     button.title = t("workflow.rewindHint");
     button.setAttribute("aria-label", t("workflow.rewind"));
