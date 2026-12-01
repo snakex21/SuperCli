@@ -20,7 +20,14 @@ import (
 
 type options struct {
 	Case, URL, NestCafeURL, Mode, CallID, Browser, Root, Out string
-	Timeout                                                  time.Duration
+	// Timeout bounds the check once its browser is up: waiting for a
+	// machine-wide browser slot and the browser's own (separately bounded)
+	// startup are not the check's time.
+	Timeout time.Duration
+	// Progress, when set, receives one "ui-checks-ready" line as soon as
+	// the browser is up (slot wait and startup time), so a parent process
+	// can start its own limit there.
+	Progress io.Writer
 }
 
 type report struct {
@@ -189,11 +196,24 @@ func runCheck(ctx context.Context, opts options) (result report, err error) {
 		}
 		err = errors.Join(err, marshalErr)
 	}()
+	startup := time.Now()
 	r.browser, err = testbrowser.Start(ctx, testbrowser.Options{Executable: opts.Browser, Width: 1280, Height: 900})
 	if err != nil {
 		return result, err
 	}
 	defer func() { err = errors.Join(err, r.browser.Close()) }()
+	slotWait := r.browser.SlotWait()
+	r.report.Metrics["browser_slot_wait_ms"] = slotWait.Milliseconds()
+	r.report.Metrics["browser_startup_ms"] = (time.Since(startup) - slotWait).Milliseconds()
+	if opts.Progress != nil {
+		fmt.Fprintf(opts.Progress, "ui-checks-ready slot_wait_ms=%d startup_ms=%d\n",
+			slotWait.Milliseconds(), (time.Since(startup) - slotWait).Milliseconds())
+	}
+	if opts.Timeout > 0 {
+		var cancel context.CancelFunc
+		r.ctx, cancel = context.WithTimeout(ctx, opts.Timeout)
+		defer cancel()
+	}
 	switch opts.Case {
 	case "delegation-ui", "reasoning-ui", "session-activity":
 		err = r.fixtureCheck()
@@ -223,7 +243,7 @@ func cli(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	flags.StringVar(&opts.Browser, "browser", "", "Chrome/Chromium/Edge executable; defaults to SUPERCLI_TEST_BROWSER/discovery")
 	flags.StringVar(&opts.Root, "root", "", "optional SuperCli checkout root")
 	flags.StringVar(&opts.Out, "out", "", "parent for a unique artifacts directory (default OS temp)")
-	flags.DurationVar(&opts.Timeout, "timeout", 90*time.Second, "whole-check deadline")
+	flags.DurationVar(&opts.Timeout, "timeout", 90*time.Second, "check deadline, counted from when the browser is up")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
@@ -241,8 +261,7 @@ func cli(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
-	ctx, cancel := context.WithTimeout(ctx, opts.Timeout)
-	defer cancel()
+	opts.Progress = stderr
 	result, err := runCheck(ctx, opts)
 	data, _ := json.MarshalIndent(result, "", "  ")
 	fmt.Fprintln(stdout, string(data))

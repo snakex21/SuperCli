@@ -22,7 +22,6 @@ import (
 
 	"supercli/internal/llm"
 	"supercli/internal/system/childproc"
-	"supercli/internal/testbrowser"
 )
 
 // Real native child, actual HTTP Handler and production readSSE/chat/transcript
@@ -196,14 +195,9 @@ func TestChatCommandEndHTTPProductionGUI(t *testing.T) {
 			eng.mu.Unlock()
 			srv := NewServer(eng, false)
 			production := srv.Handler()
-			// The runner's browser slot is taken here, so its 25 s start
-			// only once the browser can start.
-			releaseSlot, slotEnv, err := testbrowser.HoldSlot(t.Context())
-			if err != nil {
-				t.Fatal(err)
-			}
-			defer releaseSlot()
-			runCtx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+			// Request contexts end with the test; the check's own 25 s are
+			// counted by runUIChecks once the runner's browser is up.
+			runCtx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			api := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if r.URL.Path == "/fixture/active-work" {
@@ -216,13 +210,10 @@ func TestChatCommandEndHTTPProductionGUI(t *testing.T) {
 			api.Config.BaseContext = func(net.Listener) context.Context { return runCtx }
 			api.Start()
 			t.Cleanup(func() { api.CloseClientConnections(); api.Close() })
-			cmd := exec.CommandContext(runCtx, runner,
+			output, err := runUIChecks(t, runner, 25*time.Second,
 				"-case", "chat-command-end-http", "-root", root, "-url", api.URL,
 				"-mode", mode, "-call-id", provider.callID,
-				"-out", filepath.Join(dir, "ui-artifacts"), "-timeout", "25s")
-			cmd.Env = append(os.Environ(), slotEnv)
-			childproc.HideWindow(cmd)
-			output, err := cmd.CombinedOutput()
+				"-out", filepath.Join(dir, "ui-artifacts"))
 			if err != nil {
 				t.Fatalf("normal native command→GUI completion failed: %v\n%s", err, output)
 			}

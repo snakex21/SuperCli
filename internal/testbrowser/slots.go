@@ -88,6 +88,9 @@ func HoldSlot(ctx context.Context) (release func(), env string, err error) {
 	return held.release, heldSlotEnv + "=1", nil
 }
 
+// SlotWait is how long Start waited for this browser's machine-wide slot.
+func (b *Browser) SlotWait() time.Duration { return b.waited }
+
 // Context returns ctx with its deadline moved by the time this browser
 // waited for its slot, for a test's own waits next to the page calls (the
 // page calls do this themselves).

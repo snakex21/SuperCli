@@ -487,6 +487,10 @@ func runThunderbirdDeliveryBrowserFixture(t *testing.T, source string, pair bool
 			t.Error(err)
 		}
 	}()
+	// The wait below shares the page calls' deadline, which starts when the
+	// browser got its machine-wide slot.
+	ctx, cancelLife := browser.Context(ctx)
+	defer cancelLife()
 	page, err := browser.NewPage(ctx, server.URL)
 	if err != nil {
 		t.Fatal(err)
