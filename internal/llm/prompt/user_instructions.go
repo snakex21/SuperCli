@@ -50,6 +50,10 @@ func LoadUserInstructions(dataDir string) (UserInstructionsState, error) {
 	return NormalizeUserInstructions(state), nil
 }
 
+// WriteUserInstructionsFile replaces the instructions file in one step
+// (atomicfile). Tests replace it to simulate a failing save.
+var WriteUserInstructionsFile = atomicfile.WriteFile
+
 func SaveUserInstructions(dataDir string, state UserInstructionsState) (UserInstructionsState, error) {
 	state = NormalizeUserInstructions(state)
 	if err := os.MkdirAll(dataDir, 0o755); err != nil {
@@ -60,7 +64,7 @@ func SaveUserInstructions(dataDir string, state UserInstructionsState) (UserInst
 		return UserInstructionsState{}, err
 	}
 	path := UserInstructionsPath(dataDir)
-	if err := atomicfile.WriteFile(path, b, 0o600); err != nil {
+	if err := WriteUserInstructionsFile(path, b, 0o600); err != nil {
 		return UserInstructionsState{}, err
 	}
 	return state, nil

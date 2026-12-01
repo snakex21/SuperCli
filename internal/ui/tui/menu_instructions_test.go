@@ -2,6 +2,7 @@ package tui
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -245,11 +246,11 @@ func TestInstructionsSaveFailureRetainsDraftAndState(t *testing.T) {
 	m = instructionsCreate(m, "Second", "other content")
 	m = instructionsKey(m, tea.KeyMsg{Type: tea.KeyUp})
 	before := instructionsLoad(t, m)
-	// Make the store's fixed temporary path unwritable without OS-specific chmod.
-	tmp := prompt.UserInstructionsPath(m.dataDir) + ".tmp"
-	if err := os.Mkdir(tmp, 0700); err != nil {
-		t.Fatal(err)
-	}
+	// Every save fails from here on (the store replaces the file atomically,
+	// so there is no fixed temporary path to block any more).
+	saved := prompt.WriteUserInstructionsFile
+	prompt.WriteUserInstructionsFile = func(string, []byte, os.FileMode) error { return errors.New("disk full") }
+	t.Cleanup(func() { prompt.WriteUserInstructionsFile = saved })
 	m = instructionsKey(m, tea.KeyMsg{Type: tea.KeySpace})
 	if m.menu.formErr == "" || !reflect.DeepEqual(before, m.menu.instructions) || !reflect.DeepEqual(before, instructionsLoad(t, m)) {
 		t.Fatal("failed toggle changed state or hid error")
@@ -269,9 +270,7 @@ func TestInstructionsSaveFailureRetainsDraftAndState(t *testing.T) {
 	if !reflect.DeepEqual(before, m.menu.instructions) || !reflect.DeepEqual(before, instructionsLoad(t, m)) {
 		t.Fatal("failed edit mutated saved state")
 	}
-	if err := os.Remove(tmp); err != nil {
-		t.Fatal(err)
-	}
+	prompt.WriteUserInstructionsFile = saved // the disk works again
 	m = instructionsKey(m, tea.KeyMsg{Type: tea.KeyCtrlS})
 	if m.menu.kind != menuInstructions || instructionsLoad(t, m).Presets[0].Name != "Original renamed" {
 		t.Fatal("retry did not save retained draft")
