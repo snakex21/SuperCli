@@ -136,7 +136,7 @@ function renderMemoryPanel(got) {
     var title = el("div", "lr-title", m.content);
     title.style.whiteSpace = "normal";
     main.appendChild(title);
-    main.appendChild(el("div", "lr-sub", [m.scope, (m.tags || []).join(","), fmtWhen(m.updated_at)].filter(Boolean).join(" \u00b7 ")));
+    main.appendChild(el("div", "lr-sub", [m.scope, (m.tags || []).join(", "), fmtWhen(m.updated_at)].filter(Boolean).join(" \u00b7 ")));
     row.appendChild(main);
     var delBtn = i18nEl("button", "btn danger mem-del", "mem.delete");
     delBtn.type = "button";

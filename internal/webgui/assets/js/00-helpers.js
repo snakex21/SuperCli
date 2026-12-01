@@ -33,10 +33,23 @@ function fmtDecimal1(n) {
   try { return statsFormatter("decimal1", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n); }
   catch (e) { return n.toFixed(1); }
 }
+// Units in the UI language ("0,3 с", "4 мин", "4,0 КБ"); plain fallbacks
+// where Intl lacks unit formatting.
+function fmtUnit(n, unit, digits, always) {
+  try {
+    // Latin-script languages keep the established "s", "KB" and "4m05s";
+    // Cyrillic and Greek UIs get their own unit words ("с", "кБ").
+    var lang = typeof ui === "object" && ui && typeof normalizeLanguage === "function" ? normalizeLanguage(ui.lang) : "";
+    if (!always && !/^(ru|uk|bg|el)$/.test(lang)) return null;
+    return statsFormatter("unit." + unit + "." + digits, { style: "unit", unit: unit, unitDisplay: "short",
+      minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);
+  } catch (e) { return null; }
+}
 function fmtDuration(ms) {
-  if (ms < 59950) return fmtDecimal1(ms / 1000) + " s";
+  if (ms < 59950) return fmtUnit(ms / 1000, "second", 1) || (fmtDecimal1(ms / 1000) + " s");
   var total = Math.round(ms / 1000), m = Math.floor(total / 60), s = total % 60;
-  return m + "m" + (s < 10 ? "0" : "") + s + "s";
+  var mm = fmtUnit(m, "minute", 0), ss = fmtUnit(s, "second", 0);
+  return mm && ss ? mm + " " + ss : m + "m" + (s < 10 ? "0" : "") + s + "s";
 }
 function fmtTok(n) {
   n = n || 0;
@@ -45,16 +58,16 @@ function fmtTok(n) {
   return String(n);
 }
 function fmtSize(b) {
-  if (b >= 1048576) return fmtDecimal1(b / 1048576) + " MB";
-  if (b >= 1024) return fmtDecimal1(b / 1024) + " KB";
-  return b + " B";
+  if (b >= 1048576) return fmtUnit(b / 1048576, "megabyte", 1) || (fmtDecimal1(b / 1048576) + " MB");
+  if (b >= 1024) return fmtUnit(b / 1024, "kilobyte", 1) || (fmtDecimal1(b / 1024) + " KB");
+  return fmtUnit(b, "byte", 0) || (b + " B");
 }
 function fmtWhen(iso) {
   var d = new Date(iso);
   if (isNaN(d)) return "";
   var now = new Date(), diff = now - d;
-  if (diff < 3600000) return Math.max(1, Math.round(diff / 60000)) + "m";
-  if (diff < 86400000) return Math.round(diff / 3600000) + "h";
+  if (diff < 3600000) { var mins = Math.max(1, Math.round(diff / 60000)); return fmtUnit(mins, "minute", 0, true) || mins + " min"; }
+  if (diff < 86400000) { var hours = Math.round(diff / 3600000); return fmtUnit(hours, "hour", 0, true) || hours + " h"; }
   return d.toLocaleDateString();
 }
 function statsLocale() {

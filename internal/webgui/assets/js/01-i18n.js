@@ -215,6 +215,9 @@ function systemTextDetail(text) {
 function systemTextArg(entry, name, value) {
   var kind = entry.format && entry.format[name];
   if (kind === "compact" && typeof fmtCompactNumber === "function") return fmtCompactNumber(Number(value));
+  // Sizes reported by the backend ("4.0KB") read like every other size.
+  var size = name === "size" && /^([0-9.]+)\s*(B|KB|MB|GB)$/.exec(String(value));
+  if (size && typeof fmtSize === "function") return fmtSize(Number(size[1]) * ({B: 1, KB: 1024, MB: 1048576, GB: 1073741824})[size[2]]);
   return value;
 }
 function localizeSystemText(text) {

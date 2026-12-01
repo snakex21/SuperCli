@@ -310,7 +310,9 @@ a:hover { text-decoration: underline; }
 .side-tabs.fade-l.fade-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(to right, transparent, #000 22px, #000 calc(100% - 22px), transparent); }
 .side-tabs button {
   flex: 1 0 auto; padding: 9px 5px 8px;
-  white-space: nowrap; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.01em; text-transform: uppercase;
+  /* Sentence case in every language (audit-146): upper case wrapped or had
+     to switch style per language. */
+  white-space: nowrap; font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0; text-transform: none;
   color: var(--faint);
   border-bottom: 1px solid transparent;
 }
