@@ -8,23 +8,23 @@ sections.workflow = async function () {
   queue.appendChild(el("div", "note", t("workflow.queueHint"))); panelContent.appendChild(queue);
 
   var profile=el("div","group");profile.appendChild(i18nEl("div", "g-label", "workflow.profile"));
-  try{var p=await j("/api/prompt/profile");profile.appendChild(el("div","file-path",p.path));var openProfiles=i18nEl("button", "btn", "common.openFolder");openProfiles.addEventListener("click",function(){openWorkspaceFolder(p.path.replace(/[\\\/][^\\\/]+$/, ""));});profile.appendChild(openProfiles);var ta=el("textarea","editor-area profile-editor");ta.value=p.content||"";ta.placeholder=t("workflow.profilePlaceholder");profile.appendChild(ta);var save=i18nEl("button", "btn primary", "common.save");save.addEventListener("click",async function(){try{await jpost("/api/prompt/profile",{content:ta.value});toast(t("common.save")+" ✓");}catch(e){toast(e.message);}});profile.appendChild(save);profile.appendChild(i18nEl("div", "note", "workflow.profileHint"));}catch(e){profile.appendChild(el("div","note",e.message));}
+  try{var p=await j("/api/prompt/profile");profile.appendChild(el("div","file-path",p.path));var openProfiles=i18nEl("button", "btn", "common.openFolder");openProfiles.addEventListener("click",function(){openWorkspaceFolder(p.path.replace(/[\\\/][^\\\/]+$/, ""));});profile.appendChild(openProfiles);var ta=el("textarea","editor-area profile-editor");ta.value=p.content||"";ta.placeholder=t("workflow.profilePlaceholder");profile.appendChild(ta);var save=i18nEl("button", "btn primary", "common.save");save.addEventListener("click",async function(){try{await jpost("/api/prompt/profile",{content:ta.value});toast(t("common.save")+" ✓");}catch(e){toastError(e);}});profile.appendChild(save);profile.appendChild(i18nEl("div", "note", "workflow.profileHint"));}catch(e){profile.appendChild(errorEl("div","note",e));}
   panelContent.appendChild(profile);
 
-  var scratch=el("div","group");scratch.appendChild(i18nEl("div", "g-label", "workflow.scratch"));try{var sc=await j("/api/scratchpad");scratch.appendChild(el("div","file-path",sc.path));var openScratch=i18nEl("button", "btn", "common.openFolder");openScratch.addEventListener("click",function(){openWorkspaceFolder(sc.path);});scratch.appendChild(openScratch);scratch.appendChild(el("div","note",sc.notes.length?sc.notes.join(" · "):(t("workflow.scratchEmpty"))));}catch(e){scratch.appendChild(el("div","note",e.message));}panelContent.appendChild(scratch);
+  var scratch=el("div","group");scratch.appendChild(i18nEl("div", "g-label", "workflow.scratch"));try{var sc=await j("/api/scratchpad");scratch.appendChild(el("div","file-path",sc.path));var openScratch=i18nEl("button", "btn", "common.openFolder");openScratch.addEventListener("click",function(){openWorkspaceFolder(sc.path);});scratch.appendChild(openScratch);scratch.appendChild(el("div","note",sc.notes.length?sc.notes.join(" · "):(t("workflow.scratchEmpty"))));}catch(e){scratch.appendChild(errorEl("div","note",e));}panelContent.appendChild(scratch);
 
-  var hard=el("div","group");hard.appendChild(i18nEl("div", "g-label", "workflow.hard"));var run=i18nEl("button", "btn primary", "workflow.runHard"),output=el("pre","pre-block","");output.hidden=true;run.addEventListener("click",async function(){run.disabled=true;run.textContent=t("common.loading");output.textContent="";output.hidden=false;try{var report=await jpost("/api/test/hard",{});output.textContent=t(report.ok ? "common.pass" : "common.fail")+" · "+fmtDuration(report.duration_ms)+"\n"+(report.checks||[]).map(function(c){return(c.ok?"✓ ":"× ")+c.name+" · "+fmtDuration(c.duration_ms)+(c.ok?"":"\n"+c.output);}).join("\n");}catch(e){output.textContent=e.message;}finally{run.disabled=false;run.textContent=t("workflow.runHard");}});hard.appendChild(run);hard.appendChild(output);panelContent.appendChild(hard);
+  var hard=el("div","group");hard.appendChild(i18nEl("div", "g-label", "workflow.hard"));var run=i18nEl("button", "btn primary", "workflow.runHard"),output=el("pre","pre-block","");output.hidden=true;run.addEventListener("click",async function(){run.disabled=true;run.textContent=t("common.loading");output.textContent="";output.hidden=false;try{var report=await jpost("/api/test/hard",{});output.textContent=t(report.ok ? "common.pass" : "common.fail")+" · "+fmtDuration(report.duration_ms)+"\n"+(report.checks||[]).map(function(c){return(c.ok?"✓ ":"× ")+c.name+" · "+fmtDuration(c.duration_ms)+(c.ok?"":"\n"+c.output);}).join("\n");}catch(e){setErrorText(output,e);}finally{run.disabled=false;run.textContent=t("workflow.runHard");}});hard.appendChild(run);hard.appendChild(output);panelContent.appendChild(hard);
 };
 
 async function openWorkspaceFolder(path) {
   try { await jpost("/api/folder/open", { path: path }); }
-  catch (e) { toast(e.message); }
+  catch (e) { toastError(e); }
 }
 
 sections.settings = async function () {
   var got;
   try { got = await j("/api/config"); } catch (e) {
-    panelContent.innerHTML = '<div class="note">' + escHtml(e.message) + "</div>";
+    panelContent.replaceChildren(errorEl("div", "note", e));
     return;
   }
   panelContent.innerHTML = "";
@@ -42,9 +42,9 @@ sections.settings = async function () {
   appendKnobGroups(panelContent, knobs, got.cost_currencies);
   var reset = i18nEl("button", "btn danger", "set.resetAll");
   reset.addEventListener("click", async function () {
-    await jpost("/api/config", { reset_all: true }).catch(function (e) { toast(e.message); });
+    await jpost("/api/config", { reset_all: true }).catch(function (e) { toastError(e); });
     if (typeof refreshMemoryIndicator === "function") refreshMemoryIndicator();
-    await refreshKnobRowsInPlace().catch(function (e) { toast(e.message); });
+    await refreshKnobRowsInPlace().catch(function (e) { toastError(e); });
     renderStats();
     refreshCostDetails();
   });
@@ -124,7 +124,7 @@ function workdirCleanRow() {
         button.disabled = false;
         button.classList.add("danger");
         button.textContent = t("set.workdirs.confirm");
-      } catch (e) { idle(e.message); }
+      } catch (e) { idle(errorText(e)); }
       return;
     }
     button.textContent = t("common.loading");
@@ -135,7 +135,7 @@ function workdirCleanRow() {
       note.title = "";
       idle(done);
     } catch (e) {
-      idle(busyResult(e) ? t("set.workdirs.busy") : e.message);
+      idle(busyResult(e) ? t("set.workdirs.busy") : errorText(e));
     }
   });
   row.appendChild(button);
@@ -212,7 +212,7 @@ sections.modes = async function () {
     appendKnobGroups(wrap, knobs, got.cost_currencies, "modes");
     panelContent.appendChild(wrap);
   } catch (e) {
-    if (id === modesRenderID && currentSection === "modes") panelContent.appendChild(el("div", "note", e.message));
+    if (id === modesRenderID && currentSection === "modes") panelContent.appendChild(errorEl("div", "note", e));
   }
 };
 
@@ -265,7 +265,7 @@ function knobRow(k, currencyCodes, section) {
         if (k.key === "memory" && typeof refreshMemoryIndicator === "function") refreshMemoryIndicator();
         return refreshKnobRowsInPlace(saved);
       })
-      .catch(function (e) { toast(e.message); });
+      .catch(function (e) { toastError(e); });
   }
 
   var apply = function () {};

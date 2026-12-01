@@ -40,7 +40,7 @@ func TestWorkerTaskSummaryStableMarqueeNativeBrowser(t *testing.T) {
 				return
 			}
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			fmt.Fprint(w, shell[:at], `<script>window.fixtureErrors=[];window.addEventListener('error',e=>fixtureErrors.push(e.message));</script><script src="runtime.js"></script><script src="js/00-helpers.js"></script><script src="catalog.js"></script><script src="js/01-i18n.js"></script><script src="js/02-ui-settings.js"></script><script src="js/03-markdown.js"></script><script src="js/03b-highlight.js"></script><script src="js/04-transcript.js"></script><script src="js/05-chat.js"></script><script src="js/08-sessions.js"></script><script src="fixture.js"></script></body></html>`)
+			fmt.Fprint(w, shell[:at], `<script>window.fixtureErrors=[];window.addEventListener('error',e=>fixtureErrors.push(e.message));</script><script src="runtime.js"></script><script src="js/00-helpers.js"></script><script src="js/00b-error-text.js"></script><script src="catalog.js"></script><script src="js/01-i18n.js"></script><script src="js/02-ui-settings.js"></script><script src="js/03-markdown.js"></script><script src="js/03b-highlight.js"></script><script src="js/04-transcript.js"></script><script src="js/05-chat.js"></script><script src="js/08-sessions.js"></script><script src="fixture.js"></script></body></html>`)
 		case "catalog.js":
 			w.Header().Set("Content-Type", "text/javascript")
 			fmt.Fprintf(w, "var I18N={pl:%s,en:%s};var UI_LANGUAGES=[{code:'pl',name:'Polski'}];", pl, pl)

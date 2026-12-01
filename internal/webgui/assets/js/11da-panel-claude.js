@@ -35,16 +35,30 @@ async function startClaudeLogin(options) {
       headers: {"Content-Type": "application/json"}, body: "{}"
     });
     toast(t("claude.connected"));
-    if (result && (result.setup_error || result.scan_error)) toast(result.setup_error || result.scan_error);
+    if (result && (result.setup_error || result.scan_error)) toastError(result.setup_error || result.scan_error, {retry: result.provider ? function () { retryClaudeModelScan(result.provider); } : null});
     if (typeof loadModels === "function") await loadModels();
   } catch (e) {
-    if (!e || e.name !== "AbortError") toast(e && e.message || String(e));
+    if (!e || e.name !== "AbortError") toastError(e);
   } finally {
     claudeLogin.busy = false;
     claudeLogin.add = false;
     claudeLogin.account = "";
     claudeLogin.controller = null;
     refreshClaudeAccountViews();
+  }
+}
+// Retry for a model list that failed right after sign-in.
+async function retryClaudeModelScan(provider) {
+  try {
+    var res = await jpost("/api/provider/scan?name=" + encodeURIComponent(provider), {});
+    if (res && res.ok === false) {
+      toastError(res.error || "", {retry: function () { retryClaudeModelScan(provider); }});
+      return;
+    }
+    toast(tn("prov.modelCount", providerModelCount(res && res.models)));
+    if (typeof loadModels === "function") await loadModels();
+  } catch (e) {
+    toastError(e, {retry: function () { retryClaudeModelScan(provider); }});
   }
 }
 function cancelClaudeLogin() {

@@ -82,7 +82,7 @@ func TestClaudeUsageRefreshPatchesInPlaceBrowser(t *testing.T) {
  claudeAccounts=[clone(gone)];
  card.querySelector('[data-usage-refresh="account"]').click();await settle();
  answers.shift()({ok:false,logged_in:false,session_expired:true,usage_error:'Claude session expired'});await settle();
- check(notices[notices.length-1]==='Claude session expired','expiry reason not shown: '+notices.join('|'));
+ check(notices[notices.length-1]===catalog['claude.sessionExpired']+' [Claude session expired]','expiry reason not shown: '+notices.join('|'));
  check(panelContent.querySelector('.claude-accounts-usage')===root&&root.querySelector('[data-account="default"]')===card,'expired state rebuilt the section');
  var notice=card.querySelector('.claude-session-expired');
  check(notice&&notice.textContent===catalog['claude.sessionExpired'],'session expired notice missing');

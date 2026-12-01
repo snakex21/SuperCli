@@ -206,7 +206,7 @@ async function loadProjects() {
         try {
           var picked = await j("/api/folder-picker");
           if (picked && picked.path) await projectAction("relocate", p.path, "", picked.path);
-        } catch (error) { toast(error.message); }
+        } catch (error) { toastError(error); }
       }
       edit.addEventListener("click", changeFolder);
       actions.appendChild(edit);
@@ -325,7 +325,7 @@ async function projectAction(action, target, name, newPath) {
     if (action === "clear_checkpoints") toast(t("project.checkpointsCleared"));
     return true;
   } catch (e) {
-    toast(e.message);
+    toastError(e);
   } finally {
     if (cleanupAction) projectCleanupPending = false;
   }

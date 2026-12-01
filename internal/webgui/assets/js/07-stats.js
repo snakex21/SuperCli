@@ -582,7 +582,7 @@ function openUsageDetails(sessionID) {
       var data = await j("/api/usage" + (requestScope === "session" ? "?session=" + encodeURIComponent(sessionID) : ""), {signal: state.request.signal});
       if (current(seq, requestScope)) content.replaceChildren(renderUsageDetails(data));
     } catch (error) {
-      if (current(seq, requestScope)) content.replaceChildren(el("div", "usage-empty", t("common.error") + ": " + error.message));
+      if (current(seq, requestScope)) content.replaceChildren(errorEl("div", "usage-empty", error, t("common.error")));
     } finally {
       if (!state.closed && seq === state.seq) { content.setAttribute("aria-busy", "false"); refresh.disabled = false; }
     }
@@ -848,7 +848,7 @@ function openCostDetails(sessionID) {
         return current(seq, requestScope) && requestContext === costRatesContextKey();
       });
     } catch (error) {
-      if (current(seq, requestScope)) content.replaceChildren(el("div", "usage-empty", t("common.error") + ": " + error.message));
+      if (current(seq, requestScope)) content.replaceChildren(errorEl("div", "usage-empty", error, t("common.error")));
     } finally {
       if (!state.closed && seq === state.seq) { content.setAttribute("aria-busy", "false"); refresh.disabled = false; }
     }
@@ -874,7 +874,7 @@ function openCostDetails(sessionID) {
         button.setAttribute("aria-busy", "false");
         var previousError = content.querySelector(".cost-details-error");
         if (previousError) previousError.remove();
-        content.appendChild(el("p", "cost-details-caption cost-details-error", t("common.error") + ": " + error.message));
+        content.appendChild(errorEl("p", "cost-details-caption cost-details-error", error, t("common.error")));
       }
     }
   }
@@ -995,7 +995,7 @@ function refreshStatsConfig(group) {
   }).catch(function (error) {
     if (state.current() && revision === state.revision) {
       state.reconcile = false;
-      toast(error.message);
+      toastError(error);
     }
   });
 }
@@ -1261,7 +1261,7 @@ async function renderStatsFrom(cachedRaw) {
     var liveTurn = statsLiveTurnForSession(requestSession);
     appendLastTurnStats(box, liveTurn);
     appendSessionGenerationSpeed(box, speedState.persisted, speedState.live, liveTurn);
-    box.appendChild(el("div", "side-empty", t("common.error") + ": " + e.message));
+    box.appendChild(errorEl("div", "side-empty", e, t("common.error")));
     appendCompactContext(box, null);
   }
 
@@ -1375,7 +1375,7 @@ function supercliStatsToggle(container, key, current, choices) {
           current = previous;
           throw error;
         })
-        .catch(function (error) { toast(error.message); })
+        .catch(function (error) { toastError(error); })
         .finally(function () { pending = false; paint(); });
     });
     buttons.push({ state: choice.state, button: button });
@@ -1544,7 +1544,7 @@ function supercliEffortPicker(container, knob, onSave, values, emptyKey) {
             item.setAttribute("aria-selected", active ? "true" : "false");
           });
         })
-        .catch(function (err) { toast(err.message); })
+        .catch(function (err) { toastError(err); })
         .finally(function () { btn.disabled = false; });
     });
     pop.appendChild(row);

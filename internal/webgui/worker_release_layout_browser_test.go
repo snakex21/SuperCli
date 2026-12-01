@@ -32,7 +32,7 @@ func TestWorkerReleaseCompactLayoutNativeBrowser(t *testing.T) {
 				prefix = "/reference/"
 			}
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			fmt.Fprintf(w, `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="%sapp.css"></head><body><script>var fixtureCatalog=%s;</script><script src="/runtime.js"></script><script src="/00-helpers.js"></script><script src="/prelude.js"></script><script src="%s04-transcript.js"></script></body></html>`, prefix, catalog, prefix)
+			fmt.Fprintf(w, `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="%sapp.css"></head><body><script>var fixtureCatalog=%s;</script><script src="/runtime.js"></script><script src="/00-helpers.js"></script><script src="/00b-error-text.js"></script><script src="/prelude.js"></script><script src="%s04-transcript.js"></script></body></html>`, prefix, catalog, prefix)
 		case "/runtime.js":
 			b, _ := sharedUIFS.ReadFile("shared-ui/runtime.js")
 			_, _ = w.Write(b)

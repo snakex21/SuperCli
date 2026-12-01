@@ -84,7 +84,7 @@ sections.skills = function () {
       more.hidden = !items.length || nextOffset >= got.total;
     } catch (error) {
       if (!current(seq)) return;
-      status.textContent = t("common.error") + ": " + error.message;
+      setErrorText(status, error, t("common.error"));
       retry.hidden = false;
       more.hidden = true;
     } finally {
@@ -106,7 +106,7 @@ sections.files = function () { renderFiles(filesCwd); };
 async function renderFiles(dir) {
   var got;
   try { got = await j("/api/files" + (dir ? "?dir=" + encodeURIComponent(dir) : "")); } catch (e) {
-    panelContent.innerHTML = '<div class="note">' + escHtml(e.message) + "</div>";
+    panelContent.replaceChildren(errorEl("div", "note", e));
     return;
   }
   filesCwd = got.dir;
@@ -151,7 +151,7 @@ async function openFileInPanel(path, line) {
 async function openEditor(path, line) {
   var got;
   try { got = await j("/api/file/read?path=" + encodeURIComponent(path)); } catch (e) {
-    toast(e.message);
+    toastError(e);
     return;
   }
   panelContent.innerHTML = "";
@@ -185,7 +185,7 @@ async function openEditor(path, line) {
     try {
       await jpost("/api/file/write", { path: got.path, content: ta.value });
       status.textContent = t("files.saved");
-    } catch (e) { status.textContent = e.message; }
+    } catch (e) { setErrorText(status, e); }
   });
   g.appendChild(save);
   g.appendChild(status);
@@ -391,7 +391,7 @@ sections.about = async function () {
       doctorBody.appendChild(summary);
       registerLanguageRefresh(summary, refreshSummary);
       (report.checks || []).forEach(function (check) { doctorBody.appendChild(createDoctorRow(check)); });
-    } catch (e) { doctorBody.innerHTML = ""; doctorBody.appendChild(el("div", "note", e.message)); }
+    } catch (e) { doctorBody.innerHTML = ""; doctorBody.appendChild(errorEl("div", "note", e)); }
   }
   refreshDoctor.addEventListener("click", runDoctor);
   panelContent.appendChild(gd);

@@ -143,7 +143,7 @@ async function openChatFileLink(target) {
   if (!info.exists) { toast(t("filelink.missing").replace("{path}", info.path || target)); return; }
   var act = async function (action) {
     try { await jpost("/api/file-link", { target: info.path, action: action }); }
-    catch (error) { toast(error.message); }
+    catch (error) { toastError(error); }
   };
   if (info.kind === "dir") { act("open"); return; }
   var choices = [];

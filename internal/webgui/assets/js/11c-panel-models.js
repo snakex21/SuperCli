@@ -3,7 +3,7 @@
 sections.models = async function () {
   var got;
   try { got = await j("/api/models"); } catch (e) {
-    panelContent.innerHTML = '<div class="note">' + escHtml(e.message) + "</div>";
+    panelContent.replaceChildren(errorEl("div", "note", e));
     return;
   }
   panelContent.innerHTML = "";
@@ -84,7 +84,7 @@ sections.models = async function () {
         await jpost("/api/model/visibility", { refs: filtered.map(function (m) { return { provider: m.provider, model: m.id }; }), hidden: hidden });
         await loadModels();
         await sections.models();
-      } catch (e) { toast(e.message); b.disabled = false; }
+      } catch (e) { toastError(e); b.disabled = false; }
     });
     tools.appendChild(b);
     bulkButtons.push({ button: b, hidden: hidden });
@@ -124,7 +124,7 @@ sections.models = async function () {
       bd.addEventListener("click", function () {
         jpost("/api/model/default", { model: m.id, provider: m.provider })
           .then(function () { toast(t("model.defaultSaved").replace("{model}", m.id)); })
-          .catch(function (e) { toast(e.message); });
+          .catch(function (e) { toastError(e); });
       });
       act.appendChild(bd);
       row.appendChild(act);
@@ -164,7 +164,7 @@ sections.runtime = async function () {
 
   var got;
   try { got = await j("/api/providers"); } catch (e) {
-    panelContent.appendChild(el("div", "note", e.message));
+    panelContent.appendChild(errorEl("div", "note", e));
     return;
   }
   if (seq !== runtimeRenderSeq || currentSection !== "runtime") return;
@@ -211,7 +211,7 @@ sections.runtime = async function () {
         row.className = "runtime-row offline";
         state.textContent = t("runtime.offline");
         facts.innerHTML = "";
-        facts.appendChild(runtimeFact(t("common.error"), e.message, ""));
+        facts.appendChild(runtimeFact(t("common.error"), errorText(e), ""));
       } finally { refresh.disabled = false; }
     }
     refresh.addEventListener("click", update);
@@ -223,7 +223,7 @@ sections.runtime = async function () {
       try {
         await j("/api/providers", {method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify({name:p.Name, disabled:toggle.dataset.disabled !== "1"})});
         await loadModels(); await update();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toastError(e); }
       finally { toggle.disabled = false; }
     });
     update();

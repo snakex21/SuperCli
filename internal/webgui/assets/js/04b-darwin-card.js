@@ -74,7 +74,7 @@ function darwinCandidateRow(card, run, c, pos, pending) {
   }
   box.appendChild(head);
   if (c.error) {
-    box.appendChild(el("div", "darwin-cand-error", c.error));
+    box.appendChild(errorEl("div", "darwin-cand-error", c.error));
     return box;
   }
   if (c.diff) {
@@ -132,6 +132,6 @@ async function darwinAction(card, run, action, index) {
     toast(applying ? t("darwin.applied").replace("{n}", index + 1) : t("darwin.discarded"));
   } catch (e) {
     buttons.forEach(function (b) { b.disabled = false; });
-    toast(String((e && e.message) || e));
+    toastError(e);
   }
 }

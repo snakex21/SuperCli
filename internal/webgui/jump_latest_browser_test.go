@@ -36,7 +36,7 @@ func TestJumpToLatestNativeBrowser(t *testing.T) {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			shell := string(index)
 			shell = shell[:strings.Index(shell, "  <script src=")]
-			fmt.Fprint(w, shell, `<script>window.fixtureErrors=[];window.addEventListener('error',e=>fixtureErrors.push(e.message));window.addEventListener('unhandledrejection',e=>fixtureErrors.push(String(e.reason)));</script><script src="/runtime.js"></script><script src="/js/00-helpers.js"></script><script src="/catalog.js"></script><script src="/js/01-i18n.js"></script><script src="/js/02-ui-settings.js"></script><script src="/js/03-markdown.js"></script><script src="/js/03b-highlight.js"></script><script src="/js/04-transcript.js"></script><script src="/js/05-chat.js"></script><script src="/js/08-sessions.js"></script><script src="/fixture.js"></script></body></html>`)
+			fmt.Fprint(w, shell, `<script>window.fixtureErrors=[];window.addEventListener('error',e=>fixtureErrors.push(e.message));window.addEventListener('unhandledrejection',e=>fixtureErrors.push(String(e.reason)));</script><script src="/runtime.js"></script><script src="/js/00-helpers.js"></script><script src="/js/00b-error-text.js"></script><script src="/catalog.js"></script><script src="/js/01-i18n.js"></script><script src="/js/02-ui-settings.js"></script><script src="/js/03-markdown.js"></script><script src="/js/03b-highlight.js"></script><script src="/js/04-transcript.js"></script><script src="/js/05-chat.js"></script><script src="/js/08-sessions.js"></script><script src="/fixture.js"></script></body></html>`)
 		case "/runtime.js":
 			w.Header().Set("Content-Type", "text/javascript")
 			b, _ := sharedUIFS.ReadFile("shared-ui/runtime.js")

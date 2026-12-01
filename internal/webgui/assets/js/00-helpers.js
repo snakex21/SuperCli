@@ -154,12 +154,37 @@ function jpost(url, body) {
 }
 
 var toastTimer = null;
-function toast(msg) {
-  var t = $("#toast");
-  t.textContent = msg;
-  t.classList.add("show");
+// toast(text) or toast(text, {detail, retry}): detail is shown under an
+// expandable "Details" (raw server text), retry adds a button. An Error goes
+// through toastError, so raw English never becomes the headline.
+function toast(msg, options) {
+  if (msg && typeof msg === "object" && "message" in msg && typeof toastError === "function") { toastError(msg); return; }
+  options = options || {};
+  var box = $("#toast");
+  box.replaceChildren();
+  box.appendChild(el("span", "toast-text", msg == null ? "" : String(msg)));
+  var rich = !!(options.detail || options.retry);
+  if (options.retry) {
+    var retry = el("button", "toast-retry", t("error.retry"));
+    retry.type = "button";
+    retry.addEventListener("click", function () { box.classList.remove("show"); options.retry(); });
+    box.appendChild(retry);
+  }
+  if (options.detail) {
+    var details = el("details", "toast-details");
+    details.appendChild(el("summary", "", t("error.details")));
+    details.appendChild(el("div", "toast-detail", String(options.detail)));
+    box.appendChild(details);
+  }
+  box.classList.toggle("rich", rich);
+  box.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
+  var hide = function () {
+    // An open "Details" or the pointer over the toast keeps it up.
+    if (box.matches && (box.matches(":hover") || box.querySelector("details[open]"))) { toastTimer = setTimeout(hide, 1500); return; }
+    box.classList.remove("show");
+  };
+  toastTimer = setTimeout(hide, rich ? 8000 : 2600);
 }
 
 var activeAppDialog = null;

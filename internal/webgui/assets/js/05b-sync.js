@@ -71,7 +71,7 @@ function resumeWakeHeld() {
     renderWakeHeld();
     return true;
   }, function (error) {
-    if (typeof toast === "function") toast(t("background.resumeFailed") + (error && error.message ? ": " + error.message : ""));
+    if (typeof toast === "function") toastError(error, {prefix: t("background.resumeFailed")});
     return false;
   }).finally(function () { if (btn) btn.disabled = false; });
 }
@@ -349,7 +349,7 @@ function syncMakeRun(info) {
     tool: info.tool || "", steps: info.steps || 0, tok_in: info.tok_in || 0, tok_out: info.tok_out || 0,
     auto: !!info.auto, accepted: true, detached: true, attached: false, userSeq: 0, events: [], current: null, start: info.started_at_ms > 0 ? info.started_at_ms - syncClockOffsetMS : Date.now(), startedAtMS: info.started_at_ms || 0};
   run.abortCtl = {abort: function () {
-    jpost("/api/sync/stop", {session_id: run.sessionID, turn_id: run.turnID}).catch(function (error) { toast(error.message); });
+    jpost("/api/sync/stop", {session_id: run.sessionID, turn_id: run.turnID}).catch(function (error) { toastError(error); });
   }};
   run.reattach = function () {
     run.detached = false;

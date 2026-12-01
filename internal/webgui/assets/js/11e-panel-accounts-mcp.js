@@ -103,7 +103,7 @@ function accountsGroupLabel(key) {
   return label;
 }
 function accountsErrorNote(key, error) {
-  var note = el("div", "note", error && error.message || String(error));
+  var note = errorEl("div", "note", error);
   note.setAttribute("data-patch-key", key);
   return note;
 }
@@ -158,7 +158,7 @@ function accountActionButton(key, cls, run) {
   button.type = "button";
   button.addEventListener("click", async function () {
     button.disabled = true;
-    try { await run(); } catch (e) { toast(e.message); }
+    try { await run(); } catch (e) { toastError(e); }
     if (button.isConnected) button.disabled = false;
   });
   return button;
@@ -240,7 +240,7 @@ function claudeAccountRow(a) {
     if (toggle) act.appendChild(toggle);
     if (a.logged_in) act.appendChild(accountActionButton("acct.refreshTok", "", async function () {
       var res = await jpost("/api/claude/refresh", {account: label});
-      toast(res && res.ok === false && res.usage_error ? res.usage_error : t("common.ok"));
+      if (res && res.ok === false && res.usage_error) toastError(res.usage_error); else toast(t("common.ok"));
       refreshClaudeAccountViews();
     }));
     else {
@@ -288,7 +288,7 @@ function codexAccountsNodes(data) {
       var res = await jpost("/api/codex/login", {add: true});
       if (res && res.started) watchCodexLogin(res.label);
       else if (res && res.busy) toast(t("acct.loggingIn"));
-    } catch (e) { toast(e.message); }
+    } catch (e) { toastError(e); }
     sections.accounts();
   }));
   return [g, renderCodexUsageDashboard(got, sections.accounts)];
@@ -321,13 +321,13 @@ function codexAccountRow(a) {
     if (toggle) act.appendChild(toggle);
     var br = i18nEl("button", "", "acct.refreshTok");
     br.addEventListener("click", async function () {
-      try { await jpost("/api/codex/refresh", { label: a.label }); toast(t("common.ok")); } catch (e) { toast(e.message); }
+      try { await jpost("/api/codex/refresh", { label: a.label }); toast(t("common.ok")); } catch (e) { toastError(e); }
       sections.accounts();
     });
     act.appendChild(br);
     var bo = i18nEl("button", "danger", "acct.delete");
     bo.addEventListener("click", async function () {
-      try { await jpost("/api/codex/logout", { label: a.label }); } catch (e) { toast(e.message); }
+      try { await jpost("/api/codex/logout", { label: a.label }); } catch (e) { toastError(e); }
       sections.accounts();
       if (typeof loadModels === "function") loadModels();
     });
@@ -338,7 +338,7 @@ function codexAccountRow(a) {
       try {
         var res = await jpost("/api/codex/login", { label: a.label });
         if (!res || res.started !== false) watchCodexLogin(a.label);
-      } catch (e) { toast(e.message); }
+      } catch (e) { toastError(e); }
       sections.accounts();
     });
     act.appendChild(bl);
@@ -377,13 +377,13 @@ async function pollCodexLogin() {
       try { await jpost("/api/codex/usage", {label: watch.label}); } catch (e) {}
       // Done: the account appears in the list (no separate screen or model
       // picker; the model is chosen in the model picker as usual).
-    } else if (account.login_error) toast(t("common.error") + ": " + account.login_error);
+    } else if (account.login_error) toastError(account.login_error);
     if (currentSection === "accounts" && !overlay.hidden) sections.accounts();
     return;
   }
   if (!account && failure && !pending) {
     codexLoginWatch = null;
-    toast(t("common.error") + ": " + failure);
+    toastError(failure);
     if (currentSection === "accounts" && !overlay.hidden) sections.accounts();
     return;
   }
@@ -488,13 +488,13 @@ function renderAccountUsageDashboard(spec) {
       var live = (button.closest && button.closest("[data-usage-provider]")) || root;
       try {
         var updated = await run();
-        if (updated && updated.ok === false) toast(updated.error || updated.usage_error || t("common.error"));
+        if (updated && updated.ok === false) toastError(updated.error || updated.usage_error || "");
         if (live.isConnected) {
           if (spec.onUpdated) await spec.onUpdated();
           else if (spec.rerender && typeof patchDomInPlace === "function") patchDomInPlace(live, spec.rerender(updated));
           else if (spec.rerender) live.replaceWith(spec.rerender(updated));
         }
-      } catch (error) { if (live.isConnected) toast(error.message); }
+      } catch (error) { if (live.isConnected) toastError(error); }
       if (button.isConnected) button.disabled = false;
     });
     return button;
@@ -542,7 +542,7 @@ function renderAccountUsageDashboard(spec) {
     if (meta) card.appendChild(el("div", "codex-usage-meta", meta));
     if (account.captured_at) card.appendChild(el("div", "codex-usage-meta account-usage-captured", t("acct.usage.captured").replace("{time}", fmtDateTime(account.captured_at))));
     if (account.notice) card.appendChild(account.notice);
-    if (account.error) card.appendChild(el("div", "codex-usage-error", account.error));
+    if (account.error) card.appendChild(errorEl("div", "codex-usage-error", account.error));
     (account.windows || []).forEach(function (window) {
       var row = el("div", "codex-usage-window" + (window.stale ? " stale" : ""));
       row.appendChild(el("div", "codex-usage-window-label", window.label));
@@ -680,7 +680,7 @@ sections.mcp = function () { renderMcpList(); };
 async function renderMcpList() {
   var got;
   try { got = await j("/api/mcp/servers"); } catch (e) {
-    panelContent.innerHTML = '<div class="note">' + escHtml(e.message) + "</div>";
+    panelContent.replaceChildren(errorEl("div", "note", e));
     return;
   }
   panelContent.innerHTML = "";
@@ -689,7 +689,7 @@ async function renderMcpList() {
   var openPackages = i18nEl("button", "g-act", "mcp.openPackages");
   openPackages.addEventListener("click", async function () {
     try { await jpost("/api/mcp/folder", {}); }
-    catch (e) { toast(e.message); }
+    catch (e) { toastError(e); }
   });
   portableLabel.appendChild(openPackages);
   portable.appendChild(portableLabel);
@@ -705,7 +705,7 @@ async function renderMcpList() {
     main.appendChild(title);
     if (p.description) main.appendChild(el("div", "lr-desc", p.description));
     main.appendChild(el("div", "lr-sub", p.manifest || "manifest.toml"));
-    if (p.error) main.appendChild(el("div", "mcp-package-error", p.error));
+    if (p.error) main.appendChild(errorEl("div", "mcp-package-error", p.error));
     row.appendChild(main);
     var state = p.running ? t("mcp.running") : (p.available ? t("mcp.ready") : (p.enabled ? t("mcp.unavailable") : t("mcp.disabled")));
     var badge = el("span", "mcp-state " + (p.running ? "running" : (p.available ? "ready" : "error")), state);
@@ -729,7 +729,7 @@ async function renderMcpList() {
     b.dataset.mode = mode;
     b.addEventListener("click", async function () {
       try { await jpost("/api/mcp/image_mode", { mode: mode }); }
-      catch (e) { toast(e.message); return; }
+      catch (e) { toastError(e); return; }
       renderMcpList();
     });
     imageSeg.appendChild(b);
@@ -757,7 +757,7 @@ async function renderMcpList() {
     var act = el("div", "lr-act");
     var bx = i18nEl("button", "danger", "common.remove");
     bx.addEventListener("click", async function () {
-      try { await jpost("/api/mcp/remove", { name: s.name }); } catch (e) { toast(e.message); }
+      try { await jpost("/api/mcp/remove", { name: s.name }); } catch (e) { toastError(e); }
       renderMcpList();
     });
     act.appendChild(bx);
@@ -803,7 +803,7 @@ async function renderMcpList() {
         env: env,
       });
       renderMcpList();
-    } catch (err) { toast(err.message); }
+    } catch (err) { toastError(err); }
   });
   ga.appendChild(form);
   panelContent.appendChild(ga);
@@ -842,7 +842,7 @@ function renderMcpJSON(servers) {
       }
       status.textContent = t("common.ok");
       renderMcpList();
-    } catch (e) { status.textContent = e.message; }
+    } catch (e) { setErrorText(status, e); }
   });
   g.appendChild(save);
   g.appendChild(status);

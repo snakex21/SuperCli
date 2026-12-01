@@ -385,7 +385,7 @@ async function pickAttachments() {
     var got = await j("/api/file-picker");
     addAttachmentPaths(got.paths || []);
   } catch (e) {
-    toast(t("composer.attachFailed") + ": " + e.message);
+    toastError(e, {prefix: t("composer.attachFailed")});
   } finally {
     button.disabled = false;
   }
@@ -425,7 +425,7 @@ async function moveQueuedTask(item, position) {
     promptQueue.forEach(function (queued, index) { queued.position = index + 1; });
     renderPromptQueue();
   } catch (e) {
-    toast(e.message);
+    toastError(e);
     renderPromptQueue();
   }
 }
@@ -557,7 +557,7 @@ async function saveQueuedTaskEdit() {
   } catch (e) {
     failed = true;
     if (queueEdit === edit && syncQueueEditor()) {
-      edit.error.textContent = e.message; toast(e.message); await loadPromptQueue();
+      setErrorText(edit.error, e); toastError(e); await loadPromptQueue();
     } else { queueAutoDrain = null; }
   } finally {
     edit.saving = false;
@@ -596,7 +596,7 @@ async function mergeQueuedMessages(send, automatic) {
     closeQueueEditor(queueEdit, false);
     sendMerged = send && !streaming && !!promptQueue[0];
     return true;
-  } catch (e) { if (epoch === projectEpoch) { pauseQueue = true; toast(e.message); await loadPromptQueue(); } return false; }
+  } catch (e) { if (epoch === projectEpoch) { pauseQueue = true; toastError(e); await loadPromptQueue(); } return false; }
   finally { queueMerging = false; renderPromptQueue(); if (sendMerged && queueDrainScopeValid(operationScope) && !pauseQueue && !streaming) runQueuedTask(promptQueue[0], false); }
 }
 function appendQueueEditor(edit) {
@@ -660,7 +660,7 @@ function appendQueueEditor(edit) {
     try { await uploadAttachmentFiles(selected, key, edit); }
     catch (e) {
       if (queueEdit === edit && syncQueueEditor()) {
-        error.textContent = t("composer.attachFailed") + ": " + e.message; toast(error.textContent);
+        setErrorText(error, e, t("composer.attachFailed")); toastError(e, {prefix: t("composer.attachFailed")});
       }
     }
     finally { edit.uploading = false; if (queueEdit === edit && syncQueueEditor()) refresh(); }
@@ -890,7 +890,7 @@ async function enqueuePrompt(text, attachments) {
     promptQueue.push(q);
     pauseQueue = false;
     renderPromptQueue();
-  } catch (e) { toast(e.message); return false; }
+  } catch (e) { toastError(e); return false; }
   setRunState("running", promptQueue.length + " · " + t("composer.queued"));
   return true;
 }
@@ -936,7 +936,7 @@ async function loadWorkers() {
     }
   } catch (e) {
     host.textContent = "";
-    host.appendChild(el("div", "side-empty", e.message));
+    host.appendChild(errorEl("div", "side-empty", e));
   }
 }
 // Rows are keyed by worker id and updated in place on every refresh (live
@@ -979,7 +979,7 @@ function renderWorkers(workers) {
       row._stop = i18nEl("button", "queue-action", "task.stopWorker");
       row._stop.addEventListener("click", async function () {
         try { await jpost("/api/workers", { id: row.dataset.workerId, action: "stop" }); await loadWorkers(); }
-        catch (e) { toast(e.message); }
+        catch (e) { toastError(e); }
       });
       registerLanguageRefresh(row._meta, function () { if (row._worker) row._meta.textContent = workerMetaText(row._worker, row._state); });
     }
@@ -1024,7 +1024,7 @@ async function removeQueuedTask(id, keepAttachments, ownsView) {
       renderPromptQueue();
     }
     return true;
-  } catch (e) { if (!ownsView || ownsView()) toast(e.message); return false; }
+  } catch (e) { if (!ownsView || ownsView()) toastError(e); return false; }
 }
 function isQueuedTaskTransition(item) {
   var selected = pendingImmediate || queueDispatchItem;
@@ -1085,7 +1085,7 @@ async function dispatchQueuedTask(item, automatic) {
     launched = true;
     sendPrompt(item.text, item.attachments || [], item.draft || null, item, scope);
   } catch (e) {
-    toast(e.message);
+    toastError(e);
   } finally {
     if (!launched) {
       restoreUnsentAfterRun(item);
@@ -1245,7 +1245,7 @@ async function loadSideGoal(silent) {
     if (seq !== sideGoalSeq || silent) return;
     host.removeAttribute("aria-busy");
     host.innerHTML = "";
-    host.appendChild(el("div", "side-empty", e.message));
+    host.appendChild(errorEl("div", "side-empty", e));
   }
 }
 $("#reload-tasks").addEventListener("click", function () { loadPromptQueue(); loadWorkers(); });
@@ -1478,7 +1478,7 @@ async function sendPrompt(text, attachments, draft, queuedItem, dispatchScope) {
     jpost("/api/sync/stop", {session_id: run.sessionID, turn_id: turnID}).then(function () {
       stopDelivered = true;
       disconnectTransport();
-    }).catch(function (error) { toast(error.message); }).finally(function () { stopInFlight = false; });
+    }).catch(function (error) { toastError(error); }).finally(function () { stopInFlight = false; });
   }
   run.abortCtl.abort = function () { run.stopRequested = true; stopServerRun(); };
   var draftAccepted = false, requestAccepted = false, acceptanceUncertain = false;
@@ -1708,7 +1708,7 @@ async function sendPrompt(text, attachments, draft, queuedItem, dispatchScope) {
       addEventLine(t("chat.stopped"), "", "stop");
       setRunState(pendingImmediate ? "running" : "idle", t(pendingImmediate ? "composer.sendingQueued" : "composer.stopped"));
     } else {
-      var message = e && e.message || (typeof e === "string" ? e : "");
+      var message = (typeof e === "string" ? e : e && e.message) ? errorText(e) : "";
       addEventLine(t("chat.connError") + (message ? ": " + message : ""), "error");
       setRunState("idle", t("chat.connError"));
     }
@@ -1736,7 +1736,7 @@ async function sendPrompt(text, attachments, draft, queuedItem, dispatchScope) {
       if (run.sessionID && !run.aborted && (run.failure || !run.terminal)) {
         var failure = run.failure || { type: "error", err: t("chat.streamEnded") };
         failedRuns[run.sessionID] = failure;
-        if (run.sessionID !== activeSessionID || streaming) toast(t("common.error") + ": " + chatErrorText(failure));
+        if (run.sessionID !== activeSessionID || streaming) toastError(chatErrorText(failure), {prefix: t("common.error")});
       }
       loadSessions();
       // A view that opened this conversation while it ran shows the saved end.
@@ -2081,7 +2081,7 @@ function showQuestion(q) {
     submit.disabled = true; cancel.disabled = true;
     jpost("/api/question/answer", { id: q.id, selected: selected, custom: own, cancelled: !!cancelled })
       .then(function () { closeQuestionOverlay(q.id); setRunState("running", t(activeQuestionOverlay ? "question.waiting" : "composer.working")); })
-      .catch(function (e) { error.textContent = e.message; submit.disabled = false; cancel.disabled = false; });
+      .catch(function (e) { setErrorText(error, e); submit.disabled = false; cancel.disabled = false; });
   }
   panel.addEventListener("submit", function (e) { e.preventDefault(); answer(false); });
   cancel.addEventListener("click", function () { answer(true); });
@@ -2203,7 +2203,7 @@ promptEl.addEventListener("paste", function (event) {
   if (!files.length) return;
   if (!event.clipboardData.getData("text/plain")) event.preventDefault();
   uploadAttachmentFiles(files, "composer.pasted").catch(function (error) {
-    toast(t("composer.attachFailed") + ": " + error.message);
+    toastError(error, {prefix: t("composer.attachFailed")});
   });
 });
 $("#composer").addEventListener("dragover", function (event) {
@@ -2220,7 +2220,7 @@ $("#composer").addEventListener("drop", function (event) {
   if (!event.dataTransfer || !event.dataTransfer.files.length) return;
   event.preventDefault();
   uploadAttachmentFiles(event.dataTransfer.files, "composer.dropped").catch(function (error) {
-    toast(t("composer.attachFailed") + ": " + error.message);
+    toastError(error, {prefix: t("composer.attachFailed")});
   });
 });
 $$(".welcome .hints button").forEach(function (b) {

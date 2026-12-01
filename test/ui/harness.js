@@ -459,6 +459,23 @@ export function createSandbox(context = {}) {
       return message.replace(/\{([a-z_]+)\}/g, (all, name) => vars && Object.hasOwn(vars, name) ? String(vars[name]) : all);
     };
   }
+  // Error helpers (01-i18n.js) for modules loaded without it: an English UI,
+  // where an error's own text is shown as it is.
+  if (!('localizeError' in context)) context.localizeError = err => ({
+    text: String(err && typeof err === 'object' && 'message' in err ? err.message : (err ?? '')).trim(), detail: ''});
+  if (!('errorText' in context)) context.errorText = err => context.localizeError(err).text;
+  if (!('setErrorText' in context)) context.setErrorText = (node, err, prefix) => {
+    node.textContent = (prefix ? prefix + ': ' : '') + context.errorText(err);
+    return node;
+  };
+  if (!('errorEl' in context)) context.errorEl = (tag, cls, err, prefix) => {
+    const make = typeof context.el === 'function' ? context.el : (t, c) => { const n = document.createElement(t); if (c) n.className = c; return n; };
+    return context.setErrorText(make(tag, cls), err, prefix);
+  };
+  if (!('toastError' in context)) context.toastError = (err, options) => {
+    const text = (options?.prefix ? options.prefix + ': ' : '') + context.errorText(err);
+    if (typeof context.toast === 'function') context.toast(text);
+  };
   const candidate = nativeWindow(context) ? context : nativeWindow(context.window) ? context.window : null;
   const frame = candidate && frameForWindow.get(candidate) || newFrame();
   const realm = frame.realm, bound = new Map();

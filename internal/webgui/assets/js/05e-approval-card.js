@@ -193,7 +193,7 @@ function showApprovalCard(q) {
       if (hadFocus || document.activeElement === document.body) restoreFocus();
       if (followAfterAnswer) smartScroll(true);
     }).catch(function (e) {
-      error.textContent = e.message;
+      setErrorText(error, e);
       buttons.forEach(function (b) { b.disabled = false; });
       if (hadFocus) deny.focus();
       if (row && row.classList.contains("running")) markRow(a.tool, "pending");

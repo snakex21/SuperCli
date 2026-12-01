@@ -54,11 +54,11 @@ func TestPhoneCaptureNativeBrowser(t *testing.T) {
 				switch r.URL.Path {
 				case "/":
 					w.Header().Set("Content-Type", "text/html; charset=utf-8")
-					fmt.Fprintf(w, `%s<script>var fixtureCatalog=%s;</script><script src="/fixture.js"></script><script src="/runtime.js"></script><script>var superCliUI=window.SuperCliUI;</script><script src="/js/05-chat.js"></script><script src="/js/05d-phone-capture.js"></script></body></html>`, shell, catalog)
+					fmt.Fprintf(w, `%s<script>var fixtureCatalog=%s;</script><script src="/fixture.js"></script><script src="/runtime.js"></script><script>var superCliUI=window.SuperCliUI;</script><script src="/js/00b-error-text.js"></script><script src="/js/05-chat.js"></script><script src="/js/05d-phone-capture.js"></script></body></html>`, shell, catalog)
 				case "/fixture.js":
 					w.Header().Set("Content-Type", "text/javascript")
 					fmt.Fprint(w, queueEditBrowserPrelude, `
-var activeWorkspacePath='fixture';var fixtureErrors=[];window.addEventListener('error',e=>fixtureErrors.push(e.message));window.addEventListener('unhandledrejection',e=>fixtureErrors.push(String(e.reason)));var fixtureToasts=[];function toast(message){fixtureToasts.push(message);};
+var activeWorkspacePath='fixture';var fixtureErrors=[];window.addEventListener('error',e=>fixtureErrors.push(e.message));window.addEventListener('unhandledrejection',e=>fixtureErrors.push(String(e.reason)));var fixtureToasts=[];function toast(message,options){fixtureToasts.push(message+(options&&options.detail?" ["+options.detail+"]":""));};
 `)
 				case "/api/attachment/upload":
 					if err := r.ParseMultipartForm(1 << 20); err != nil {

@@ -65,7 +65,7 @@ async function loadModels() {
     return got;
   } catch (e) {
     if (seq !== modelsLoadSeq) return;
-    if (!modelCache.length) $("#model-list").innerHTML = '<div class="side-empty">' + escHtml(e.message) + "</div>";
+    if (!modelCache.length) $("#model-list").replaceChildren(errorEl("div", "side-empty", e));
   }
 }
 
@@ -137,7 +137,7 @@ function saveActiveModelContext() {
       toast(t("model.contextSaved") + ": " + active.provider + " / " + active.id + " = " + contextBudgetText(active.manual_context_length));
       if (active.id === activeModelID && active.provider === activeProviderID && typeof renderStats === "function") renderStats();
     })
-    .catch(function (err) { toast(err.message || t("model.contextInvalid")); })
+    .catch(function (err) { toastError(err && err.message ? err : t("model.contextInvalid")); })
     .finally(function () { button.disabled = false; });
 }
 
@@ -177,7 +177,7 @@ function renderModelList(filter) {
       e.stopPropagation();
       jpost("/api/model/default", { model: m.id, provider: m.provider })
         .then(function () { toast(t("model.defaultSaved").replace("{model}", m.id)); })
-        .catch(function (err) { toast(err.message); });
+        .catch(function (err) { toastError(err); });
     });
     act.appendChild(bd);
     var bh = i18nEl("button", "", "model.hide");
@@ -198,7 +198,7 @@ function renderModelList(filter) {
           showSelectedModel(result.model || m.id, m.provider);
           loadReasoning(); loadModels(); checkHealth();
         })
-        .catch(function (err) { toast(err.message); });
+        .catch(function (err) { toastError(err); });
     });
     list.appendChild(row);
   });
@@ -315,7 +315,7 @@ $("#reasoning-options").addEventListener("click", async function (e) {
       if (saved) Object.assign(saved, got.session);
     }
     if (epoch === projectEpoch && sessionID === activeSessionID) renderReasoning(got);
-    if (got.warning) toast(got.warning);
+    if (got.warning) toast(localizeSystemText(got.warning));
   });
   // Sending a prompt or restoring another session waits for this mutation;
   // it must not use the previous effort while the click is still being saved.
@@ -323,7 +323,7 @@ $("#reasoning-options").addEventListener("click", async function (e) {
   try {
     await saving;
   } catch (err) {
-    toast(err.message);
+    toastError(err);
     await loadModels();
   } finally {
     reasoningSaving = false;

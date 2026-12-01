@@ -75,7 +75,7 @@
         // Shared upload owns staging, media processing and attachment rendering.
         await uploadAttachmentFiles(files, "composer.attach");
       } catch (error) {
-        if (current(selected.scope)) toast(t("composer.attachFailed") + ": " + error.message);
+        if (current(selected.scope)) toastError(error, {prefix: t("composer.attachFailed")});
       } finally {
         busy = false; button.disabled = false; button.removeAttribute("aria-busy");
       }

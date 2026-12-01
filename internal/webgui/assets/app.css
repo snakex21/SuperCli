@@ -2127,6 +2127,15 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
   opacity: 0; pointer-events: none; transition: opacity 0.15s;
 }
 .toast.show { opacity: 1; }
+/* An error toast with Retry and Details grows upwards from the same bottom
+   edge and takes clicks while it is shown. */
+.toast.rich { transform: translate(-50%, calc(-100% + 34px)); max-width: min(560px, calc(100vw - 32px)); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.toast.rich.show { pointer-events: auto; }
+.toast .toast-retry { font-size: var(--fs-xs); padding: 2px 10px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--text); }
+.toast .toast-retry:hover { border-color: var(--accent); }
+.toast .toast-details { flex: 1 1 100%; font-size: var(--fs-xs); color: var(--faint); }
+.toast .toast-details summary { cursor: pointer; }
+.toast .toast-detail { margin-top: 4px; font-family: var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30vh; overflow: auto; }
 
 /* SuperCli-owned edit and confirmation dialogs. */
 .app-dialog-overlay {

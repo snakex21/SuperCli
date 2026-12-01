@@ -26,7 +26,7 @@ func claudeAccountsTestServer(t *testing.T, globals string) *httptest.Server {
 		t.Fatal(err)
 	}
 	var scripts []byte
-	for _, name := range []string{"07a-subscription-usage.js", "11da-panel-claude.js", "11e-panel-accounts-mcp.js"} {
+	for _, name := range []string{"00b-error-text.js", "07a-subscription-usage.js", "11da-panel-claude.js", "11e-panel-accounts-mcp.js"} {
 		b, err := assetsFS.ReadFile("assets/js/" + name)
 		if err != nil {
 			t.Fatal(err)
@@ -58,7 +58,7 @@ function j(url,opts){requests.push(url+' '+(opts&&opts.method||'GET'));
   if(opts&&opts.signal)opts.signal.addEventListener('abort',function(){var e=new Error('aborted');e.name='AbortError';reject(e);});});
  return Promise.reject(new Error('unexpected '+url));}
 function jpost(url,body){posts.push(url+' '+JSON.stringify(body));return new Promise(function(resolve){answers.push(resolve);});}
-function toast(message){notices.push(message);}function loadModels(){modelsLoaded++;return Promise.resolve();}
+function toast(message,options){notices.push(message+(options&&options.detail?' ['+options.detail+']':''));}function loadModels(){modelsLoaded++;return Promise.resolve();}
 function renderStats(){statsRenders++;return Promise.resolve();}function openPanel(name){panelsOpened.push(name);}
 %s
 </script>`, catalog, globals, scripts)
@@ -137,7 +137,7 @@ func TestClaudeLoginNativeBrowser(t *testing.T) {
 
  // A sign-in that saved the account but could not finish setup says why.
  startClaudeLogin({add:true});await settle();finishLogin({logged_in:true,setup_error:'models unavailable'});await settle();
- check(notices.slice(-2).join('|')===catalog['claude.connected']+'|models unavailable','setup error not shown: '+notices.join('|'));
+ check(notices.slice(-2).join('|')===catalog['claude.connected']+'|'+catalog['error.generic']+' [models unavailable]','setup error not shown: '+notices.join('|'));
 
  // Statistics' "sign in again" opens the Claude tab and starts the sign-in.
  overlay.hidden=true;

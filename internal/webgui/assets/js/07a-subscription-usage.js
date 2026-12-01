@@ -1,5 +1,13 @@
 "use strict";
 
+// "Could not refresh usage: …" with the server's text localized; the raw
+// text is the tooltip.
+function subscriptionErrorNode(error) {
+  var shown = localizeError(String(error).slice(0, 160));
+  var node = el("span", "subscription-window-meta subscription-error", t("subscription.fetchError").replace("{error}", shown.text));
+  if (shown.detail) node.title = shown.detail;
+  return node;
+}
 function subscriptionPercent(value) {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100 ? value : null;
 }
@@ -130,7 +138,8 @@ async function redeemResetCreditFlow(account) {
     return res && res.code || "";
   } catch (e) {
     // Kept: a retry sends the same redeem id.
-    toast(t("reset.failed").replace("{error}", e.message));
+    var shown = localizeError(e);
+    toast(t("reset.failed").replace("{error}", shown.text), {detail: shown.detail});
     return "";
   }
 }
@@ -307,7 +316,7 @@ function renderSubscriptionSummary(accounts, compact) {
       relogin.addEventListener("click", signIn);
       relogin.addEventListener("keydown", signIn);
       card.appendChild(relogin);
-    } else if (account.error) card.appendChild(el("span", "subscription-window-meta subscription-error", t("subscription.fetchError").replace("{error}", String(account.error).slice(0, 160))));
+    } else if (account.error) card.appendChild(subscriptionErrorNode(account.error));
     root.appendChild(card);
   });
   return root;

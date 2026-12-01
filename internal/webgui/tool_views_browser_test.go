@@ -21,7 +21,7 @@ func TestToolViewsNativeBrowser(t *testing.T) {
 		switch r.URL.Path {
 		case "/":
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			fmt.Fprintf(w, `<!doctype html><html><head><link rel="stylesheet" href="/app.css"></head><body><script>var fixtureCatalog=%s;</script><script src="/runtime.js"></script><script src="/js/00-helpers.js"></script><script src="/prelude.js"></script><script src="/js/03b-highlight.js"></script><script src="/js/04-transcript.js"></script><script src="/js/04c-tool-views.js"></script><script>window.fixtureReady=true;</script></body></html>`, pl)
+			fmt.Fprintf(w, `<!doctype html><html><head><link rel="stylesheet" href="/app.css"></head><body><script>var fixtureCatalog=%s;</script><script src="/runtime.js"></script><script src="/js/00-helpers.js"></script><script src="/js/00b-error-text.js"></script><script src="/prelude.js"></script><script src="/js/03b-highlight.js"></script><script src="/js/04-transcript.js"></script><script src="/js/04c-tool-views.js"></script><script>window.fixtureReady=true;</script></body></html>`, pl)
 		case "/runtime.js":
 			w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
 			b, _ := sharedUIFS.ReadFile("shared-ui/runtime.js")

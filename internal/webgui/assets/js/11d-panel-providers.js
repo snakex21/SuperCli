@@ -103,7 +103,7 @@ async function renderProvidersList() {
     got = await j("/api/providers?lang=" + encodeURIComponent(ui.lang));
     accountSummary = await providerAccountsSummary(got.providers || []);
   } catch (e) {
-    panelContent.innerHTML = '<div class="note">' + escHtml(e.message) + "</div>";
+    panelContent.replaceChildren(errorEl("div", "note", e));
     return;
   }
   panelContent.innerHTML = "";
@@ -135,7 +135,7 @@ async function renderProvidersList() {
       try {
         await j("/api/providers", { method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify({name:p.Name, disabled:!p.Disabled}) });
         await loadModels(); await renderProvidersList();
-      } catch (e) { toast(e.message); }
+      } catch (e) { toastError(e); }
     });
     act.appendChild(bt);
     var bs = i18nEl("button", "", "common.scan");
@@ -144,8 +144,8 @@ async function renderProvidersList() {
       bs.textContent = "…";
       try {
         var res = await jpost("/api/provider/scan?name=" + encodeURIComponent(p.Name), {});
-        toast(res.error ? res.error : tn("prov.modelCount", providerModelCount(res.models)));
-      } catch (e) { toast(e.message); }
+        if (res.error) toastError(res.error); else toast(tn("prov.modelCount", providerModelCount(res.models)));
+      } catch (e) { toastError(e); }
       renderProvidersList();
     });
     act.appendChild(bs);
@@ -226,7 +226,7 @@ function startProviderRename(row, main, act, p) {
       await renderProvidersList();
     } catch (err) {
       ok.disabled = false;
-      note.textContent = t("prov.renameFailed") + ": " + err.message;
+      setErrorText(note, err, t("prov.renameFailed"));
     }
   });
   inp.focus();
@@ -262,7 +262,7 @@ async function confirmProviderRemove(row, main, act, p) {
       renderProvidersList();
     } catch (e) {
       yes.disabled = no.disabled = false;
-      toast(e.message);
+      toastError(e);
     }
   });
   no.focus();
@@ -321,7 +321,7 @@ function renderProviderLogoPicker(parent, existing) {
       existing.Logo = data.logo || null;
       status.textContent = t("prov.logoSaved");
       paint();
-    } catch (e) { status.textContent = e.message; }
+    } catch (e) { setErrorText(status, e); }
   }
   var auto = el("button", "provider-logo-choice provider-logo-auto", t("prov.logoAuto"));
   auto.type = "button";
@@ -596,7 +596,7 @@ function renderProviderForm(templates, existing, selectedTemplate) {
           // actually stored without exposing it in the general PUT response.
           await loadStoredKey(body.api_key);
         }
-        status.textContent = res.scan_error ? "scan: " + res.scan_error : t("common.ok") + " · " + (tn("prov.modelCount", providerModelCount(res.models)));
+        if (res.scan_error) setErrorText(status, res.scan_error); else { status.textContent = t("common.ok") + " · " + (tn("prov.modelCount", providerModelCount(res.models))); status.title = ""; }
       } else {
         var res2 = await jpost("/api/providers", {
           name: nameI.value.trim(), type: typeI.value, base_url: urlI.value.trim(), api_key: keyI.value, model: modelI.value.trim(),
@@ -609,7 +609,7 @@ function renderProviderForm(templates, existing, selectedTemplate) {
         await renderProvidersList();
       }
     } catch (err) {
-      status.textContent = existing ? err.message : t("prov.addFailed") + ": " + err.message;
+      setErrorText(status, err, existing ? "" : t("prov.addFailed"));
     }
   });
   if (existing) renderProviderLogoPicker(form, existing);

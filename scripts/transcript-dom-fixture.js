@@ -11,7 +11,7 @@ export default function transcriptDOM(root = sourcePath('scripts', '..'), overri
     setTimeout(){return 1},clearTimeout(){},t:key=>key, ui:{}, runToolCount:0,
   };
   createSandbox(c);
-  for (const name of ['shared-ui/runtime.js','assets/js/00-helpers.js','assets/js/03-markdown.js','assets/js/04-transcript.js','assets/js/08-sessions.js']) {
+  for (const name of ['shared-ui/runtime.js','assets/js/00-helpers.js','assets/js/00b-error-text.js','assets/js/03-markdown.js','assets/js/04-transcript.js','assets/js/08-sessions.js']) {
     const source = overrides[name.slice(name.lastIndexOf('/') + 1)] || readSource(sourcePath(root,'internal/webgui',name),'utf8');
     runScript(source,c);
   }

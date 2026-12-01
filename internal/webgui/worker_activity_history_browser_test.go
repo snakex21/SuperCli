@@ -55,7 +55,7 @@ func TestWorkerUIHistoryNativeBrowser(t *testing.T) {
 		switch r.URL.Path {
 		case "/":
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			fmt.Fprintf(w, `<!doctype html><html><head><link rel="stylesheet" href="/app.css"></head><body><script>var fixtureCatalog=%s;var I18N={en:%s,pl:%s};var UI_LANGUAGES=[{code:'en'},{code:'pl'}];</script><script src="/00-helpers.js"></script><script src="/prelude.js"></script><script src="/01-i18n.js"></script><script src="/04-transcript.js"></script><script src="/08-sessions.js"></script><script src="/ready.js"></script></body></html>`, pl, en, pl)
+			fmt.Fprintf(w, `<!doctype html><html><head><link rel="stylesheet" href="/app.css"></head><body><script>var fixtureCatalog=%s;var I18N={en:%s,pl:%s};var UI_LANGUAGES=[{code:'en'},{code:'pl'}];</script><script src="/00-helpers.js"></script><script src="/00b-error-text.js"></script><script src="/prelude.js"></script><script src="/01-i18n.js"></script><script src="/04-transcript.js"></script><script src="/08-sessions.js"></script><script src="/ready.js"></script></body></html>`, pl, en, pl)
 		case "/prelude.js":
 			fmt.Fprint(w, queueEditBrowserPrelude+`
 var superCliUI={fileMutationTools:{},mutationKind:function(){return '';}},preferences={};

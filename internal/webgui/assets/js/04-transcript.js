@@ -574,7 +574,7 @@ async function saveAssistantEdit(node, content, restore, trigger) {
     toast(t(restore ? "assistant.restored" : (result.summarized ? "assistant.editSummarized" : "assistant.saved")));
     return true;
   } catch (e) {
-    toast(e.message);
+    toastError(e);
     return false;
   } finally {
     if (trigger) trigger.disabled = false;
@@ -1724,7 +1724,7 @@ function setAutoResumeGrant(session, granted) {
   if (typeof jpost !== "function") return null;
   return jpost("/api/auto-resume", {session: session, granted: granted}).then(function () {
     return refreshAutoResumeGrant(session);
-  }, function (error) { if (typeof toast === "function") toast(String(error && error.message || error)); });
+  }, function (error) { if (typeof toast === "function") toastError(error); });
 }
 function renderAutoResumeGrant() {
   if (typeof $ !== "function") return;
@@ -3323,7 +3323,7 @@ function addWorkerStallActions(row) {
 function stopWorkerFromCard(id, restart) {
   if (!id || typeof jpost !== "function") return Promise.resolve();
   return jpost("/api/workers", {id: id, action: "stop"}).then(function () { return true; }, function (error) {
-    if (typeof toast === "function") toast(error.message);
+    if (typeof toast === "function") toastError(error);
     return false;
   }).then(function (ok) {
     if (ok && restart) resumeWorkerFromCard(id);

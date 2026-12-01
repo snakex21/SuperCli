@@ -235,10 +235,10 @@ async function rewindSession(id, selectedSeq, text, reason, rewindFiles, button,
     promptEl.focus();
     promptEl.setSelectionRange(promptEl.value.length, promptEl.value.length);
     toast(t("workflow.rewindDone"));
-		if (result.warning) toast(result.warning);
+		if (result.warning) toast(localizeSystemText(result.warning));
     return true;
   } catch (e) {
-    var message = e.message;
+    var message = null;
     var detail = null;
     try { detail = JSON.parse(e.message); } catch (ignore) {}
     if (detail && detail.error === "rewind_overlap" && rewindFiles && !force) {
@@ -254,7 +254,7 @@ async function rewindSession(id, selectedSeq, text, reason, rewindFiles, button,
         message = t("workflow.rewindConflict") + ": " + detail.conflicts.join(", ");
       }
     } catch (ignore) {}
-    toast(message);
+    if (message) toast(message); else toastError(e);
     if (button && button.isConnected) button.disabled = false;
     return false;
   }
@@ -275,7 +275,7 @@ async function renameSession(session) {
     toast(t("session.renamed"));
     await loadSessions();
     renderStats();
-  } catch (e) { toast(e.message); }
+  } catch (e) { toastError(e); }
 }
 
 // Export asks where to save (native "Save as" dialog) when the browser supports
@@ -306,7 +306,7 @@ async function exportSession(id) {
     await writable.write(await response.blob());
     await writable.close();
     toast(t("common.save") + " ✓");
-  } catch (e) { toast(e.message); }
+  } catch (e) { toastError(e); }
 }
 
 async function deleteSession(id) {
@@ -327,7 +327,7 @@ async function deleteSession(id) {
     if (id === activeSessionID) newSession();
     else await loadSessions();
     toast(t("session.deleted"));
-  } catch (e) { toast(e.message); }
+  } catch (e) { toastError(e); }
 }
 
 async function restoreSessionRuntime(session) {
@@ -818,7 +818,7 @@ async function loadOlderTranscriptPage() {
     stage.scrollTop = Math.max(0, oldTop + stage.scrollHeight - oldHeight);
     return true;
   } catch (e) {
-    if (e.name !== "AbortError") toast(t("common.error") + ": " + e.message);
+    if (e.name !== "AbortError") toastError(e, {prefix: t("common.error")});
     // An aborted or failed page never leaves the pager stuck on "loading".
     if (button && button.isConnected) {
       button.disabled = false;
@@ -1003,7 +1003,7 @@ async function resumeSession(id, session, fromQueue, fromSync) {
     }).then(releaseRuntimeReady, releaseRuntimeReady);
     return true;
   } catch (e) {
-    if (e.name !== "AbortError") toast(t("common.error") + ": " + e.message);
+    if (e.name !== "AbortError") toastError(e, {prefix: t("common.error")});
     return false;
   } finally {
     if (!runtimeQueued) releaseRuntimeReady();

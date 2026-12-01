@@ -26,7 +26,7 @@ sections.goal = async function (opts) {
     if (live) preservePanelState(function () { renderGoalPanel(data[0]); });
     else renderGoalPanel(data[0]);
   } catch (e) {
-    if (!live) panelContent.innerHTML = '<div class="note">' + escHtml(e.message) + "</div>";
+    if (!live) panelContent.replaceChildren(errorEl("div", "note", e));
   }
 };
 
@@ -176,7 +176,7 @@ function renderContextInspector(context) {
       section.replaceWith(renderContextInspector(next));
       toast(tnv("context.compacted", result.removed, null, fmtInteger(result.removed)));
     } catch (err) {
-      toast(err.message);
+      toastError(err);
       compact.disabled = false;
       compact.classList.remove("busy");
       compact.textContent = t("context.compactNow");
@@ -296,7 +296,7 @@ function renderPriceDetails(stats) {
       await sections.usage();
       renderStats();
     } catch (err) {
-      status.textContent = err.message;
+      setErrorText(status, err);
       setPriceBusy(false);
     }
   });
@@ -313,7 +313,7 @@ function renderPriceDetails(stats) {
         await sections.usage();
         renderStats();
       } catch (err) {
-        status.textContent = err.message;
+        setErrorText(status, err);
         setPriceBusy(false);
       }
     });
@@ -518,8 +518,8 @@ sections.usage = async function () {
     var accounts = await accountsRequest, claude = await claudeRequest;
     if (!current()) return;
     var nodes = [renderUsageInspector(stats)];
-    nodes.push(accounts.error ? el("div", "usage-caption", t("acct.usage.title") + ": " + accounts.error.message) : renderCodexUsageDashboard(accounts.data));
-    nodes.push(claude.error ? el("div", "usage-caption", "Claude: " + claude.error.message) : renderClaudeAccountsUsage(claude.data));
+    nodes.push(accounts.error ? errorEl("div", "usage-caption", accounts.error, t("acct.usage.title")) : renderCodexUsageDashboard(accounts.data));
+    nodes.push(claude.error ? errorEl("div", "usage-caption", claude.error, "Claude") : renderClaudeAccountsUsage(claude.data));
     if (typeof reconcileChildren === "function") {
       var swap = function () { reconcileChildren(panelContent, nodes); };
       if (refreshing && typeof preservePanelState === "function") preservePanelState(swap); else swap();
@@ -528,7 +528,7 @@ sections.usage = async function () {
   } catch (e) {
     if (seq === usageRenderSeq && currentSection === "usage") {
       panelContent.innerHTML = "";
-      panelContent.appendChild(el("div", "usage-empty top", t("common.error") + ": " + e.message));
+      panelContent.appendChild(errorEl("div", "usage-empty top", e, t("common.error")));
     }
   }
   if (seq === usageRenderSeq && currentSection === "usage") panelContent.setAttribute("aria-busy", "false");

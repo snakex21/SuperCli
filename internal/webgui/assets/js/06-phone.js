@@ -51,7 +51,7 @@
       toggle.checked = st.state === "on" || st.state === "starting" || st.state === "downloading";
       toggle.disabled = busy || st.state === "starting" || st.state === "downloading";
       button.classList.toggle("phone-on", st.state === "on");
-      status.textContent = st.error || t("phone.state." + st.state);
+      if (st.error) setErrorText(status, st.error); else { status.textContent = t("phone.state." + st.state); status.title = ""; }
       progress.hidden = st.state !== "downloading";
       progress.max = st.total || st.download_size; progress.value = st.downloaded;
       // The link, code and their buttons appear only while access is on.
@@ -64,18 +64,18 @@
       } else { expires.textContent = ""; clearCode(); }
       lastState = st.state;
       return st;
-    } catch (error) { status.textContent = error.message; }
+    } catch (error) { setErrorText(status, error); }
   }
   async function start(allowDownload) {
     busy = true; toggle.disabled = true;
     try { await jpost("/api/phone/start", {allow_download:allowDownload}); }
-    catch (error) { status.textContent = error.message; toast(error.message); }
+    catch (error) { setErrorText(status, error); toastError(error); }
     finally { busy = false; await refresh(); }
   }
   async function stop() {
     busy = true;
     try { await jpost("/api/phone/stop", {}); clearCode(); }
-    catch (error) { toast(error.message); }
+    catch (error) { toastError(error); }
     finally { busy = false; await refresh(); }
   }
   button.addEventListener("click", async function () {
@@ -93,7 +93,7 @@
   document.getElementById("phone-download").addEventListener("click", async function () { consent.close(); await start(true); });
   document.getElementById("phone-cancel-download").addEventListener("click", function () { consent.close(); refresh(); });
   consent.addEventListener("cancel", function () { refresh(); });
-  document.getElementById("phone-new-code").addEventListener("click", function () { pair().catch(function (error) { toast(error.message); }); });
+  document.getElementById("phone-new-code").addEventListener("click", function () { pair().catch(function (error) { toastError(error); }); });
   document.getElementById("phone-disconnect").addEventListener("click", stop);
   copy.addEventListener("click", copyLink);
   timer = setInterval(function () { if (!document.hidden) refresh(); }, 2000);

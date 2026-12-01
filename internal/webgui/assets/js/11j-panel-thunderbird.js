@@ -10,7 +10,7 @@ sections.thunderbird = async function () {
   panelContent.appendChild(i18nEl("div", "note", "tb.hint"));
   var info;
   try { info = await j("/api/integrations/thunderbird"); }
-  catch (e) { panelContent.appendChild(el("div", "note", e.message)); return; }
+  catch (e) { panelContent.appendChild(errorEl("div", "note", e)); return; }
   var bridge = info.bridge || {};
 
   var facts = el("div", "data-facts");
@@ -62,7 +62,7 @@ sections.thunderbird = async function () {
         thunderbirdPairTimer = setTimeout(poll, 2000);
       };
       thunderbirdPairTimer = setTimeout(poll, 2000);
-    } catch (e) { toast(e.message); }
+    } catch (e) { toastError(e); }
     finally { pairBtn.disabled = false; }
   });
   row.appendChild(el("div", "data-action-copy")).appendChild(i18nEl("span", "note", "tb.pairDesc"));
@@ -77,7 +77,7 @@ sections.thunderbird = async function () {
       if (!await appConfirm(t("tb.unpairConfirm"), { danger: true, confirmLabel: t("tb.unpair") })) return;
       unpairBtn.disabled = true;
       try { await j("/api/integrations/thunderbird/unpair", { method: "POST" }); }
-      catch (e) { toast(e.message); }
+      catch (e) { toastError(e); }
       sections.thunderbird();
     });
     unpairRow.appendChild(el("div", "data-action-copy")).appendChild(i18nEl("span", "note", "tb.unpairDesc"));

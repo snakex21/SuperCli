@@ -343,7 +343,7 @@ async function loadUsageHistory(section, days) {
   } catch (e) {
     if (seq !== section._ucSeq || !section.isConnected) return;
     body.innerHTML = "";
-    body.appendChild(el("div", "uc-empty", t("common.error") + ": " + e.message));
+    body.appendChild(errorEl("div", "uc-empty", e, t("common.error")));
   }
   body.setAttribute("aria-busy", "false");
 }

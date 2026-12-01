@@ -5,7 +5,7 @@ sections.data = async function () {
   panelContent.appendChild(i18nEl("div", "note", "data.hint"));
   var status;
   try { status = await j("/api/data/status"); }
-  catch (e) { panelContent.appendChild(el("div", "note", e.message)); return; }
+  catch (e) { panelContent.appendChild(errorEl("div", "note", e)); return; }
   var facts = el("div", "data-facts");
   [["data.sessions", status.sessions], ["data.memories", status.memory_entries], ["data.goals", status.goals]].forEach(function (item) {
     var fact = el("div", "data-fact");
@@ -46,7 +46,7 @@ sections.data = async function () {
       var response = await fetch("/api/data/import", { method:"POST", body:form });
       if (!response.ok) throw new Error((await response.text()).trim() || String(response.status));
       toast(t("data.importReady")); await sections.data();
-    } catch (e) { toast(e.message); importBtn.disabled = false; }
+    } catch (e) { toastError(e); importBtn.disabled = false; }
     finally { importInput.value = ""; }
   });
   var importRow = dataAction(t("data.import"), t("data.importHint"), importBtn); importRow.appendChild(importInput); backup.appendChild(importRow);
@@ -65,7 +65,7 @@ sections.data = async function () {
       toast(t("data.importSessionDone") + (result.title ? ": " + result.title : ""));
       if (typeof loadSessions === "function") await loadSessions();
       if (result.id && typeof resumeSession === "function") await resumeSession(result.id);
-    } catch (e) { toast(e.message); }
+    } catch (e) { toastError(e); }
     finally { sessionImportBtn.disabled = false; sessionImportInput.value = ""; }
   });
   var sessionImportRow = dataAction(t("data.importSession"), t("data.importSessionHint"), sessionImportBtn); sessionImportRow.appendChild(sessionImportInput); backup.appendChild(sessionImportRow);
@@ -82,7 +82,7 @@ sections.data = async function () {
       })) return;
       button.disabled = true;
       try { await jpost("/api/data/clear", { action:action }); toast(t("data.cleared")); if (after) after(); await sections.data(); }
-      catch (e) { toast(e.message); button.disabled = false; }
+      catch (e) { toastError(e); button.disabled = false; }
     });
     danger.appendChild(dataAction(t(labelKey), t(hintKey), button));
   }
@@ -100,7 +100,7 @@ sections.memory = async function (opts) {
   if (!live) await refreshMemoryIndicator();
   try { got = await j("/api/memory?limit=100"); } catch (e) {
     if (live) return;
-    panelContent.innerHTML = '<div class="note">' + escHtml(e.message) + "</div>";
+    panelContent.replaceChildren(errorEl("div", "note", e));
     return;
   }
   if (live) {
@@ -148,7 +148,7 @@ function renderMemoryPanel(got) {
       var res = await jpost("/api/memory", { action: "dedup" });
       toast((res && res.removed ? res.removed + " " : "") + t("mem.dedupDone"));
       await sections.memory();
-    } catch (e) { toast(e.message); dedupBtn.disabled = false; }
+    } catch (e) { toastError(e); dedupBtn.disabled = false; }
   });
   tools.appendChild(dedupBtn);
   g.appendChild(tools);
@@ -171,7 +171,7 @@ function renderMemoryPanel(got) {
         await j("/api/memory?id=" + encodeURIComponent(m.id), { method: "DELETE" });
         toast(t("mem.deleted"));
         await sections.memory();
-      } catch (e) { toast(e.message); delBtn.disabled = false; }
+      } catch (e) { toastError(e); delBtn.disabled = false; }
     });
     row.appendChild(delBtn);
     g.appendChild(row);
@@ -218,7 +218,7 @@ function appendMemoryExtras(group) {
     if (!await appConfirm(t("data.confirmMemory"), { title: t("data.clearMemory"), danger: true, confirmLabel: t("common.remove") })) return;
     clear.disabled = true;
     try { await jpost("/api/data/clear", { action: "memory" }); toast(t("data.cleared")); }
-    catch (e) { toast(e.message); }
+    catch (e) { toastError(e); }
     finally { clear.disabled = false; }
   });
   group.appendChild(clear);
@@ -254,7 +254,7 @@ async function goalMutate(button, body) {
     if ($("#side-tab-goal").classList.contains("active")) renderSideGoal(body.scope === "global" ? await j("/api/goal") : got);
     toast(t("goal.updated"));
   } catch (e) {
-    toast(e.message);
+    toastError(e);
     if (button) button.disabled = false;
   } finally {
     goalMutationsPending--;
