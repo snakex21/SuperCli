@@ -282,4 +282,6 @@ function applyI18n() {
   });
   // Tab labels change width with the language; refresh the scroll fades.
   if (typeof updateSideTabFades === "function") updateSideTabFades();
+  // The reasoning button ("auto", levels) and its menu follow the language.
+  if (typeof renderReasoning === "function" && typeof lastReasoningState !== "undefined" && lastReasoningState) renderReasoning(lastReasoningState);
 }
