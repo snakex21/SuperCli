@@ -190,9 +190,13 @@ func sessionsCheck(ctx context.Context, store *session.Store) Check {
 	return Check{Name: "sessions", Status: OK, Detail: fmt.Sprintf("%d recent session(s) visible", len(sessions))}
 }
 
+// providerCheck reports the active model: Provider.Name() is the model id
+// ("claude-sonnet-4-5"), so the check is named "model", not "provider" (the
+// GUI showed the model under "Provider"). The configured providers have their
+// own "provider config" and "provider <name>" checks.
 func providerCheck(p llm.Provider) Check {
 	if p == nil {
-		return Check{Name: "provider", Status: Fail, Detail: "no provider wired", Remediation: "configure provider/model or use --echo"}
+		return Check{Name: "model", Status: Fail, Detail: "no provider wired", Remediation: "configure provider/model or use --echo"}
 	}
 	name := p.Name()
 	status := OK
@@ -201,7 +205,7 @@ func providerCheck(p llm.Provider) Check {
 		status = Warn
 		remediation = "configure a real provider for AI responses"
 	}
-	return Check{Name: "provider", Status: status, Detail: name, Remediation: remediation}
+	return Check{Name: "model", Status: status, Detail: name, Remediation: remediation}
 }
 
 func providerConfigCheck(mgr *providers.Manager, caps *llm.CapabilityRegistry) Check {

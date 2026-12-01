@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"supercli/internal/llm"
 	"supercli/internal/tools"
 )
 
@@ -66,5 +67,21 @@ func TestSQLiteIntegrityCheck(t *testing.T) {
 	missing := filepath.Join(dir, "missing.db")
 	if got := sqliteIntegrityCheck("missing db", missing, false); got.Status != Warn {
 		t.Fatalf("missing optional db check = %+v, want warn", got)
+	}
+}
+
+// audit-146 V18: Provider.Name() is the active model id, so the check that
+// reports it is called "model"; the GUI showed the model under "Provider".
+func TestProviderCheckNamesTheActiveModel(t *testing.T) {
+	p, err := llm.NewEcho("claude-sonnet-test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := providerCheck(p)
+	if c.Name != "model" || c.Detail != "claude-sonnet-test" {
+		t.Fatalf("check = %+v, want name model with the model id", c)
+	}
+	if c := providerCheck(nil); c.Name != "model" || c.Status != Fail {
+		t.Fatalf("nil provider check = %+v", c)
 	}
 }

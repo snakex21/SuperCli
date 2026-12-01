@@ -321,7 +321,7 @@ function doctorCheckLabel(check) {
   var identity = String(check.ID || check.id || name).toLowerCase().replace(/[_-]/g, " ");
   var key = ({binary:"doctor.binary", runtime:"doctor.runtime", home:"about.workspace", "data dir":"doctor.dataDir",
     "storage db":"doctor.storageDB", "sessions db":"doctor.sessionsDB", "memory db":"doctor.memoryDB",
-    sessions:"side.sessions", provider:"stats.provider", "provider config":"doctor.providerConfig", tools:"context.tools"})[identity];
+    sessions:"side.sessions", model:"stats.model", provider:"stats.provider", "provider config":"doctor.providerConfig", tools:"context.tools"})[identity];
   if (key) return t(key);
   var command = identity.match(/^(git|rg) command$/);
   if (command) return t("doctor.command").replace("{name}", command[1]);
