@@ -3543,7 +3543,7 @@ function renderTaskResult(row, note, elapsed, prompt, err, history) {
 }
 
 // A delegation call the system declined (an automatic turn, a status
-// question, a repeated task, a resume without the user's word): shown as a
+// question, a repeated task, a stop without the user's word): shown as a
 // quiet note with what the user can do, the exact reason inside.
 // refusedKey names what was declined, from the system's own reason text.
 // A delegation the system declined: the model's call changed nothing. A
@@ -3560,11 +3560,7 @@ function refusedKey(toolName, reason) {
   if (/only asked for a status update/.test(r)) return "task.blockedStatus";
   if (/refused: usage limit:/.test(r)) return "task.blockedUsageLimit";
   if (/already working on this exact task/.test(r)) return "task.blockedDuplicate";
-  if (/must ask for it explicitly/.test(r)) return toolName === "task_stop" ? "task.blockedStop" : "task.blockedNeedsWord";
-  if (/stopped on request, so a general resume/.test(r)) return "task.blockedStoppedByYou";
   if (/failed on its task/.test(r)) return "task.blockedTaskFailed";
-  if (/said not to resume/.test(r)) return "task.blockedSaidNo";
-  if (/only the workers they named/.test(r)) return "task.blockedNotNamed";
   if (/automatic turn/.test(r)) return toolName === "task" ? "task.blockedTask" : toolName === "task_stop" ? "task.blockedStop" : "task.blockedResume";
   return toolName === "send_message" ? "task.blockedResume" : toolName === "task_stop" ? "task.blockedStop" : "task.blockedTask";
 }
@@ -3596,7 +3592,7 @@ function applyRefusedDelegation(row, toolName, reason) {
     // keeps the original as a tooltip for bug reports. A usage limit keeps
     // its raw text too: it carries the reset time.
     var brief = el("div", "task-brief", "");
-    var worker = (String(reason).match(/\bnot (worker-\d+)/) || String(reason).match(/(worker-\d+)/) || ["", ""])[1];
+    var worker = (String(reason).match(/(worker-\d+)/) || ["", ""])[1];
     var text = el("span", "", "");
     var fill = function () { text.textContent = t(key) + (worker ? " (" + worker + ")" : ""); };
     fill();

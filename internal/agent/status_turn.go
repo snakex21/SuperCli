@@ -223,11 +223,11 @@ func statusClip(s string, max int) string {
 //   - stopping in a user turn needs a message that names the worker
 //     ("worker-7", "worker 7") in a clause without a negation, or the Stop
 //     button;
-//   - resuming in a user turn follows what the user plainly asked (see
-//     resumeRefusal): "wznów je", "możesz wznowić te modele", "resume them"
-//     cover every worker that stopped on a limit, a connection error or a
-//     restart; named workers narrow it; "nie wznawiaj" stops it. Workers the
-//     user stopped and genuine task failures run again only when named.
+//   - resuming in a user turn is the coordinator's call (1.0.48): the user
+//     is present and the model reads their message and the conversation far
+//     better than word lists did (the 1.0.40-1.0.47 parser refused real
+//     requests such as "możesz wznowić innych agentów"). Only technical
+//     checks remain: the worker must exist and not be busy (send_message).
 //
 // Deliberate decision: SuperCli keeps no record of an approved plan (plan
 // mode is a prompt-only instruction; the goal tool tracks progress, not
@@ -303,12 +303,10 @@ func (l *Loop) wakeResumeRefusal(tc llm.ToolCall) string {
 		return fmt.Sprintf("refused: this is an automatic turn without a user message, and %s %s is the user's decision. "+
 			"Report what happened and offer it; the user uses the %s button or names the worker in a message.", action, target, map[string]string{"resume": "Resume", "stop": "Stop"}[action])
 	}
-	// No turn context (direct dispatch outside a run): nothing to judge by.
-	if strings.TrimSpace(l.userPromptForRun) == "" {
+	// A user turn resumes as the coordinator decides; no turn context (direct
+	// dispatch outside a run) leaves nothing to judge by.
+	if action == "resume" || strings.TrimSpace(l.userPromptForRun) == "" {
 		return ""
-	}
-	if action == "resume" {
-		return resumeRefusal(l.userPromptForRun, target, status, l.conversationWorkerNumbers())
 	}
 	if namesWorkerWithoutNegation(l.userPromptForRun, target, action) {
 		return ""
@@ -338,21 +336,6 @@ func (l *Loop) workerStatusOf(id string) (string, string) {
 		return l.workerStatusLookup(context.Background(), id)
 	}
 	return "", ""
-}
-
-// conversationWorkerNumbers lists the numbers of this conversation's workers
-// ("worker-363" -> "363"), so a bare number in a message can name one.
-func (l *Loop) conversationWorkerNumbers() map[string]bool {
-	out := map[string]bool{}
-	if l.workerStatusSource == nil {
-		return out
-	}
-	for _, s := range l.workerStatusSource() {
-		if num := strings.TrimPrefix(s.ID, "worker-"); num != s.ID && num != "" {
-			out[num] = true
-		}
-	}
-	return out
 }
 
 // Explicit consent (review 2): the user asks for it in the imperative, in a

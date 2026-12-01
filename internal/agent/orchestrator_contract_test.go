@@ -349,26 +349,21 @@ func TestContractWakeTurnDoesNotResumeFailedWorker(t *testing.T) {
 	}
 }
 
-// In a user turn, a stopped/failed worker resumes only when the message asks
-// for it; an unrelated question does not restart it.
-func TestContractUserTurnResumesOnlyWhenAsked(t *testing.T) {
+// In a user turn, resuming a stopped worker is the coordinator's call (1.0.48):
+// the code does not parse the message's wording, so the resume runs.
+func TestContractUserTurnResumeIsTheCoordinatorsCall(t *testing.T) {
 	f, _ := contractFixture(t, false,
 		[][]llm.Delta{
 			callStep(tcall("t1", "task", `{"prompt":"spider"}`)), say("Delegated."),
-			callStep(tcall("s1", "send_message", `{"to":"worker-1","message":"continue"}`)), say("Plik zawiera konfigurację."),
-			callStep(tcall("s2", "send_message", `{"to":"worker-1","message":"continue"}`)), say("Wznowiłem worker-1."),
+			callStep(tcall("s1", "send_message", `{"to":"worker-1","message":"continue"}`)), say("Wznowiłem worker-1."),
 		},
 		[][]llm.Delta{say("spider partial"), say("spider done")})
 	runTurnText(t, f.parent, "Dodaj pająka.")
 	w := f.task.Workers.List()[0]
 	w.setState(func(w *Worker) { w.Status, w.LastError = "stopped", "stopped by request" })
-	runTurnText(t, f.parent, "co jest w pliku config.toml?")
-	if s := w.Snapshot(); s.Runs != 1 || s.Status != "stopped" {
-		t.Fatalf("an unrelated question resumed a stopped worker: runs=%d status=%s", s.Runs, s.Status)
-	}
-	runTurnText(t, f.parent, "wznów worker-1")
+	runTurnText(t, f.parent, "możesz go dokończyć")
 	if s := w.Snapshot(); s.Runs != 2 {
-		t.Fatalf("an explicit resume did not run: runs=%d", s.Runs)
+		t.Fatalf("the coordinator's resume in a user turn did not run: runs=%d status=%s", s.Runs, s.Status)
 	}
 }
 

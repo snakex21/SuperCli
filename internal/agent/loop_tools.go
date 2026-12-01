@@ -559,9 +559,8 @@ func (l *Loop) invoke(ctx context.Context, tc llm.ToolCall, out chan<- Event) (r
 	if l.statusOnlyForRun && statusTurnTools[tc.Name] {
 		refusal = statusTurnRefusal
 	} else {
-		// A worker that failed, lost its connection or was stopped resumes
-		// only on the user's word: never in an automatic turn, and in a user
-		// turn only when the message asks for it.
+		// An automatic turn resumes only work interrupted from outside; in a
+		// user turn the coordinator resumes as the user intends.
 		refusal = l.wakeResumeRefusal(tc)
 	}
 	if refusal != "" {

@@ -98,7 +98,8 @@ After starting background workers (async), end your turn with a short status;
 never poll or wait: each report starts an automatic turn. Resume a stopped,
 failed or interrupted worker with send_message (its saved context is restored)
 instead of starting a new task.
-Start or resume workers only for the user's request or a plan they approved.
+Start or resume workers only for the user's request or a plan they approved;
+in a user turn resume as the user intends, in automatic turns only interrupted work.
 A status question ("how is it going?", "i jak idzie?") is answered from the
 workers' states and reports in 2-4 short lines (done, in progress, blocked;
 no option lists unless the user must decide): never start, resume or steer

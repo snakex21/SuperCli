@@ -1,6 +1,8 @@
 package agent
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -47,50 +49,37 @@ func reportedFive() map[string][2]string {
 	return map[string][2]string{"worker-374": interrupted, "worker-377": notFound, "worker-378": notFound, "worker-379": interrupted, "worker-380": interrupted}
 }
 
-func TestUserTurnResumesWhatTheMessageRefersTo(t *testing.T) {
-	all := []string{"worker-374", "worker-377", "worker-378", "worker-379", "worker-380"}
-	for _, tc := range []struct {
-		name, prompt string
-		want         []string
-	}{
-		{"reported sentence", "możesz je wznowić a ogólnie da się to poscalać i potem pousuwać bo te 200 gb z kądź tam jest przecież nie?", all},
-		{"polite question", "możesz je wznowić?", all},
-		{"conditional politeness", "mógłbyś wznowić te workery", all},
-		{"tag question", "wznów je, ok?", all},
-		{"English question", "can you resume them?", all},
-		{"earlier limit sentence", "dobra możesz wznowić ponownie tam te modele skończył mi się użycie skończyło się teraz jest git", all},
-		{"negation", "nie wznawiaj ich", nil},
-		{"negation English", "don't resume them yet", nil},
-		{"leave them", "zostaw je na razie", nil},
-		{"one bare number", "wznów 377", []string{"worker-377"}},
-		{"named list", "wznów worker-374, 379 i 380", []string{"worker-374", "worker-379", "worker-380"}},
-		{"all but one", "wznów je, ale nie 378", []string{"worker-374", "worker-377", "worker-379", "worker-380"}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			got := resumed(t, tc.prompt, reportedFive())
-			if strings.Join(got, ",") != strings.Join(tc.want, ",") {
-				t.Fatalf("%q resumed %v, want %v", tc.prompt, got, tc.want)
-			}
-		})
-	}
-}
-
-// A worker the user stopped is resumed only when named; the refusal tells
-// the coordinator to ask.
-func TestUserStoppedWorkerMustBeNamed(t *testing.T) {
+// 1.0.48: in a user turn the coordinator decides which workers to resume.
+// The code no longer reads the message: whatever its wording (general, a list
+// of numbers that leaves this worker out, even a negation the model may have
+// read in context), a resume of any waiting worker - interrupted, failed,
+// stopped by the user or finished - is not refused by the gate.
+func TestUserTurnResumesAnyWorkerTheCoordinatorPicks(t *testing.T) {
 	workers := map[string][2]string{
-		"worker-1": {"failed", usageLimitError},
-		"worker-4": {"stopped", "worker worker-4 stopped by request: context canceled"},
+		"worker-526": {WorkerStatusInterrupted, "runner ended without a final report (app closed or crashed); resume to continue"},
+		"worker-537": {"failed", usageLimitError},
+		"worker-565": {"failed", "tests fail"},
+		"worker-577": {"stopped", "worker worker-577 stopped by request: context canceled"},
+		"worker-578": {"done", ""},
 	}
-	if got := resumed(t, "wznów je", workers); strings.Join(got, ",") != "worker-1" {
-		t.Fatalf("general resume = %v, want only worker-1", got)
+	all := []string{"worker-526", "worker-537", "worker-565", "worker-577", "worker-578"}
+	for _, prompt := range []string{
+		"możesz wznowić innych agentów",
+		"worker 578 i 577 już skończyły, zaktualizowałem do 1.0.46 po 2 minutach. możesz wznowić innych agentów",
+		"wznów 577 i 578",
+		"wznów wszystkich oprócz 537",
+		"nie wznawiaj innych",
+		"resume the rest",
+		"ok",
+	} {
+		if got := resumed(t, prompt, workers); strings.Join(got, ",") != strings.Join(all, ",") {
+			t.Errorf("%q resumed %v, want every worker %v", prompt, got, all)
+		}
 	}
-	if got := resumed(t, "wznów też worker-4", workers); strings.Join(got, ",") != "worker-4" {
-		t.Fatalf("named stopped worker = %v, want worker-4", got)
-	}
-	r := resumeLoop("wznów je", workers).wakeResumeRefusal(llm.ToolCall{Name: "send_message", Arguments: `{"to":"worker-4","message":"continue"}`})
-	if !strings.Contains(r, "stopped on request") || !strings.Contains(r, "ask the user") {
-		t.Fatalf("refusal = %q", r)
+	// A steer to a stopped worker continues it: the same freedom applies.
+	l := resumeLoop("popraw to", workers)
+	if r := l.wakeResumeRefusal(llm.ToolCall{Name: "send_message", Arguments: `{"to":"worker-577","message":"fix","mode":"steer"}`}); r != "" {
+		t.Fatalf("user-turn steer of a stopped worker refused: %q", r)
 	}
 }
 
@@ -112,10 +101,15 @@ func TestAutomaticTurnNeverResumes(t *testing.T) {
 			t.Fatalf("automatic turn resumed %s: %q", id, r)
 		}
 	}
+	// A worker the user stopped stays stopped in an automatic turn.
+	stopped := resumeLoop("", map[string][2]string{"worker-4": {"stopped", "worker worker-4 stopped by request: context canceled"}})
+	stopped.wakeTurnForRun = true
+	if r := stopped.wakeResumeRefusal(llm.ToolCall{Name: "send_message", Arguments: `{"to":"worker-4","message":"continue"}`}); !strings.Contains(r, "stopped by the user") {
+		t.Fatalf("automatic turn resumed a user-stopped worker: %q", r)
+	}
 }
 
-// The "Resume all (N)" button's message names the workers in every UI
-// language, so the gate accepts it.
+// The "Resume all (N)" button's message resumes every listed worker.
 func TestResumeAllButtonPromptIsAccepted(t *testing.T) {
 	workers := map[string][2]string{
 		"worker-7": {"failed", "connection reset"},
@@ -124,8 +118,6 @@ func TestResumeAllButtonPromptIsAccepted(t *testing.T) {
 	for lang, prompt := range map[string]string{
 		"pl": "Wznów worker-7, worker-8 przez send_message i kontynuuj ich zadania od miejsca przerwania; ich zapisane rozmowy zostaną przywrócone.",
 		"en": "Resume worker-7, worker-8 with send_message and continue their tasks from where they stopped; their saved conversations are restored.",
-		"de": "Setze worker-7, worker-8 mit send_message fort und führe ihre Aufgaben dort weiter, wo sie angehalten haben.",
-		"tr": "worker-7, worker-8 ajanlarını send_message ile sürdür ve görevlerine kaldıkları yerden devam et.",
 	} {
 		if got := resumed(t, prompt, workers); strings.Join(got, ",") != "worker-7,worker-8" {
 			t.Errorf("%s button prompt resumed %v", lang, got)
@@ -133,62 +125,17 @@ func TestResumeAllButtonPromptIsAccepted(t *testing.T) {
 	}
 }
 
-// The 1.0.46 report: the user mentioned finished workers, then wrote
-// "możesz wznowić innych agentów"; the gate read the mentioned numbers as the
-// only workers to resume and refused worker-526, which a shutdown had
-// interrupted. Only a list of numbers in a resume request narrows it.
-func TestUserTurnGeneralAndNamedResumePhrasings(t *testing.T) {
-	interrupted := [2]string{WorkerStatusInterrupted, "runner ended without a final report (app closed or crashed); resume to continue"}
-	workers := map[string][2]string{
-		"worker-526": interrupted, "worker-537": interrupted, "worker-565": interrupted,
-		"worker-577": interrupted, "worker-578": interrupted,
-		// A long conversation: small numbers are workers too (finished
-		// ones; a follow-up to them is not gated, so they are not listed).
-		"worker-1": {"done", ""}, "worker-2": {"done", ""}, "worker-46": {"done", ""},
+// A busy worker is still refused in a user turn: the gate lets the call
+// through, send_message refuses a follow-up while the worker's task runs.
+func TestUserTurnResumeOfBusyWorkerIsRefused(t *testing.T) {
+	reg, w := definiteStateWorker(t, newMemWorkerStore(), makeScriptedProvider("REPORT_OK"))
+	l := resumeLoop("wznów wszystkich", map[string][2]string{w.ID: {"running", ""}})
+	call := fmt.Sprintf(`{"to":%q,"message":"continue"}`, w.ID)
+	if r := l.wakeResumeRefusal(llm.ToolCall{Name: "send_message", Arguments: call}); r != "" {
+		t.Fatalf("gate refused a user-turn follow-up: %q", r)
 	}
-	all := []string{"worker-526", "worker-537", "worker-565", "worker-577", "worker-578"}
-	for _, tc := range []struct {
-		name, prompt string
-		want         []string
-	}{
-		// General requests: every waiting worker.
-		{"pl general", "wznów agentów", all},
-		{"pl others", "możesz wznowić innych agentów", all},
-		{"pl continue all", "kontynuuj wszystkich", all},
-		{"pl the rest", "wznów pozostałych", all},
-		{"en others", "resume the others", all},
-		{"en all", "continue all workers", all},
-		{"reported message", "worker 578 i 577 już skończyły, zaktualizowałem do 1.0.46 po 2 minutach. możesz wznowić innych agentów", all},
-		{"numbers outside the request", "577 skończył. wznów je", all},
-		{"pl others after an earlier list", "wznów 577 i 578. potem możesz wznowić pozostałych", all},
-		// Specific numbers narrow it.
-		{"pl numbers", "wznów 577 i 578", []string{"worker-577", "worker-578"}},
-		{"pl worker names", "wznów workera 526", []string{"worker-526"}},
-		{"en numbers", "resume worker-565 and worker-537", []string{"worker-537", "worker-565"}},
-		{"pl list over clauses", "wznów 577, 578 i 526", []string{"worker-526", "worker-577", "worker-578"}},
-		// Mixed: a list plus "the others" means all; "except" leaves one out.
-		{"pl mixed others", "wznów 577 i innych", all},
-		{"en mixed rest", "resume 577 and the rest", all},
-		{"pl all but one", "wznów wszystkich oprócz 537", []string{"worker-526", "worker-565", "worker-577", "worker-578"}},
-		{"en all but one", "resume all except 537", []string{"worker-526", "worker-565", "worker-577", "worker-578"}},
-		{"pl others but one", "wznów pozostałych, ale nie 526", []string{"worker-537", "worker-565", "worker-577", "worker-578"}},
-		// A negation still stops it.
-		{"pl negation", "nie wznawiaj innych", nil},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			var got []string
-			for _, id := range resumed(t, tc.prompt, workers) {
-				if workers[id][0] != "done" {
-					got = append(got, id)
-				}
-			}
-			if strings.Join(got, ",") != strings.Join(tc.want, ",") {
-				t.Fatalf("%q resumed %v, want %v", tc.prompt, got, tc.want)
-			}
-		})
-	}
-	r := resumeLoop("wznów 577 i 578", workers).wakeResumeRefusal(llm.ToolCall{Name: "send_message", Arguments: `{"to":"worker-526","message":"continue"}`})
-	if !strings.Contains(r, "only the workers they named (worker-577, worker-578)") || !strings.Contains(r, "ask") {
-		t.Fatalf("refusal = %q", r)
+	out, err := (&SendMessageTool{Workers: reg}).execute(context.Background(), json.RawMessage(call))
+	if err != nil || out.Err == nil || !strings.Contains(out.Err.Error(), "already running") {
+		t.Fatalf("follow-up to a busy worker = %v / %v, want the busy refusal", err, out.Err)
 	}
 }

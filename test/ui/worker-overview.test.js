@@ -1,4 +1,4 @@
-import {assert, test, readSource, sourcePath, testDir, createSandbox, runScript} from './harness.js';
+import {assert, test, readSource, readDir, sourcePath, testDir, createSandbox, runScript} from './harness.js';
 
 function harness() {
   const roots = new Map(), moves = [];
@@ -144,11 +144,10 @@ test('several workers stopped by a limit or a lost connection get one Resume all
 test('declined resume reasons read as short notes in the UI language', () => {
   const h = harness();
   const key = reason => h.context.refusedKey('send_message', reason);
-  assert.equal(key('refused: worker-4 was stopped on request, so a general resume does not include it. Resume the others'), 'task.blockedStoppedByYou');
-  assert.equal(key('refused: worker-5 failed on its task (tests fail), so a general resume does not repeat it.'), 'task.blockedTaskFailed');
-  assert.equal(key('refused: the user said not to resume workers now. Do not resume worker-1.'), 'task.blockedSaidNo');
-  assert.equal(key('refused: the user asked to resume only the workers they named, not worker-2.'), 'task.blockedNotNamed');
-  assert.equal(key('refused: to resume worker-1 the user must ask for it explicitly (ask to resume'), 'task.blockedNeedsWord');
+  assert.equal(key('refused: worker-5 failed on its task (not a limit, network, watchdog, restart or transient provider stop); automatic resume does not retry task failures.'), 'task.blockedTaskFailed');
+  assert.equal(key('refused: this is an automatic turn without a user message, and worker-3 was stopped by the user; an automatic turn never restarts it.'), 'task.blockedResume');
+  assert.equal(key('worker worker-2 is already running; its current task must finish before a follow-up'), 'task.blockedBusy');
+  assert.equal(h.context.refusedKey('task_stop', 'refused: to stop worker-1 the user must ask for it explicitly (name the worker, or use the Stop button)'), 'task.blockedStop');
 });
 
 test('a declined resume card explains it in the UI language and keeps the raw reason as a tooltip', () => {
@@ -157,15 +156,27 @@ test('a declined resume card explains it in the UI language and keeps the raw re
   h.setLanguage('pl');
   const row = c.el('details');
   row._body = c.el('div'); row._stat = c.el('span'); row._tname = c.el('span'); row._thint = c.el('span');
-  const reason = 'refused: the user asked to resume only the workers they named (worker-577), not worker-526. If the user meant the others too, ask in one short sentence.';
+  const reason = 'refused: this is an automatic turn without a user message, and worker-526 was stopped by the user; an automatic turn never restarts it. Report it; the user decides with the Resume button or by naming the worker.';
   c.applyRefusedDelegation(row, 'send_message', reason);
   const brief = row._body.querySelector('.task-brief');
-  const pl = JSON.parse(readSource(sourcePath(testDir, '../../internal/webgui/assets/locales/pl.json'), 'utf8'));
-  assert.equal(brief.textContent, pl['task.blockedNotNamed'] + ' (worker-526)');
+  const locale = lang => JSON.parse(readSource(sourcePath(testDir, '../../internal/webgui/assets/locales/' + lang + '.json'), 'utf8'));
+  assert.equal(brief.textContent, locale('pl')['task.blockedResume'] + ' (worker-526)');
   assert.equal(brief.title, reason);
   assert.doesNotMatch(row._body.textContent, /refused:/);
   h.setLanguage('en'); refreshers.forEach(fn => fn());
-  assert.match(brief.textContent, /^Not resumed/);
+  assert.equal(brief.textContent, locale('en')['task.blockedResume'] + ' (worker-526)');
+});
+
+test('resume refusals that parsed the user message are gone from the UI and every locale', () => {
+  const dir = sourcePath(testDir, '../../internal/webgui/assets/locales');
+  const files = readDir(dir).filter(f => f.endsWith('.json'));
+  assert.equal(files.length, 27);
+  for (const f of files) {
+    const keys = Object.keys(JSON.parse(readSource(dir + '/' + f, 'utf8')));
+    for (const gone of ['task.blockedNeedsWord', 'task.blockedStoppedByYou', 'task.blockedSaidNo', 'task.blockedNotNamed']) {
+      assert.ok(!keys.includes(gone), f + ' still has ' + gone);
+    }
+  }
 });
 
 test('a resumed run on another model shows one Model: old → new line on its card', () => {
