@@ -577,6 +577,7 @@
   "acct.login": "Conectare",
   "acct.logout": "Deconectare",
   "acct.refreshTok": "Reîmprospătează tokenul",
+  "acct.tokenRefreshed": "Token reîmprospătat {time}",
   "acct.loggingIn": "se conectează…",
   "acct.loggedOut": "deconectat",
   "acct.loginDone": "Contul ChatGPT a fost conectat",

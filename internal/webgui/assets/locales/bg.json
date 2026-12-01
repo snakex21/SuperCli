@@ -577,6 +577,7 @@
   "acct.login": "Вход",
   "acct.logout": "Изход",
   "acct.refreshTok": "Обнови токена",
+  "acct.tokenRefreshed": "Токенът е обновен {time}",
   "acct.loggingIn": "влизане…",
   "acct.loggedOut": "излязъл",
   "acct.loginDone": "Акаунтът ChatGPT е свързан",

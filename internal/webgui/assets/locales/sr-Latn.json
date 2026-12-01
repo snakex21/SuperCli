@@ -577,6 +577,7 @@
   "acct.login": "Prijavi se",
   "acct.logout": "Odjavi se",
   "acct.refreshTok": "Osveži token",
+  "acct.tokenRefreshed": "Token osvežen {time}",
   "acct.loggingIn": "prijavljivanje…",
   "acct.loggedOut": "odjavljen",
   "acct.loginDone": "ChatGPT nalog je povezan",

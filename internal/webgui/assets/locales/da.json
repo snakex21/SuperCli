@@ -577,6 +577,7 @@
   "acct.login": "Log ind",
   "acct.logout": "Log ud",
   "acct.refreshTok": "Opdater token",
+  "acct.tokenRefreshed": "Token fornyet {time}",
   "acct.loggingIn": "logger ind…",
   "acct.loggedOut": "logget ud",
   "acct.loginDone": "ChatGPT-kontoen er forbundet",

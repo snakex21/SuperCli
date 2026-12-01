@@ -577,6 +577,7 @@
   "acct.login": "Pieteikties",
   "acct.logout": "Izrakstīties",
   "acct.refreshTok": "Atsvaidzināt pilnvaru",
+  "acct.tokenRefreshed": "Marķieris atjaunots {time}",
   "acct.loggingIn": "piesakoties…",
   "acct.loggedOut": "izrakstījies",
   "acct.loginDone": "ChatGPT konts ir pievienots",

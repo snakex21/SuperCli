@@ -577,6 +577,7 @@
   "acct.login": "Prihlásiť sa",
   "acct.logout": "Odhlásiť sa",
   "acct.refreshTok": "Obnoviť token",
+  "acct.tokenRefreshed": "Token obnovený {time}",
   "acct.loggingIn": "prihlasovanie…",
   "acct.loggedOut": "odhlásené",
   "acct.loginDone": "Účet ChatGPT je pripojený",

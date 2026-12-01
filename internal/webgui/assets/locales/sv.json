@@ -577,6 +577,7 @@
   "acct.login": "Logga in",
   "acct.logout": "Logga ut",
   "acct.refreshTok": "Förnya token",
+  "acct.tokenRefreshed": "Token förnyad {time}",
   "acct.loggingIn": "loggar in…",
   "acct.loggedOut": "utloggad",
   "acct.loginDone": "ChatGPT-kontot är anslutet",

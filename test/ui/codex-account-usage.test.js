@@ -37,7 +37,9 @@ test('stale windows, plans, zero credits and unavailable snapshots remain explic
  assert.equal(root.all('codex-usage-account').length,2);assert.match(root.text(),/Stale/);assert.match(root.text(),/96%/);assert.match(root.text(),/pro/);assert.match(root.text(),/Credits \(paid\): 0/);assert.match(root.text(),/Refresh limits to retrieve/);
 });
 test('manual refresh uses exact all/account contracts and ignores detached panels',async()=>{
- const h=fixture(),root=h.c.renderCodexUsageDashboard({accounts:[account({})],usage_summary:{accounts:1}});
+ const h=fixture(),one=h.c.renderCodexUsageDashboard({accounts:[account({})],usage_summary:{accounts:1}});
+ assert.equal(one.children[0].children.length,1,'"Refresh all accounts" shown for a single account');
+ const root=h.c.renderCodexUsageDashboard({accounts:[account({}),{...account({}),label:'work'}],usage_summary:{accounts:2}});
  await root.children[0].children[1].click();assert.deepEqual(JSON.parse(JSON.stringify(h.requests[0])),{url:'/api/codex/usage',body:{all:true}});assert.ok(root.replaced);
  const per=h.c.renderCodexUsageDashboard({accounts:[account({})]});per.isConnected=false;await per.all('codex-usage-account-head')[0].children[2].click();assert.deepEqual(JSON.parse(JSON.stringify(h.requests[1])),{url:'/api/codex/usage',body:{label:'private'}});assert.equal(per.replaced,undefined);
 });

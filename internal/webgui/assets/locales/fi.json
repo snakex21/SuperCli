@@ -577,6 +577,7 @@
   "acct.login": "Kirjaudu sisään",
   "acct.logout": "Kirjaudu ulos",
   "acct.refreshTok": "Uusi tunnus",
+  "acct.tokenRefreshed": "Tunnus uusittu {time}",
   "acct.loggingIn": "kirjaudutaan…",
   "acct.loggedOut": "kirjautunut ulos",
   "acct.loginDone": "ChatGPT-tili yhdistetty",

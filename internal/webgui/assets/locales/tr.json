@@ -577,6 +577,7 @@
   "acct.login": "Giriş yap",
   "acct.logout": "Oturumu kapat",
   "acct.refreshTok": "Token'ı yenile",
+  "acct.tokenRefreshed": "Belirteç yenilendi: {time}",
   "acct.loggingIn": "oturum açılıyor…",
   "acct.loggedOut": "oturum kapatıldı",
   "acct.loginDone": "ChatGPT hesabı bağlandı",

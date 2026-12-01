@@ -577,6 +577,7 @@
   "acct.login": "Logi sisse",
   "acct.logout": "Logi välja",
   "acct.refreshTok": "Värskenda tokenit",
+  "acct.tokenRefreshed": "Luba uuendatud {time}",
   "acct.loggingIn": "sisselogimine…",
   "acct.loggedOut": "välja logitud",
   "acct.loginDone": "ChatGPT konto ühendatud",

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -25,14 +26,28 @@ import (
 // off, and Providers counting the accounts in rotation. Sign-in pages,
 // tokens and usage come from the local mock only (accountsMock); nothing
 // reaches a real service.
-// SUPERCLI_UI_SHOTS_ACCOUNTS=<dir> saves screenshots of both tabs and Providers.
+// Both tabs show usage with the same dashboard (summary line, one card per
+// account); "Refresh all accounts" asks for every Claude account's usage.
+// SUPERCLI_UI_SHOTS_ACCOUNTS=<dir> saves screenshots of both tabs (with one
+// and with three accounts) and Providers.
 func TestAccountsPanelAddRotationRemoveNativeBrowser(t *testing.T) {
 	if codexauth.IsHeadless() {
 		t.Skip("no desktop session for the ChatGPT OAuth flow")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
-	mock := newAccountsMock(t, "alice", "bob", "carol", "erin", "frank")
+	mock := newAccountsMock(t, "alice", "bob", "carol", "erin", "frank", "gina")
+	// ChatGPT usage (the standalone Codex usage path of backend_url) on the
+	// same local mock.
+	serveMock := mock.Config.Handler
+	mock.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/backend/api/codex/usage" {
+			reset := time.Now().Add(3 * time.Hour).Unix()
+			fmt.Fprintf(w, `{"plan_type":"plus","rate_limit":{"allowed":true,"limit_reached":false,"primary_window":{"used_percent":35,"limit_window_seconds":18000,"reset_at":%d},"secondary_window":{"used_percent":12,"limit_window_seconds":604800,"reset_at":%d}}}`, reset, reset+5*86400)
+			return
+		}
+		serveMock.ServeHTTP(w, r)
+	})
 	openLog := filepath.Join(t.TempDir(), "open.log")
 	t.Setenv(claudeauth.DevAuthBaseEnv, mock.URL)
 	t.Setenv(browser.DevOpenLogEnv, openLog)
@@ -121,6 +136,14 @@ await until(()=>rows().length===1&&state(rows()[0])==='rotation'&&!addButton().d
 check(rows()[0].textContent.includes('alice@example.test'),'alice e-mail: '+rows()[0].textContent);
 check(rows()[0].textContent.includes('W rotacji'),'state text: '+rows()[0].textContent);
 noActive();
+var usage=await until(()=>{var u=document.querySelector('#panel-content .account-usage[data-usage-provider="claude"]');return u&&u.querySelector('.account-usage-card .codex-usage-meter')&&u;},'Claude usage card');
+check(usage.querySelectorAll('.account-usage-card').length===1,'one card per account');
+check(usage.querySelector('.account-usage-summary').textContent.includes('Konta: 1'),'summary: '+usage.querySelector('.account-usage-summary').textContent);
+check(!Array.from(usage.querySelectorAll('button')).some(b=>/Odśwież token|Odśwież wszystkie konta/.test(b.textContent)),'token or refresh-all button in the usage section of one account');
+check(!usage.querySelector('.subscription-account-name'),'bare provider label above the bars');
+`)
+	shot("konta-claude-1.png")
+	run("add a second Claude account", `
 window.__claudeGroup=document.querySelector('#panel-content .claude-accounts');
 addButton().click();
 await until(()=>addButton().disabled,'second sign-in started');
@@ -150,7 +173,23 @@ window.__excluded=true;
 	run("back into rotation", `
 rows()[1].querySelector('.accounts-rotation-toggle').click();
 await until(()=>state(rows()[1])==='rotation','bob back in rotation');
-check(document.querySelectorAll('#panel-content .claude-usage').length===3,'usage per account');
+var usage=document.querySelector('#panel-content .claude-accounts-usage');
+check(usage.querySelectorAll('.account-usage-card').length===3,'usage cards per account');
+check(usage.querySelector('.account-usage-summary').textContent.includes('Konta: 3'),'summary: '+usage.querySelector('.account-usage-summary').textContent);
+check(!Array.from(usage.querySelectorAll('button')).some(b=>/Odśwież token/.test(b.textContent)),'token button in the usage section');
+window.__claudeCard=usage.querySelector('.account-usage-card');
+`)
+	shot("konta-claude-3.png")
+	run("refresh all Claude accounts", `
+var usage=document.querySelector('#panel-content .claude-accounts-usage');
+var all=Array.from(usage.querySelectorAll('button')).find(b=>b.textContent.includes('Odśwież wszystkie konta'));
+check(all,'no "Odśwież wszystkie konta" with three accounts');
+var sent=[],post=jpost;jpost=function(url,body){sent.push(url+' '+JSON.stringify(body));return post.apply(this,arguments);};
+try{all.click();
+await until(()=>all.disabled,'refresh started');
+await until(()=>!all.disabled,'refresh finished');}finally{jpost=post;}
+check(sent.join('|')==='/api/claude/usage {"account":"default"}|/api/claude/usage {"account":"account-2"}|/api/claude/usage {"account":"account-3"}','refresh all posts: '+sent.join('|'));
+check(document.querySelector('#panel-content .claude-accounts-usage')===usage&&usage.querySelector('.account-usage-card')===window.__claudeCard,'usage rebuilt instead of patched');
 `)
 	if len(rotation.Excluded(srv.eng.dataDir, rotation.Claude)) != 0 {
 		t.Fatalf("still out of rotation: %v", rotation.Excluded(srv.eng.dataDir, rotation.Claude))
@@ -186,6 +225,13 @@ await until(()=>rows().length===1&&rows()[0].getAttribute('data-account')==='def
 	signIn(4)
 	run("first ChatGPT account", `
 await until(()=>rows().length===1&&rows()[0].getAttribute('data-rotation')==='rotation','erin signed in',30000);
+var usage=await until(()=>{var u=document.querySelector('#panel-content .account-usage[data-usage-provider="codex"]');return u&&u.querySelector('.account-usage-card .codex-usage-meter')&&u;},'ChatGPT usage card',30000);
+check(usage.querySelector('.account-usage-summary').textContent.includes('Konta: 1'),'summary: '+usage.querySelector('.account-usage-summary').textContent);
+check(rows()[0].textContent.includes('Token odświeżony')&&!rows()[0].textContent.includes('Zaktualizowano'),'token time in the row: '+rows()[0].textContent);
+check(usage.querySelector('.account-usage-captured').textContent.startsWith('Zaktualizowano'),'usage time on the card');
+`)
+	shot("konta-chatgpt-1.png")
+	run("add a second ChatGPT account", `
 addButton().click();
 await until(()=>rows().length===2,'second ChatGPT sign-in listed');
 `)
@@ -194,6 +240,18 @@ await until(()=>rows().length===2,'second ChatGPT sign-in listed');
 await until(()=>rows().length===2&&rows().every(r=>r.getAttribute('data-rotation')==='rotation'),'frank signed in',30000);
 var text=rows().map(r=>r.textContent).join(' | ');
 check(text.includes('erin@example.test')&&text.includes('frank@example.test'),'ChatGPT e-mails: '+text);
+addButton().click();
+await until(()=>rows().length===3,'third ChatGPT sign-in listed');
+`)
+	signIn(6)
+	run("third ChatGPT account, then one out of rotation", `
+await until(()=>rows().length===3&&rows().every(r=>r.getAttribute('data-rotation')==='rotation'),'gina signed in',30000);
+var usage=await until(()=>{var u=document.querySelector('#panel-content .codex-usage');return u&&u.querySelectorAll('.account-usage-card .codex-usage-meter').length>=6&&u;},'three ChatGPT usage cards',30000);
+check(usage.querySelector('.account-usage-summary').textContent.includes('Konta: 3'),'summary: '+usage.querySelector('.account-usage-summary').textContent);
+check(Array.from(usage.querySelectorAll('button')).some(b=>b.textContent.includes('Odśwież wszystkie konta')),'no refresh-all with three accounts');
+`)
+	shot("konta-chatgpt-3.png")
+	run("frank out of rotation", `
 var frank=rows().find(r=>r.textContent.includes('frank@example.test'));
 frank.querySelector('.accounts-rotation-toggle').click();
 await until(()=>rows().find(r=>r.textContent.includes('frank@example.test')).getAttribute('data-rotation')==='excluded','frank out of rotation');
@@ -206,7 +264,7 @@ var row=n=>Array.from(document.querySelectorAll('#panel-content .list-row')).fin
 await until(()=>row('claude')&&row('codex'),'OAuth provider rows');
 check(row('claude').querySelector('.lr-sub').textContent.includes('1 konto w rotacji'),'Claude row: '+row('claude').querySelector('.lr-sub').textContent);
 check(!row('claude').querySelector('.lr-sub').textContent.includes('Konto:'),'Claude row names one account');
-check(row('codex').querySelector('.lr-sub').textContent.includes('1 konto w rotacji'),'ChatGPT row: '+row('codex').querySelector('.lr-sub').textContent);
+check(row('codex').querySelector('.lr-sub').textContent.includes('2 konta w rotacji'),'ChatGPT row: '+row('codex').querySelector('.lr-sub').textContent);
 check(row('claude').querySelector('.provider-accounts-link'),'no link to Konta');
 `)
 	shot("dostawcy.png")
@@ -221,7 +279,7 @@ check(currentSection==='accounts','not on Konta');
 		t.Fatalf("Claude accounts after removal: %v", labels)
 	}
 	codexLabels, _ := codexauth.ListAccounts(srv.eng.dataDir)
-	if len(codexLabels) != 2 || !rotation.Excluded(srv.eng.dataDir, rotation.Codex)["account-2"] {
+	if len(codexLabels) != 3 || !rotation.Excluded(srv.eng.dataDir, rotation.Codex)["account-2"] {
 		t.Fatalf("ChatGPT accounts: %v, out of rotation %v", codexLabels, rotation.Excluded(srv.eng.dataDir, rotation.Codex))
 	}
 }

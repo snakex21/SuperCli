@@ -577,6 +577,7 @@
   "acct.login": "Entrar",
   "acct.logout": "Sair",
   "acct.refreshTok": "Atualizar token",
+  "acct.tokenRefreshed": "Token renovado {time}",
   "acct.loggingIn": "entrando…",
   "acct.loggedOut": "desconectado",
   "acct.loginDone": "Conta do ChatGPT conectada",

@@ -190,14 +190,9 @@ function claudeAccountsNodes(data) {
   accounts.forEach(function (a) { g.appendChild(claudeAccountRow(a)); });
   var busy = typeof claudeLogin === "object" && claudeLogin.busy;
   g.appendChild(accountsAddRow("claude", busy && claudeLogin.add, function () { startClaudeLogin({add: true}); }, function () { cancelClaudeLogin(); }));
-  var nodes = [g];
-  if (typeof renderClaudeUsageDashboard !== "function") return nodes;
-  var shown = accounts.filter(function (a) { return a.logged_in || a.session_expired; });
-  shown.forEach(function (a) {
-    nodes.push(renderClaudeUsageDashboard(a, sections.accounts, t("claude.usage.title") + " · " + accountDisplayName(a.account, a.email)));
-  });
-  if (!shown.length) nodes.push(renderClaudeUsageDashboard({}, sections.accounts));
-  return nodes;
+  // Usage: the same dashboard as the ChatGPT tab (summary, one card per
+  // account). Token renewal stays in the account row only.
+  return [g, renderClaudeAccountsUsage(view, sections.accounts)];
 }
 function claudeAccountRow(a) {
   var label = String(a.account || "");
@@ -217,8 +212,8 @@ function claudeAccountRow(a) {
   title.appendChild(el("span", "", " "));
   title.appendChild(busy ? accountStateMark("busy") : accountRotationBadge(rot, a.limited_until));
   main.appendChild(title);
-  var sub = [a.email ? (label === "default" ? t("acct.defaultName") : label) : "",
-    a.usage && a.usage.captured_at ? t("acct.usage.captured").replace("{time}", fmtWhen(a.usage.captured_at)) : ""].filter(Boolean).join(" · ");
+  // When usage was read is said on its card below ("Updated …"), not here.
+  var sub = a.email ? (label === "default" ? t("acct.defaultName") : label) : "";
   main.appendChild(el("div", "lr-sub", sub));
   row.appendChild(main);
   var act = el("div", "lr-act");
@@ -303,7 +298,7 @@ function codexAccountRow(a) {
   title.appendChild(el("span", "", " "));
   title.appendChild(state === "in" ? accountRotationBadge(rot, a.limited_until) : accountStateMark(state));
   main.appendChild(title);
-  var sub = [a.email ? (a.label === "default" ? t("acct.defaultName") : a.label) : "", a.plan_type, a.last_refresh ? t("acct.usage.captured").replace("{time}", fmtWhen(a.last_refresh)) : ""].filter(Boolean).join(" · ");
+  var sub = [a.email ? (a.label === "default" ? t("acct.defaultName") : a.label) : "", a.plan_type, a.last_refresh ? t("acct.tokenRefreshed").replace("{time}", fmtDateTime(a.last_refresh)) : ""].filter(Boolean).join(" · ");
   if (a.login_error) sub = t("common.error") + ": " + a.login_error;
   main.appendChild(el("div", "lr-sub", sub));
   row.appendChild(main);
@@ -450,104 +445,216 @@ function codexUsageReset(value) {
   var date = new Date(value * 1000);
   return isNaN(date) ? "—" : fmtDateTime(date.toISOString());
 }
-function renderCodexUsageDashboard(data, onUpdated) {
-  data = data || {};
-  var root = el("section", "usage-section codex-usage");
-  root.setAttribute("data-patch-key", "codex-usage");
+/* One usage dashboard for every subscription provider (Accounts tabs Claude
+   and ChatGPT): "Refresh all accounts" (more than one account), the summary
+   line (accounts / available / limit exhausted / unknown / stale), the note
+   that every account has its own windows, then one card per account: label
+   and state, e-mail and plan, "Updated", window bars with their reset, and
+   "Refresh usage". Provider extras (ChatGPT credits and banked resets,
+   Claude extra usage) are passed in as nodes. The caller normalizes:
+   spec = {provider, title, empty, summary, accounts: [{label, email, plan,
+   state, captured_at, error, notice, windows: [{label, used, remaining,
+   reset, stale}], extras: [node], refresh: async fn}], refreshAll: async fn,
+   onUpdated, rerender}. Cards are keyed by provider and account, so a
+   refresh patches them in place (data-patch-key). */
+function accountUsageStateKey(state) {
+  return ["available", "exhausted", "unknown", "stale"].indexOf(state) >= 0 ? state : "unknown";
+}
+function renderAccountUsageDashboard(spec) {
+  var provider = spec.provider;
+  var cls = spec.cls || provider + "-usage";
+  var root = el("section", "usage-section account-usage " + cls);
+  root.setAttribute("data-patch-key", cls);
+  root.setAttribute("data-usage-provider", provider);
   var head = el("div", "usage-section-head");
-  head.appendChild(i18nEl("h3", "usage-section-title", "acct.usage.title"));
-  function refreshButton(label, body) {
+  head.appendChild(el("h3", "usage-section-title", spec.title));
+  function refreshButton(label, run, key) {
     var button = i18nEl("button", "btn", label); button.type = "button";
+    button.setAttribute("data-usage-refresh", key);
     button.addEventListener("click", async function () {
       button.disabled = true;
       // The section this button is in now: a card added by an in-place patch
       // carries a button created with another (detached) render's root.
-      var live = (button.closest && button.closest(".codex-usage")) || root;
+      var live = (button.closest && button.closest("[data-usage-provider]")) || root;
       try {
-        var updated = await jpost("/api/codex/usage", body);
-        if (updated.ok === false) toast(updated.error || t("common.error"));
+        var updated = await run();
+        if (updated && updated.ok === false) toast(updated.error || updated.usage_error || t("common.error"));
         if (live.isConnected) {
-          if (onUpdated) await onUpdated();
-          else if (typeof patchDomInPlace === "function") patchDomInPlace(live, renderCodexUsageDashboard(updated));
-          else live.replaceWith(renderCodexUsageDashboard(updated));
+          if (spec.onUpdated) await spec.onUpdated();
+          else if (spec.rerender && typeof patchDomInPlace === "function") patchDomInPlace(live, spec.rerender(updated));
+          else if (spec.rerender) live.replaceWith(spec.rerender(updated));
         }
-      } catch (error) {
-        if (live.isConnected) { toast(error.message); button.disabled = false; }
-      }
+      } catch (error) { if (live.isConnected) toast(error.message); }
+      if (button.isConnected) button.disabled = false;
     });
     return button;
   }
-  var accounts = (data.accounts || []).filter(function (account) { return account.logged_in; });
-  // Nothing to refresh or count before an account is signed in: one line
-  // says what to do (the sign-in button is in the account list above).
-  if (accounts.length) head.appendChild(refreshButton("acct.usage.refreshAll", {all: true}));
+  var accounts = spec.accounts || [];
+  // "Refresh all accounts" only when there is more than one: a single
+  // account has its own "Refresh usage" on its card.
+  if (accounts.length > 1 && spec.refreshAll) {
+    var all = refreshButton("acct.usage.refreshAll", spec.refreshAll, "all");
+    // Keyed by the accounts it refreshes: an in-place patch after an account
+    // was added or removed brings a fresh button (closure), never an old one.
+    all.setAttribute("data-patch-key", "usage-refresh-all|" + accounts.map(function (a) { return a.label; }).join("|"));
+    head.appendChild(all);
+  }
   root.appendChild(head);
   if (!accounts.length) {
-    root.appendChild(i18nEl("p", "usage-empty", "acct.usage.noAccounts"));
+    // Nothing to refresh or count before an account is signed in: one line
+    // says what to do (the sign-in button is in the account list above).
+    root.appendChild(i18nEl("p", "usage-empty", spec.empty));
     return root;
   }
-  var summary = data.usage_summary || {}, summaryLine = el("div", "codex-usage-summary");
-  [["accounts", "accounts"], ["available", "available"], ["exhausted", "exhausted"], ["unknown", "unknown"], ["stale", "stale"]].forEach(function (field) {
-    var count = summary[field[0]];
-    summaryLine.appendChild(el("span", "codex-usage-count " + field[0], t("acct.usage." + field[1]) + ": " +
+  var summary = spec.summary || {}, summaryLine = el("div", "codex-usage-summary account-usage-summary");
+  ["accounts", "available", "exhausted", "unknown", "stale"].forEach(function (field) {
+    var count = summary[field];
+    summaryLine.appendChild(el("span", "codex-usage-count " + field, t("acct.usage." + field) + ": " +
       (typeof count === "number" && Number.isFinite(count) && count >= 0 ? fmtInteger(count) : "—")));
   });
   root.appendChild(summaryLine);
   root.appendChild(i18nEl("p", "usage-caption", "acct.usage.aggregateHint"));
   accounts.forEach(function (account) {
-    var state = codexUsageAccountState(account), usage = account.usage || {};
-    var card = el("article", "codex-usage-account " + state);
-    card.setAttribute("data-patch-key", "codex|" + (account.label || ""));
+    var state = accountUsageStateKey(account.state);
+    var card = el("article", "codex-usage-account account-usage-card " + state);
+    card.setAttribute("data-patch-key", provider + "|" + (account.label || ""));
+    card.setAttribute("data-account", account.label || "");
+    card.setAttribute("data-usage-state", state);
     var title = el("div", "codex-usage-account-head");
     title.appendChild(el("strong", "", account.label || ""));
     title.appendChild(el("span", "codex-usage-state", t("acct.usage." + state)));
-    title.appendChild(refreshButton("acct.usage.refresh", {label: account.label}));
+    if (account.refresh) title.appendChild(refreshButton("acct.usage.refresh", account.refresh, "account"));
     card.appendChild(title);
-    var meta = [account.email, usage.plan_type || account.plan_type].filter(Boolean).join(" · ");
+    var meta = [account.email, account.plan].filter(Boolean).join(" · ");
     if (meta) card.appendChild(el("div", "codex-usage-meta", meta));
-    if (usage.captured_at) card.appendChild(el("div", "codex-usage-meta", t("acct.usage.captured").replace("{time}", fmtDateTime(usage.captured_at))));
-    if (account.usage_error) card.appendChild(el("div", "codex-usage-error", account.usage_error));
-    var windows = 0;
-    (usage.rate_limits || []).forEach(function (limit) {
-      [limit.primary, limit.secondary].forEach(function (window, slot) {
-        if (!codexUsageWindowInformative(window)) return;
-        windows++;
-        var row = el("div", "codex-usage-window" + (window.stale ? " stale" : ""));
-        var label = codexUsageWindowLabel(window.window_seconds, slot ? "secondary" : "primary");
-        if (limit.name || limit.id) label = (limit.name || limit.id) + " · " + label;
-        row.appendChild(el("div", "codex-usage-window-label", label));
-        var metrics = el("div", "codex-usage-window-values");
-        metrics.appendChild(el("strong", "", t("acct.usage.remaining") + " " + codexUsagePercentText(window.remaining_percent)));
-        metrics.appendChild(el("span", "", t("acct.usage.used") + " " + codexUsagePercentText(window.used_percent)));
-        row.appendChild(metrics);
-        var remaining = window.stale ? null : codexUsagePercent(window.remaining_percent);
-        if (remaining !== null) {
-          var meter = el("div", "codex-usage-meter remaining");
-          meter.setAttribute("role", "progressbar"); meter.setAttribute("aria-label", label + " · " + t("acct.usage.remaining"));
-          meter.setAttribute("aria-valuemin", "0"); meter.setAttribute("aria-valuemax", "100"); meter.setAttribute("aria-valuenow", String(remaining));
-          var fill = el("span", ""); fill.style.width = remaining + "%"; meter.appendChild(fill); row.appendChild(meter);
-        }
-        row.appendChild(el("div", "codex-usage-meta", t("acct.usage.reset") + ": " + codexUsageReset(window.resets_at) +
-          (window.stale ? " · " + t("acct.usage.stale") : "")));
-        card.appendChild(row);
-      });
+    if (account.captured_at) card.appendChild(el("div", "codex-usage-meta account-usage-captured", t("acct.usage.captured").replace("{time}", fmtDateTime(account.captured_at))));
+    if (account.notice) card.appendChild(account.notice);
+    if (account.error) card.appendChild(el("div", "codex-usage-error", account.error));
+    (account.windows || []).forEach(function (window) {
+      var row = el("div", "codex-usage-window" + (window.stale ? " stale" : ""));
+      row.appendChild(el("div", "codex-usage-window-label", window.label));
+      var metrics = el("div", "codex-usage-window-values");
+      metrics.appendChild(el("strong", "", t("acct.usage.remaining") + " " + codexUsagePercentText(window.remaining)));
+      metrics.appendChild(el("span", "", t("acct.usage.used") + " " + codexUsagePercentText(window.used)));
+      row.appendChild(metrics);
+      var remaining = window.stale ? null : codexUsagePercent(window.remaining);
+      if (remaining !== null) {
+        var meter = el("div", "codex-usage-meter remaining");
+        meter.setAttribute("role", "progressbar"); meter.setAttribute("aria-label", window.label + " · " + t("acct.usage.remaining"));
+        meter.setAttribute("aria-valuemin", "0"); meter.setAttribute("aria-valuemax", "100"); meter.setAttribute("aria-valuenow", String(remaining));
+        var fill = el("span", ""); fill.style.width = remaining + "%"; meter.appendChild(fill); row.appendChild(meter);
+      }
+      row.appendChild(el("div", "codex-usage-meta", t("acct.usage.reset") + ": " + (window.reset || "—") +
+        (window.stale ? " · " + t("acct.usage.stale") : "")));
+      card.appendChild(row);
     });
-    if (!windows) card.appendChild(i18nEl("div", "usage-caption", "acct.usage.noSnapshot"));
-    if (usage.credits) {
-      var credits = usage.credits, value = credits.unlimited === true ? t("acct.usage.unlimited") :
-        credits.balance !== null && credits.balance !== undefined && String(credits.balance) !== "" ? String(credits.balance) :
-        credits.has_credits === false ? t("acct.usage.noCredits") : t("acct.usage.unknown");
-      card.appendChild(el("div", "codex-usage-meta", t("acct.usage.credits") + ": " + value));
-    }
-    // Banked limit resets (not the paid credits above): the same row and
-    // button as the cost dialog, statistics, limit plaque and worker card.
-    if (typeof renderResetCredits === "function") {
-      var resets = renderResetCredits(codexResetCreditAccount(account, usage));
-      if (resets) card.appendChild(resets);
-    }
+    if (!(account.windows || []).length) card.appendChild(i18nEl("div", "usage-caption", "acct.usage.noSnapshot"));
+    (account.extras || []).forEach(function (node) { if (node) card.appendChild(node); });
     root.appendChild(card);
   });
   return root;
+}
+function renderCodexUsageDashboard(data, onUpdated) {
+  data = data || {};
+  var accounts = (data.accounts || []).filter(function (account) { return account.logged_in; });
+  return renderAccountUsageDashboard({
+    provider: "codex", title: t("acct.usage.title"), empty: "acct.usage.noAccounts",
+    summary: data.usage_summary, onUpdated: onUpdated,
+    rerender: function (updated) { return renderCodexUsageDashboard(updated); },
+    refreshAll: function () { return jpost("/api/codex/usage", {all: true}); },
+    accounts: accounts.map(function (account) {
+      var usage = account.usage || {}, windows = [], extras = [];
+      (usage.rate_limits || []).forEach(function (limit) {
+        [limit.primary, limit.secondary].forEach(function (window, slot) {
+          if (!codexUsageWindowInformative(window)) return;
+          var label = codexUsageWindowLabel(window.window_seconds, slot ? "secondary" : "primary");
+          if (limit.name || limit.id) label = (limit.name || limit.id) + " · " + label;
+          windows.push({label: label, used: window.used_percent, remaining: window.remaining_percent,
+            reset: codexUsageReset(window.resets_at), stale: !!window.stale});
+        });
+      });
+      if (usage.credits) {
+        var credits = usage.credits, value = credits.unlimited === true ? t("acct.usage.unlimited") :
+          credits.balance !== null && credits.balance !== undefined && String(credits.balance) !== "" ? String(credits.balance) :
+          credits.has_credits === false ? t("acct.usage.noCredits") : t("acct.usage.unknown");
+        extras.push(el("div", "codex-usage-meta", t("acct.usage.credits") + ": " + value));
+      }
+      // Banked limit resets (not the paid credits above): the same row and
+      // button as the cost dialog, statistics, limit plaque and worker card.
+      if (typeof renderResetCredits === "function") extras.push(renderResetCredits(codexResetCreditAccount(account, usage)));
+      return {label: account.label || "", email: account.email, plan: usage.plan_type || account.plan_type,
+        state: codexUsageAccountState(account), captured_at: usage.captured_at, error: account.usage_error,
+        windows: windows, extras: extras,
+        refresh: function () { return jpost("/api/codex/usage", {label: account.label}); }};
+    }),
+  });
+}
+
+/* Claude in the same dashboard. An account's state comes from its own
+   snapshot: limited in the rotation or a fresh window at 100 % is "limit
+   exhausted"; an old or expired window is "stale"; no snapshot (or a session
+   that needs a new sign-in) is "unknown". */
+function claudeUsageWindowShown(w) {
+  return typeof subscriptionWindowInformative === "function" ? subscriptionWindowInformative(w) : codexUsageWindowInformative(w);
+}
+function claudeUsageWindowExpired(w) {
+  return typeof subscriptionWindowExpired === "function" && subscriptionWindowExpired(w);
+}
+function claudeUsageAccountState(account) {
+  if (!account.logged_in) return "unknown";
+  if (account.rotation === "limited") return "exhausted";
+  var windows = ((account.usage || {}).windows || []).filter(claudeUsageWindowShown);
+  if (!windows.length) return "unknown";
+  if (windows.some(function (w) { return !w.stale && !claudeUsageWindowExpired(w) && codexUsagePercent(w.used_percent) === 100; })) return "exhausted";
+  if (windows.some(function (w) { return w.stale || claudeUsageWindowExpired(w); })) return "stale";
+  return "available";
+}
+function claudeUsageWindows(usage) {
+  return ((usage || {}).windows || []).filter(claudeUsageWindowShown).map(function (w) {
+    // A window whose reset passed has unknown usage: its old numbers are not shown.
+    var expired = claudeUsageWindowExpired(w);
+    // "Okno 5 h", "Opus · Okno 7 dni": the ChatGPT tab's window wording.
+    var family = {seven_day_opus: "Opus", seven_day_sonnet: "Sonnet", seven_day_oauth_apps: "OAuth"}[w.id];
+    var label = codexUsageWindowLabel(w.window_seconds, "primary");
+    return {label: family ? family + " · " + label : label,
+      used: expired ? null : w.used_percent, remaining: expired ? null : w.remaining_percent,
+      reset: w.resets_at ? fmtDateTime(w.resets_at) : "—", stale: !!w.stale || expired};
+  });
+}
+function renderClaudeAccountsUsage(view, onUpdated) {
+  var shown = ((view || {}).accounts || []).filter(function (a) { return a.logged_in || a.session_expired; });
+  var summary = {accounts: shown.length, available: 0, exhausted: 0, unknown: 0, stale: 0};
+  var cards = shown.map(function (a) {
+    var state = claudeUsageAccountState(a), usage = a.usage || {}, extras = [], notice = null;
+    summary[state]++;
+    if (usage.extra_usage && usage.extra_usage.enabled)
+      extras.push(el("div", "codex-usage-meta", t("claude.usage.extra") + ": " + codexUsagePercentText(usage.extra_usage.used_percent)));
+    if (!a.logged_in) {
+      // The sign-in again is in the account row above; here only the reason.
+      notice = el("div", "codex-usage-error claude-session-expired", t("claude.sessionExpired"));
+      notice.setAttribute("role", "alert");
+    }
+    var label = String(a.account || "");
+    return {label: label, email: a.email, plan: usage.plan || a.plan || "", state: state,
+      captured_at: usage.captured_at, error: a.logged_in ? a.usage_error : "", notice: notice,
+      windows: claudeUsageWindows(usage), extras: extras,
+      refresh: a.logged_in ? function () { return jpost("/api/claude/usage", {account: label}); } : null};
+  });
+  var live = shown.filter(function (a) { return a.logged_in; });
+  return renderAccountUsageDashboard({
+    provider: "claude", cls: "claude-accounts-usage", title: t("claude.usage.title"), empty: "claude.usage.noAccount",
+    summary: summary, accounts: cards, onUpdated: onUpdated,
+    rerender: function () { return renderClaudeAccountsUsage(view, onUpdated); },
+    // One POST per signed-in account, in turn, then one in-place refresh.
+    refreshAll: live.length ? async function () {
+      var failed = null;
+      for (var i = 0; i < live.length; i++) {
+        var res = await jpost("/api/claude/usage", {account: String(live[i].account || "")});
+        if (res && res.ok === false && !failed) failed = res;
+      }
+      return failed || {ok: true};
+    } : null,
+  });
 }
 
 /* ── MCP ── */

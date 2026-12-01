@@ -577,6 +577,7 @@
   "acct.login": "Σύνδεση",
   "acct.logout": "Αποσύνδεση",
   "acct.refreshTok": "Ανανέωση token",
+  "acct.tokenRefreshed": "Το διακριτικό ανανεώθηκε {time}",
   "acct.loggingIn": "Σύνδεση…",
   "acct.loggedOut": "αποσυνδέθηκε",
   "acct.loginDone": "Ο λογαριασμός ChatGPT συνδέθηκε",

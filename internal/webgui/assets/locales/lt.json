@@ -577,6 +577,7 @@
   "acct.login": "Prisijungti",
   "acct.logout": "Atsijungti",
   "acct.refreshTok": "Atnaujinti žetoną",
+  "acct.tokenRefreshed": "Prieigos raktas atnaujintas {time}",
   "acct.loggingIn": "jungiamasi…",
   "acct.loggedOut": "atsijungta",
   "acct.loginDone": "ChatGPT paskyra prijungta",

@@ -116,11 +116,18 @@ test('Accounts opens on Claude: every account shows its rotation state and switc
   noActive(h.panel);
   assert.match(h.panel.textContent, new RegExp(catalog['acct.rotationNote'].slice(0, 30)));
   assert.ok(button(h.panel, catalog['acct.add']), 'no "Add account"');
-  // One usage section per account, each titled with that account.
-  const usage = h.panel.querySelectorAll('.claude-usage');
-  assert.equal(usage.length, 4);
-  assert.match(usage[1].querySelector('.usage-section-title').textContent, /bob@example\.test/);
-  assert.equal(usage[1].getAttribute('data-claude-account'), 'account-2');
+  // One usage section (the ChatGPT tab's layout): summary line and one card
+  // per account, with label, state, e-mail and the window bars.
+  assert.equal(h.panel.querySelectorAll('.claude-accounts-usage').length, 1);
+  const usage = h.panel.querySelector('.claude-accounts-usage');
+  assert.equal(usage.querySelector('.usage-section-title').textContent, catalog['claude.usage.title']);
+  const cards = usage.querySelectorAll('.account-usage-card');
+  assert.deepEqual([...cards].map(c => c.getAttribute('data-account')), ['default', 'account-2', 'account-3', 'account-4']);
+  assert.deepEqual([...cards].map(c => c.getAttribute('data-usage-state')), ['available', 'available', 'exhausted', 'unknown']);
+  assert.match(cards[1].textContent, /bob@example\.test/);
+  const summary = usage.querySelector('.account-usage-summary').textContent;
+  for (const [key, n] of [['accounts', 4], ['available', 2], ['exhausted', 1], ['unknown', 1], ['stale', 0]])
+    assert.ok(summary.includes(catalog['acct.usage.' + key] + ': ' + n), key + ' count: ' + summary);
   assert.equal(h.panel.querySelector('.codex-accounts'), null, 'ChatGPT rows shown on the Claude tab');
 });
 
@@ -182,13 +189,13 @@ test('"Take out of rotation" switches a Claude account off and back on; the list
   const h = fixture();
   await h.w.sections.accounts();
   const group = h.panel.querySelector('.claude-accounts'), strip = h.panel.querySelector('.accounts-tabs');
-  const aliceUsage = h.panel.querySelector('.claude-usage');
+  const aliceUsage = h.panel.querySelector('.claude-accounts-usage .account-usage-card');
   button(rows(h.panel)[1], catalog['acct.exclude']).click();
   await tick();
   assert.deepEqual(h.posts[0], {url: '/api/claude/rotation', body: {account: 'account-2', excluded: true}});
   assert.equal(h.panel.querySelector('.claude-accounts'), group, 'the account list was rebuilt');
   assert.equal(h.panel.querySelector('.accounts-tabs'), strip);
-  assert.equal(h.panel.querySelector('.claude-usage'), aliceUsage, 'usage bars were rebuilt');
+  assert.equal(h.panel.querySelector('.claude-accounts-usage .account-usage-card'), aliceUsage, 'usage bars were rebuilt');
   const [alice, bob] = rows(h.panel);
   assert.equal(stateOf(alice), 'rotation');
   assert.equal(stateOf(bob), 'excluded');
@@ -251,16 +258,78 @@ test('removing a Claude account drops its row and usage in place', async () => {
   assert.equal(h.panel.querySelector('.claude-accounts'), group);
   assert.deepEqual(rows(h.panel).map(r => r.getAttribute('data-account')), ['account-2']);
   assert.equal(stateOf(rows(h.panel)[0]), 'rotation');
-  assert.equal(h.panel.querySelectorAll('.claude-usage').length, 1);
+  assert.equal(h.panel.querySelectorAll('.claude-accounts-usage .account-usage-card').length, 1);
 });
 
 test('per-account usage refresh acts on that account only', async () => {
   const h = fixture();
   await h.w.sections.accounts();
-  const bobUsage = h.panel.querySelectorAll('.claude-usage')[1];
-  bobUsage.querySelector('[data-claude-action="usage"]').click();
+  const bobUsage = h.panel.querySelectorAll('.claude-accounts-usage .account-usage-card')[1];
+  bobUsage.querySelector('[data-usage-refresh="account"]').click();
   await tick();
   assert.deepEqual(h.posts[0], {url: '/api/claude/usage', body: {account: 'account-2'}});
+});
+
+test('Claude and ChatGPT tabs render the same usage component; no token button in the usage header', async () => {
+  const h = fixture();
+  h.state.codex.accounts[0].last_refresh = '2026-11-25T10:00:00Z';
+  h.state.codex.accounts[0].usage = {captured_at: '2026-12-01T14:19:00Z', rate_limits: [{id: 'codex', allowed: true,
+    primary: {window_seconds: 18000, used_percent: 20, remaining_percent: 80, resets_at: 1900000000}}]};
+  await h.w.sections.accounts();
+  const shape = root => ({
+    summary: [...root.querySelectorAll('.account-usage-summary > span')].map(n => n.className),
+    card: [...root.querySelector('.account-usage-card').children].map(n => n.tagName + '.' + n.className).slice(0, 4),
+  });
+  const claude = h.panel.querySelector('.account-usage[data-usage-provider="claude"]');
+  assert.ok(claude, 'Claude tab without the shared usage component');
+  assert.equal(claude.querySelector('[data-claude-action]'), null, 'a token/usage action of the old dashboard');
+  assert.equal(button(claude, catalog['acct.refreshTok']), undefined, '"Refresh token" in the usage section');
+  assert.equal(claude.querySelector('.subscription-account-name'), null, 'a bare provider label above the bars');
+  assert.ok(button(rows(h.panel)[0], catalog['acct.refreshTok']), 'token refresh left the account row');
+  assert.ok(button(claude, catalog['acct.usage.refreshAll']), 'two Claude accounts without "Refresh all accounts"');
+  assert.equal(claude.querySelectorAll('.codex-usage-window .codex-usage-meter').length, 2);
+  assert.match(claude.textContent, new RegExp(catalog['acct.usage.reset'] + ': '));
+  const capturedWord = catalog['acct.usage.captured'].replace(' {time}', '');
+  assert.ok(claude.querySelector('.account-usage-captured').textContent.startsWith(capturedWord));
+  assert.ok(!rows(h.panel)[0].textContent.includes(capturedWord), 'usage time in the Claude row');
+  const claudeShape = shape(claude);
+  h.panel.querySelectorAll('.accounts-tabs [role="tab"]')[1].click();
+  const codex = h.panel.querySelector('.account-usage[data-usage-provider="codex"]');
+  assert.ok(codex, 'ChatGPT tab without the shared usage component');
+  assert.deepEqual(shape(codex).summary, claudeShape.summary);
+  assert.deepEqual(shape(codex).card, claudeShape.card);
+  // One account: its card refreshes it; "Refresh all accounts" is for many.
+  assert.equal(button(codex, catalog['acct.usage.refreshAll']), undefined);
+  // Token time in the row, usage time on the card, one date format.
+  const row = rows(h.panel)[0].textContent, card = codex.querySelector('.account-usage-captured').textContent;
+  const when = iso => h.w.fmtDateTime(iso);
+  assert.ok(row.includes(catalog['acct.tokenRefreshed'].replace('{time}', when('2026-11-25T10:00:00Z'))), 'row: ' + row);
+  assert.equal(card, catalog['acct.usage.captured'].replace('{time}', when('2026-12-01T14:19:00Z')));
+  assert.ok(!row.includes(capturedWord), 'usage wording in the token row: ' + row);
+});
+
+test('"Refresh all accounts" on Claude posts once per signed-in account, then patches in place', async () => {
+  const h = fixture();
+  await h.w.sections.accounts();
+  // Accounts added after the first render (patched in place) are refreshed too.
+  h.state.claude.push(claudeAccount('account-3', 'carol@example.test', 30),
+    {account: 'account-4', email: 'dave@example.test', logged_in: false, session_expired: true, rotation: 'reauth'});
+  await h.w.sections.accounts();
+  const usage = h.panel.querySelector('.claude-accounts-usage'), card = usage.querySelector('.account-usage-card');
+  const reads = h.gets.length;
+  h.state.claude[0].usage.windows[0].used_percent = 55; h.state.claude[0].usage.windows[0].remaining_percent = 45;
+  button(usage, catalog['acct.usage.refreshAll']).click();
+  await tick();
+  assert.deepEqual(h.posts, ['default', 'account-2', 'account-3'].map(account => ({url: '/api/claude/usage', body: {account}})));
+  assert.ok(h.gets.length > reads, 'accounts not re-read after the refresh');
+  assert.equal(h.panel.querySelector('.claude-accounts-usage'), usage, 'usage section rebuilt');
+  assert.equal(usage.querySelector('.account-usage-card'), card, 'card rebuilt');
+  assert.match(card.textContent, /45%/);
+  // A single account: no "Refresh all accounts".
+  h.state.claude = [claudeAccount('default', 'alice@example.test', 10)];
+  await h.w.sections.accounts();
+  assert.equal(button(h.panel.querySelector('.claude-accounts-usage'), catalog['acct.usage.refreshAll']), undefined);
+  assert.ok(button(h.panel.querySelector('.claude-accounts-usage'), catalog['acct.usage.refresh']));
 });
 
 test('ChatGPT "Add account" asks for a new account and follows its pending sign-in', async () => {

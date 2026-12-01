@@ -511,14 +511,15 @@ sections.usage = async function () {
   // The account requests run alongside the statistics request; their errors
   // stay local to their own section.
   var accountsRequest = j("/api/codex/accounts").then(function (data) { return {data: data}; }, function (error) { return {error: error}; });
-  var claudeRequest = j("/api/claude/account").then(function (data) { return {data: data}; }, function (error) { return {error: error}; });
+  // Every Claude account, in the same shared layout as Accounts and ChatGPT.
+  var claudeRequest = j("/api/claude/accounts").then(function (data) { return {data: data}; }, function (error) { return {error: error}; });
   try {
     var stats = normalizeStats(await j(statsURL()));
     var accounts = await accountsRequest, claude = await claudeRequest;
     if (!current()) return;
     var nodes = [renderUsageInspector(stats)];
     nodes.push(accounts.error ? el("div", "usage-caption", t("acct.usage.title") + ": " + accounts.error.message) : renderCodexUsageDashboard(accounts.data));
-    nodes.push(claude.error ? el("div", "usage-caption", "Claude: " + claude.error.message) : renderClaudeUsageDashboard(claude.data));
+    nodes.push(claude.error ? el("div", "usage-caption", "Claude: " + claude.error.message) : renderClaudeAccountsUsage(claude.data));
     if (typeof reconcileChildren === "function") {
       var swap = function () { reconcileChildren(panelContent, nodes); };
       if (refreshing && typeof preservePanelState === "function") preservePanelState(swap); else swap();

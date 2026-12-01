@@ -577,6 +577,7 @@
   "acct.login": "Anmelden",
   "acct.logout": "Abmelden",
   "acct.refreshTok": "Token erneuern",
+  "acct.tokenRefreshed": "Token erneuert {time}",
   "acct.loggingIn": "Anmeldung…",
   "acct.loggedOut": "abgemeldet",
   "acct.loginDone": "ChatGPT-Konto verbunden",

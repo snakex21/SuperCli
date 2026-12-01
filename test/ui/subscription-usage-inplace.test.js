@@ -92,7 +92,9 @@ test('dashboard refresh patches the shown Codex section in place', async () => {
   const fill = root.querySelector('.codex-usage-meter > span');
   w.jpost = async () => data(70);
   w.toast = () => {};
-  root.querySelector('.usage-section-head button').click();
+  // One account: its card's "Refresh usage" (no "Refresh all accounts").
+  assert.equal(root.querySelector('.usage-section-head button'), null);
+  root.querySelector('.codex-usage-account-head button').click();
   for (let i = 0; i < 6; i++) await Promise.resolve();
   assert.equal(host.firstChild, root);
   assert.equal(root.querySelector('.codex-usage-meter > span'), fill);

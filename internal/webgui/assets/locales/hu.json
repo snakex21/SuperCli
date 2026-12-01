@@ -577,6 +577,7 @@
   "acct.login": "Bejelentkezés",
   "acct.logout": "Kijelentkezés",
   "acct.refreshTok": "Token frissítése",
+  "acct.tokenRefreshed": "Token frissítve: {time}",
   "acct.loggingIn": "bejelentkezés…",
   "acct.loggedOut": "kijelentkezve",
   "acct.loginDone": "ChatGPT-fiók csatlakoztatva",
