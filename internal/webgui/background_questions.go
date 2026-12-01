@@ -114,9 +114,12 @@ func (e *Engine) addPendingQuestion(sid string, q questionWire) {
 		e.pendingQuestions[sid] = map[string]pendingQuestion{}
 	}
 	e.pendingQuestions[sid][q.ID] = pendingQuestion{wire: q, added: time.Now()}
-	n := len(e.pendingQuestions[sid])
+	// The sync hub's count is updated under the same lock: a view that
+	// subscribes right after the question is listed must see it counted,
+	// and an add and a removal cannot publish their counts out of order
+	// (the count used to be published after unlocking).
+	e.syncHub.backgroundQuestions(sid, len(e.pendingQuestions[sid]))
 	e.questionMu.Unlock()
-	e.syncHub.backgroundQuestions(sid, n)
 }
 
 func (e *Engine) removePendingQuestion(sid, id string) {
@@ -126,8 +129,8 @@ func (e *Engine) removePendingQuestion(sid, id string) {
 	if n == 0 {
 		delete(e.pendingQuestions, sid)
 	}
-	e.questionMu.Unlock()
 	e.syncHub.backgroundQuestions(sid, n)
+	e.questionMu.Unlock()
 }
 
 // PendingQuestions lists a conversation's unanswered background questions,
