@@ -111,6 +111,10 @@ if(!row)return {err:'no row in Settings or Modes'};
 const label=row.querySelector('.k-name').firstChild.textContent.trim();
 if(!label||label===key)return {err:'row has no translated label: '+label};
 if(before.kind==='readonly')return {sec,readonly:true,label};
+// Late parts of the section (the memory status line…) load on their own;
+// measure once the height has been stable for a few frames.
+for(let i=0,last=-1,stable=0;i<120&&stable<4;i++){await new Promise(r=>requestAnimationFrame(r));const h=document.querySelector('#panel-content').scrollHeight;stable=h===last?stable+1:0;last=h;}
+await sleep(100);
 row.scrollIntoView({block:'center'});await sleep(80);
 const rows=[...document.querySelectorAll('#panel-content .knob-row')];
 const tops=rows.map(r=>Math.round(r.getBoundingClientRect().top));
