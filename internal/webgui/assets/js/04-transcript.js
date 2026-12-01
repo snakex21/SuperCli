@@ -347,6 +347,11 @@ function addMessageRewind(node, seq, text, messageID, sessionID) {
   button.type = "button";
   button.title = t("workflow.rewindHint");
   button.setAttribute("aria-label", t("workflow.rewind"));
+  registerLanguageRefresh(button, function () {
+    button.textContent = "↶ " + t("workflow.rewind");
+    button.title = t("workflow.rewindHint");
+    button.setAttribute("aria-label", t("workflow.rewind"));
+  });
   button.addEventListener("click", function (event) {
     event.preventDefault();
     event.stopPropagation();
@@ -453,10 +458,17 @@ async function copyAssistantText(button, text) {
   finally { button.disabled = false; }
 }
 
-function assistantActionButton(cls, label, onClick) {
-  var button = el("button", "msg-action " + cls, label);
+// The label is a catalog key: a language switch relabels existing replies.
+function assistantActionButton(cls, key, onClick) {
+  var button = el("button", "msg-action " + cls, t(key));
   button.type = "button";
-  if (button.setAttribute) button.setAttribute("aria-label", label);
+  if (button.setAttribute) {
+    button.setAttribute("aria-label", t(key));
+    if (typeof registerLanguageRefresh === "function") registerLanguageRefresh(button, function () {
+      button.textContent = t(key);
+      button.setAttribute("aria-label", t(key));
+    });
+  }
   button.addEventListener("click", function (event) {
     event.preventDefault();
     event.stopPropagation();
@@ -472,7 +484,7 @@ function addAssistantActions(node, ref) {
   if (typeof el !== "function" || !node || node._actions || !assistantAnswerSource(node._raw).text.trim()) return null;
   var bar = el("div", "msg-actions");
   node._actions = bar;
-  bar.appendChild(assistantActionButton("msg-copy", t("assistant.copy"), function (button) {
+  bar.appendChild(assistantActionButton("msg-copy", "assistant.copy", function (button) {
     copyAssistantText(button, assistantAnswerSource(node._raw).text);
   }));
   var parent = node.parentNode;
@@ -495,9 +507,10 @@ function bindAssistantEdit(node, ref) {
   var bar = node && node._actions;
   if (!bar || node._editRef || !ref || !ref.seq || !ref.sessionID || !/^[1-9][0-9]*$/.test(String(ref.messageID || ""))) return;
   node._editRef = {sessionID: ref.sessionID, seq: ref.seq, messageID: String(ref.messageID), edited: !!ref.edited, modelVisible: !!ref.modelVisible};
-  var edit = assistantActionButton("msg-edit-action msg-edit", t("assistant.edit"), function (button) { showAssistantEditDialog(node, button); });
-  var restore = assistantActionButton("msg-edit-action msg-restore", t("assistant.restore"), function (button) { saveAssistantEdit(node, "", true, button); });
+  var edit = assistantActionButton("msg-edit-action msg-edit", "assistant.edit", function (button) { showAssistantEditDialog(node, button); });
+  var restore = assistantActionButton("msg-edit-action msg-restore", "assistant.restore", function (button) { saveAssistantEdit(node, "", true, button); });
   var mark = el("span", "msg-edited-mark", t("assistant.edited"));
+  if (mark.setAttribute && typeof registerLanguageRefresh === "function") registerLanguageRefresh(mark, function () { mark.textContent = t("assistant.edited"); });
   bar.appendChild(edit);
   bar.appendChild(restore);
   bar.appendChild(mark);
