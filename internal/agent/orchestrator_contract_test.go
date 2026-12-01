@@ -138,6 +138,11 @@ func TestContractContinuationRunsInBackground(t *testing.T) {
 	runTurnWithin(t, f.parent, "Dodaj moby.", 3*time.Second)
 	w := f.task.Workers.List()[0]
 	waitWorker(t, w, "first run should finish", func(s Snapshot) bool { return s.Status == "done" })
+	// "done" is set before the run's review and save, which still hold the
+	// run; a follow-up in that window is rightly "already running". The
+	// coordinator only ever acts on the report, delivered after the run is
+	// released, so the follow-up waits for that release too.
+	waitRunReleased(t, w)
 	drainExt(ext)
 	runTurnWithin(t, f.parent, "kontynuuj worker-1: szkielet", 3*time.Second)
 	waitWorker(t, w, "continuation should run in the background", func(s Snapshot) bool { return s.Status == "running" && s.Runs == 2 })
@@ -149,6 +154,19 @@ func TestContractContinuationRunsInBackground(t *testing.T) {
 	if !requestContains(f.parent.Messages, "SKELETON_DONE") {
 		t.Fatal("the continued worker's report was not delivered")
 	}
+}
+
+// waitRunReleased waits until no run holds the worker (its runMu is free).
+func waitRunReleased(t *testing.T, w *Worker) {
+	t.Helper()
+	deadline := time.Now().Add(contractWakeWait)
+	for !w.runMu.TryLock() {
+		if time.Now().After(deadline) {
+			t.Fatalf("worker %s: its finished run was never released", w.ID)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	w.runMu.Unlock()
 }
 
 func drainExt(ch chan Event) {
