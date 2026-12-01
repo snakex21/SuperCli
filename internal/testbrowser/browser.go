@@ -12,7 +12,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -34,7 +33,9 @@ type Options struct {
 }
 
 type Browser struct {
-	releaseSlot func() // frees this browser's slot in browserSlots
+	releaseSlot func()        // frees this browser's machine-wide slot
+	waited      time.Duration // time spent waiting for the slot
+	endLife     func()        // ends the shifted lifetime context
 	cmd         *exec.Cmd
 	profileDir  string
 	width       int
@@ -101,35 +102,23 @@ func viewportSize(width, height int) error {
 // Start launches a headless process with its own temporary profile. Readiness is
 // the DevTools line on a single merged stdout/stderr pipe, never port polling.
 // The context bounds startup and also closes the owned browser on cancellation.
-// browserSlots bounds how many browsers one process runs at once: browser
-// tests run in parallel, and twenty headless Chromes starting together on a
-// loaded machine made each one slow enough to miss its startup deadline.
-var browserSlots = make(chan struct{}, browserSlotCount())
-
-// browserSlotCount: a quarter of the CPUs (2 at least, 6 at most). Each
-// headless Chrome runs several processes; with half the CPUs (8 here) in
-// a full parallel test run, three GUI tests missed their 30 s waits.
-// SUPERCLI_TEST_BROWSERS=<n> overrides it.
-func browserSlotCount() int {
-	if n, err := strconv.Atoi(os.Getenv("SUPERCLI_TEST_BROWSERS")); err == nil && n > 0 {
-		return n
-	}
-	return min(6, max(2, runtime.NumCPU()/4))
-}
-
 func Start(ctx context.Context, opts Options) (result *Browser, err error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	// Waiting for a slot does not count against ctx: a test's deadline is
-	// for its own browser and page work, and spending it in the queue behind
-	// other tests' browsers made TestPhoneCaptureNativeBrowser time out in a
-	// full run. The queue always moves: every slot is released by Close.
-	browserSlots <- struct{}{}
-	var releaseOnce sync.Once
-	release := func() { releaseOnce.Do(func() { <-browserSlots }) }
+	// A machine-wide browser slot (slots.go). The time spent waiting for it
+	// does not count against ctx: every later step runs on ctx's deadline
+	// moved by that wait (shifted), so a test's deadline starts when its
+	// browser can start.
+	held, waited, err := acquireSlot(ctx)
+	if err != nil {
+		return nil, err
+	}
+	release := held.release
+	life, endLife := shifted(ctx, waited)
 	defer func() {
 		if result == nil {
+			endLife()
 			release() // not started: the slot is free again
 		}
 	}()
@@ -167,7 +156,7 @@ func Start(ctx context.Context, opts Options) (result *Browser, err error) {
 	args = append(append(args, opts.Args...), "about:blank")
 	b := &Browser{cmd: exec.Command(executable, args...), profileDir: profile, width: opts.Width, height: opts.Height,
 		waitDone: make(chan struct{}), scanDone: make(chan struct{}), closeDone: make(chan struct{}), output: reader,
-		releaseSlot: release}
+		releaseSlot: release, waited: waited, endLife: endLife}
 	b.cmd.Stdout, b.cmd.Stderr = writer, writer
 	var startErr error
 	if opts.Scoped {
@@ -206,7 +195,7 @@ func Start(ctx context.Context, opts Options) (result *Browser, err error) {
 		b.waitErr = b.cmd.Wait()
 		close(b.waitDone)
 	}()
-	startup, cancel := context.WithTimeout(ctx, 30*time.Second)
+	startup, cancel := context.WithTimeout(life, 30*time.Second)
 	defer cancel()
 	fail := func(err error) (*Browser, error) {
 		closeErr := b.Close()
@@ -232,7 +221,7 @@ func Start(ctx context.Context, opts Options) (result *Browser, err error) {
 	}
 	go func() {
 		select {
-		case <-ctx.Done():
+		case <-life.Done():
 			_ = b.Close()
 		case <-b.closeDone:
 		}
@@ -256,6 +245,8 @@ func (b *Browser) diagnostics() string {
 }
 
 func (b *Browser) NewPage(ctx context.Context, address string) (*Page, error) {
+	ctx, done := shifted(ctx, b.waited)
+	defer done()
 	var target struct{ TargetID string }
 	if err := b.cdp.call(ctx, "", "Target.createTarget", map[string]any{"url": "about:blank", "background": true}, &target); err != nil {
 		return nil, err
@@ -283,6 +274,8 @@ func (b *Browser) NewPage(ctx context.Context, address string) (*Page, error) {
 }
 
 func (p *Page) Navigate(ctx context.Context, address string) error {
+	ctx, done := shifted(ctx, p.browser.waited)
+	defer done()
 	if _, err := url.ParseRequestURI(address); err != nil {
 		return fmt.Errorf("navigation URL: %w", err)
 	}
@@ -325,6 +318,8 @@ func (p *Page) Navigate(ctx context.Context, address string) error {
 }
 
 func (p *Page) SetViewport(ctx context.Context, width, height int) error {
+	ctx, done := shifted(ctx, p.browser.waited)
+	defer done()
 	if err := viewportSize(width, height); err != nil {
 		return err
 	}
@@ -336,6 +331,8 @@ func (p *Page) SetViewport(ctx context.Context, width, height int) error {
 // EmulateMediaFeature overrides one CSS media feature for this page, e.g.
 // ("prefers-reduced-motion", "reduce"); an empty value clears the override.
 func (p *Page) EmulateMediaFeature(ctx context.Context, name, value string) error {
+	ctx, done := shifted(ctx, p.browser.waited)
+	defer done()
 	features := []map[string]string{}
 	if value != "" {
 		features = append(features, map[string]string{"name": name, "value": value})
@@ -379,6 +376,8 @@ func (e *jsException) Error() string {
 }
 
 func (p *Page) Eval(ctx context.Context, expression string, out any) error {
+	ctx, done := shifted(ctx, p.browser.waited)
+	defer done()
 	var result struct {
 		Result struct {
 			Type                string          `json:"type"`
@@ -408,6 +407,8 @@ func (p *Page) Eval(ctx context.Context, expression string, out any) error {
 }
 
 func (p *Page) Screenshot(ctx context.Context) ([]byte, error) {
+	ctx, done := shifted(ctx, p.browser.waited)
+	defer done()
 	// Targets are created in the background. Activate this tab inside our own
 	// headless browser so popup/animation frames can reach the compositor;
 	// otherwise captureScreenshot can wait indefinitely for a hidden surface.
@@ -432,6 +433,9 @@ func (b *Browser) Close() error {
 	b.closeOnce.Do(func() {
 		if b.releaseSlot != nil {
 			defer b.releaseSlot()
+		}
+		if b.endLife != nil {
+			defer b.endLife()
 		}
 		defer close(b.closeDone)
 		var errs []error
@@ -509,5 +513,7 @@ func (b *Browser) Close() error {
 // AddInitScript runs source in every new document of this page before its
 // own scripts (frame-by-frame recorders in layout tests).
 func (p *Page) AddInitScript(ctx context.Context, source string) error {
+	ctx, done := shifted(ctx, p.browser.waited)
+	defer done()
 	return p.browser.cdp.call(ctx, p.session, "Page.addScriptToEvaluateOnNewDocument", map[string]any{"source": source}, nil)
 }
