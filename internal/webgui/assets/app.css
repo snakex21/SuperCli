@@ -1736,6 +1736,10 @@ button[data-sec="about"].has-update::after {
 }
 .knob-row input.k-edit:focus { border-color: var(--muted); }
 .knob-row .k-val { font: var(--fs-sm) var(--mono); color: var(--muted); flex: none; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The value column keeps its width when a manual choice empties it (the
+   longest on/off/auto word in any catalog is 12 characters): the description
+   does not reflow and the rows below do not jump. */
+.knob-row .k-val { min-width: 12ch; text-align: right; }
 .knob-row.knob-row-currency { flex-wrap: wrap; }
 .knob-row.knob-row-currency .k-name { flex: 1 1 16em; overflow-wrap: anywhere; }
 .knob-row .k-currency { width: auto; min-width: 6.5em; max-width: min(24em, 100%); flex: 0 1 auto; }
