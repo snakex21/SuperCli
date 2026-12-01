@@ -97,10 +97,29 @@ function activateSideTab(button) {
   updateSideTabFades();
 }
 
+// The five tabs stay on one row: when the upper-case labels would wrap
+// (German, Russian, French… in a 310 px panel) the row switches to compact
+// sentence-case labels, which fit every language. Wrapping stays the last
+// resort for a panel narrower than that.
+function sideTabRows(tabs) {
+  var tops = Object.create(null), n = 0;
+  Array.prototype.forEach.call(tabs.querySelectorAll("button[data-tab]"), function (b) {
+    if (!b.getClientRects().length || tops[b.offsetTop]) return;
+    tops[b.offsetTop] = true; n++;
+  });
+  return n;
+}
+function fitSideTabs(tabs) {
+  var compact = tabs.classList.contains("compact");
+  if (compact) tabs.classList.remove("compact");
+  var wraps = sideTabRows(tabs) > 1;
+  if (wraps) tabs.classList.add("compact");
+}
 // Faded edges show that the tab row scrolls when its labels do not fit.
 function updateSideTabFades() {
   var tabs = $("#side-tabs");
   if (!tabs) return;
+  fitSideTabs(tabs);
   var max = tabs.scrollWidth - tabs.clientWidth;
   tabs.classList.toggle("fade-l", max > 1 && tabs.scrollLeft > 1);
   tabs.classList.toggle("fade-r", max > 1 && tabs.scrollLeft < max - 1);
