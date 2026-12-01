@@ -110,6 +110,29 @@ sections.memory = async function (opts) {
   }
   renderMemoryPanel(got);
 };
+// Memory kinds and the tags SuperCli sets itself read in the UI language;
+// anything else (a tag the model chose) stays as written.
+function memoryScopeText(scope) {
+  scope = String(scope || "");
+  return /^(fact|decision|task-log|preference)$/.test(scope) ? t("mem.scope." + scope) : scope;
+}
+function memoryTagText(tag) {
+  tag = String(tag || "");
+  return tag === "session" || tag === "cross-session" ? t("mem.tag." + tag) : tag;
+}
+// A conversation summary SuperCli saves on its own (web-session-*) is stored
+// for the model in English; its headings are shown in the UI language. The
+// quoted conversation text stays as it was written.
+function memoryDisplayContent(m) {
+  var content = String((m && m.content) || "");
+  if (!m || String(m.id || "").indexOf("web-session-") !== 0) return content;
+  return content
+    .replace(/^Conversation (\S+) — started:/m, function (_, id) { return t("mem.capsule.started").replace("{id}", id); })
+    .replace(/^Conversation (\S+) — recent work:/m, function (_, id) { return t("mem.capsule.recent").replace("{id}", id); })
+    .replace(/^Conversation (\S+)$/m, function (_, id) { return t("mem.capsule.title").replace("{id}", id); })
+    .replace(/^User: /gm, function () { return t("mem.capsule.user") + ": "; })
+    .replace(/^Assistant result: /gm, function () { return t("mem.capsule.assistant") + ": "; });
+}
 function renderMemoryPanel(got) {
   memoryPanelSignature = JSON.stringify(got || []);
   panelContent.innerHTML = "";
@@ -133,10 +156,10 @@ function renderMemoryPanel(got) {
   (got || []).forEach(function (m) {
     var row = el("div", "list-row");
     var main = el("div", "lr-main");
-    var title = el("div", "lr-title", m.content);
+    var title = el("div", "lr-title", memoryDisplayContent(m));
     title.style.whiteSpace = "normal";
     main.appendChild(title);
-    main.appendChild(el("div", "lr-sub", [m.scope, (m.tags || []).join(", "), fmtWhen(m.updated_at)].filter(Boolean).join(" \u00b7 ")));
+    main.appendChild(el("div", "lr-sub", [memoryScopeText(m.scope), (m.tags || []).map(memoryTagText).join(", "), fmtWhen(m.updated_at)].filter(Boolean).join(" \u00b7 ")));
     row.appendChild(main);
     var delBtn = i18nEl("button", "btn danger mem-del", "mem.delete");
     delBtn.type = "button";
