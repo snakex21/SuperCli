@@ -1534,6 +1534,7 @@
   "acct.newAccount": "Ny konto",
   "prov.noAccount": "ingen konto logget ind",
   "prov.accountsRotation": "one {# konto i rotation} other {# konti i rotation}",
+  "acct.numberedName": "Konto {n}",
   "prov.manageAccounts": "Administrer under Konti",
   "acct.state.rotation": "I rotation",
   "acct.state.limitedUntil": "Begrænset til {time}",

@@ -1534,6 +1534,7 @@
   "acct.newAccount": "Cont nou",
   "prov.noAccount": "niciun cont conectat",
   "prov.accountsRotation": "one {# cont în rotație} few {# conturi în rotație} other {# de conturi în rotație}",
+  "acct.numberedName": "Contul {n}",
   "prov.manageAccounts": "Gestionează în Conturi",
   "acct.state.rotation": "În rotație",
   "acct.state.limitedUntil": "Limitat până la {time}",

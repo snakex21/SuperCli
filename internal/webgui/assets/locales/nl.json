@@ -1534,6 +1534,7 @@
   "acct.newAccount": "Nieuw account",
   "prov.noAccount": "geen account ingelogd",
   "prov.accountsRotation": "one {# account in rotatie} other {# accounts in rotatie}",
+  "acct.numberedName": "Account {n}",
   "prov.manageAccounts": "Beheren in Accounts",
   "acct.state.rotation": "In rotatie",
   "acct.state.limitedUntil": "Beperkt tot {time}",

@@ -1534,6 +1534,7 @@
   "acct.newAccount": "Nouveau compte",
   "prov.noAccount": "aucun compte connecté",
   "prov.accountsRotation": "one {# compte en rotation} other {# comptes en rotation}",
+  "acct.numberedName": "Compte {n}",
   "prov.manageAccounts": "Gérer dans Comptes",
   "acct.state.rotation": "En rotation",
   "acct.state.limitedUntil": "Limité jusqu’à {time}",

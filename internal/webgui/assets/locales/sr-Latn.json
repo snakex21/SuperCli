@@ -1534,6 +1534,7 @@
   "acct.newAccount": "Novi nalog",
   "prov.noAccount": "nijedan nalog nije prijavljen",
   "prov.accountsRotation": "one {# nalog u rotaciji} few {# naloga u rotaciji} other {# naloga u rotaciji}",
+  "acct.numberedName": "Nalog {n}",
   "prov.manageAccounts": "Upravljaj u Nalozima",
   "acct.state.rotation": "U rotaciji",
   "acct.state.limitedUntil": "Ograničeno do {time}",

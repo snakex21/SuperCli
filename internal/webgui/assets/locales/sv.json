@@ -1534,6 +1534,7 @@
   "acct.newAccount": "Nytt konto",
   "prov.noAccount": "inget konto inloggat",
   "prov.accountsRotation": "one {# konto i rotation} other {# konton i rotation}",
+  "acct.numberedName": "Konto {n}",
   "prov.manageAccounts": "Hantera under Konton",
   "acct.state.rotation": "I rotation",
   "acct.state.limitedUntil": "Begränsat till {time}",

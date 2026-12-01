@@ -1534,6 +1534,7 @@
   "acct.newAccount": "Uus konto",
   "prov.noAccount": "ükski konto pole sisse logitud",
   "prov.accountsRotation": "one {# konto rotatsioonis} other {# kontot rotatsioonis}",
+  "acct.numberedName": "Konto {n}",
   "prov.manageAccounts": "Halda jaotises Kontod",
   "acct.state.rotation": "Rotatsioonis",
   "acct.state.limitedUntil": "Piiratud kuni {time}",

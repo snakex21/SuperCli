@@ -1534,6 +1534,7 @@
   "acct.newAccount": "Новый аккаунт",
   "prov.noAccount": "нет подключённого аккаунта",
   "prov.accountsRotation": "one {# аккаунт в ротации} few {# аккаунта в ротации} many {# аккаунтов в ротации} other {# аккаунта в ротации}",
+  "acct.numberedName": "Аккаунт {n}",
   "prov.manageAccounts": "Управлять в разделе «Аккаунты»",
   "acct.state.rotation": "В ротации",
   "acct.state.limitedUntil": "Лимит до {time}",

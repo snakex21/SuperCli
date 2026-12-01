@@ -1534,6 +1534,7 @@
   "acct.newAccount": "Uusi tili",
   "prov.noAccount": "ei kirjautunutta tiliä",
   "prov.accountsRotation": "one {# tili kierrossa} other {# tiliä kierrossa}",
+  "acct.numberedName": "Tili {n}",
   "prov.manageAccounts": "Hallitse Tileissä",
   "acct.state.rotation": "Kierrossa",
   "acct.state.limitedUntil": "Rajoitettu klo {time} asti",

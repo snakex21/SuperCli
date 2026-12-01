@@ -1534,6 +1534,7 @@
   "acct.newAccount": "Jauns konts",
   "prov.noAccount": "nav pieteikta konta",
   "prov.accountsRotation": "zero {# kontu rotācijā} one {# konts rotācijā} other {# konti rotācijā}",
+  "acct.numberedName": "Konts {n}",
   "prov.manageAccounts": "Pārvaldīt sadaļā Konti",
   "acct.state.rotation": "Rotācijā",
   "acct.state.limitedUntil": "Ierobežots līdz {time}",

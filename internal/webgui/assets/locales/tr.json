@@ -1534,6 +1534,7 @@
   "acct.newAccount": "Yeni hesap",
   "prov.noAccount": "oturum açılmış hesap yok",
   "prov.accountsRotation": "one {Rotasyonda # hesap} other {Rotasyonda # hesap}",
+  "acct.numberedName": "Hesap {n}",
   "prov.manageAccounts": "Hesaplar bölümünde yönet",
   "acct.state.rotation": "Rotasyonda",
   "acct.state.limitedUntil": "{time} saatine kadar sınırlı",

@@ -1534,6 +1534,7 @@
   "acct.newAccount": "Nový účet",
   "prov.noAccount": "žiadny prihlásený účet",
   "prov.accountsRotation": "one {# účet v rotácii} few {# účty v rotácii} many {# účtu v rotácii} other {# účtov v rotácii}",
+  "acct.numberedName": "Účet {n}",
   "prov.manageAccounts": "Spravovať v Účtoch",
   "acct.state.rotation": "V rotácii",
   "acct.state.limitedUntil": "Obmedzené do {time}",

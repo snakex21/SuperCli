@@ -1534,6 +1534,7 @@
   "acct.newAccount": "Új fiók",
   "prov.noAccount": "nincs bejelentkezett fiók",
   "prov.accountsRotation": "one {# fiók rotációban} other {# fiók rotációban}",
+  "acct.numberedName": "{n}. fiók",
   "prov.manageAccounts": "Kezelés a Fiókokban",
   "acct.state.rotation": "Rotációban",
   "acct.state.limitedUntil": "Korlátozva eddig: {time}",

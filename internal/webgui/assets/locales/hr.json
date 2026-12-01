@@ -1534,6 +1534,7 @@
   "acct.newAccount": "Novi račun",
   "prov.noAccount": "nijedan račun nije prijavljen",
   "prov.accountsRotation": "one {# račun u rotaciji} few {# računa u rotaciji} other {# računa u rotaciji}",
+  "acct.numberedName": "Račun {n}",
   "prov.manageAccounts": "Upravljaj u Računima",
   "acct.state.rotation": "U rotaciji",
   "acct.state.limitedUntil": "Ograničeno do {time}",

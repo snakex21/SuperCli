@@ -31,8 +31,18 @@ function openAccountsTab(tab) {
   if (typeof openPanel === "function") openPanel("accounts");
   else sections.accounts();
 }
+// The label of an account in the UI language: "default" and the automatic
+// "account-2", "account-3"… read as "Default account", "Account 2"; a name the
+// user chose stays as written.
+function accountLabelText(label) {
+  label = String(label || "");
+  if (label === "default") return t("acct.defaultName");
+  var numbered = /^account-(\d+)$/.exec(label);
+  if (numbered) return t("acct.numberedName").replace("{n}", numbered[1]);
+  return label;
+}
 function accountDisplayName(label, email) {
-  return email || (label === "default" ? t("acct.defaultName") : String(label || ""));
+  return email || accountLabelText(label);
 }
 
 sections.accounts = async function () {
@@ -213,7 +223,7 @@ function claudeAccountRow(a) {
   title.appendChild(busy ? accountStateMark("busy") : accountRotationBadge(rot, a.limited_until));
   main.appendChild(title);
   // When usage was read is said on its card below ("Updated …"), not here.
-  var sub = a.email ? (label === "default" ? t("acct.defaultName") : label) : "";
+  var sub = a.email ? accountLabelText(label) : "";
   main.appendChild(el("div", "lr-sub", sub));
   row.appendChild(main);
   var act = el("div", "lr-act");
@@ -298,7 +308,7 @@ function codexAccountRow(a) {
   title.appendChild(el("span", "", " "));
   title.appendChild(state === "in" ? accountRotationBadge(rot, a.limited_until) : accountStateMark(state));
   main.appendChild(title);
-  var sub = [a.email ? (a.label === "default" ? t("acct.defaultName") : a.label) : "", a.plan_type, a.last_refresh ? t("acct.tokenRefreshed").replace("{time}", fmtDateTime(a.last_refresh)) : ""].filter(Boolean).join(" · ");
+  var sub = [a.email ? accountLabelText(a.label) : "", a.plan_type, a.last_refresh ? t("acct.tokenRefreshed").replace("{time}", fmtDateTime(a.last_refresh)) : ""].filter(Boolean).join(" · ");
   if (a.login_error) sub = t("common.error") + ": " + a.login_error;
   main.appendChild(el("div", "lr-sub", sub));
   row.appendChild(main);
@@ -527,7 +537,7 @@ function renderAccountUsageDashboard(spec) {
     title.appendChild(el("span", "codex-usage-state", t("acct.usage." + state)));
     if (account.refresh) title.appendChild(refreshButton("acct.usage.refresh", account.refresh, "account"));
     card.appendChild(title);
-    var label = account.label === "default" ? t("acct.defaultName") : account.label;
+    var label = accountLabelText(account.label);
     var meta = [account.email ? label : "", account.plan].filter(Boolean).join(" · ");
     if (meta) card.appendChild(el("div", "codex-usage-meta", meta));
     if (account.captured_at) card.appendChild(el("div", "codex-usage-meta account-usage-captured", t("acct.usage.captured").replace("{time}", fmtDateTime(account.captured_at))));
@@ -774,7 +784,7 @@ async function renderMcpList() {
   var nameI = fld(t("prov.name"), "context7");
   var cmdI = fld(t("mcp.command"), "npx");
   var argsI = fld(t("mcp.args"), "-y, @upstash/context7-mcp", true);
-  var envI = fld(t("mcp.env"), "KEY=value", true, "textarea");
+  var envI = fld(t("mcp.env"), "DEBUG=1", true, "textarea");
   var submit = i18nEl("button", "btn primary fw", "common.add");
   submit.type = "submit";
   form.appendChild(submit);

@@ -1534,6 +1534,7 @@
   "acct.newAccount": "Νέος λογαριασμός",
   "prov.noAccount": "κανένας συνδεδεμένος λογαριασμός",
   "prov.accountsRotation": "one {# λογαριασμός σε εναλλαγή} other {# λογαριασμοί σε εναλλαγή}",
+  "acct.numberedName": "Λογαριασμός {n}",
   "prov.manageAccounts": "Διαχείριση στους Λογαριασμούς",
   "acct.state.rotation": "Σε εναλλαγή",
   "acct.state.limitedUntil": "Περιορισμένο έως {time}",

@@ -1534,6 +1534,7 @@
   "acct.newAccount": "Новий обліковий запис",
   "prov.noAccount": "немає підключеного облікового запису",
   "prov.accountsRotation": "one {# обліковий запис у ротації} few {# облікові записи в ротації} many {# облікових записів у ротації} other {# облікового запису в ротації}",
+  "acct.numberedName": "Обліковий запис {n}",
   "prov.manageAccounts": "Керувати в розділі «Облікові записи»",
   "acct.state.rotation": "У ротації",
   "acct.state.limitedUntil": "Ліміт до {time}",

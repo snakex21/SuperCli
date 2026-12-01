@@ -1534,6 +1534,7 @@
   "acct.newAccount": "Nauja paskyra",
   "prov.noAccount": "nėra prisijungusios paskyros",
   "prov.accountsRotation": "one {# paskyra rotacijoje} few {# paskyros rotacijoje} many {# paskyros rotacijoje} other {# paskyrų rotacijoje}",
+  "acct.numberedName": "Paskyra {n}",
   "prov.manageAccounts": "Tvarkyti skiltyje Paskyros",
   "acct.state.rotation": "Rotacijoje",
   "acct.state.limitedUntil": "Apribota iki {time}",
