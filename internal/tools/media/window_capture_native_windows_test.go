@@ -147,6 +147,9 @@ func newSyntheticWindow(t testing.TB, mode string) *syntheticWindow {
 	if err := <-ready; err != nil {
 		t.Fatal(err)
 	}
+	if mode == "colors" {
+		waitSyntheticComposed(t, fixture.HWND)
+	}
 	t.Cleanup(func() {
 		close(fixture.Release)
 		captureUser32.NewProc("PostMessageW").Call(fixture.HWND, 0x0010, 0, 0)
@@ -348,4 +351,35 @@ func TestNativeWindowCaptureLaunchCost(t *testing.T) {
 	sort.Slice(single, func(i, j int) bool { return single[i] < single[j] })
 	sort.Slice(double, func(i, j int) bool { return double[i] < double[j] })
 	t.Logf("five synthetic pairs, median: resolve+capture one helper=%s, separate discovery+capture two helpers=%s", single[2], double[2])
+}
+
+// waitSyntheticComposed waits until the desktop compositor has the fixture's
+// painted content: a background capture (PrintWindow with full content, the
+// path the tests exercise) of a window that was just shown can return the
+// compositor's still-empty, black surface - seen under load as a black
+// "left synthetic pixel". The readiness signal is the real one: the colors
+// appear in such a capture. The bound only reports a hang.
+func waitSyntheticComposed(t testing.TB, hwnd uintptr) {
+	t.Helper()
+	info, err := inspectNativeWindow(hwnd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(15 * time.Second)
+	for {
+		var output bytes.Buffer
+		if err := captureNativeWindowWith(context.Background(), hwnd, info.PID, &output, true); err == nil {
+			if data, _, _, err := decodeNativeWindowCapture(context.Background(), output.Bytes(), info.PID); err == nil {
+				if img, err := png.Decode(bytes.NewReader(data)); err == nil && img.Bounds().Dx() == 256 &&
+					color.NRGBAModel.Convert(img.At(64, 80)) == (color.NRGBA{R: 255, A: 255}) &&
+					color.NRGBAModel.Convert(img.At(192, 80)) == (color.NRGBA{B: 255, A: 255}) {
+					return
+				}
+			}
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the synthetic window was never composited with its colors")
+		}
+		windows.NewLazySystemDLL("dwmapi.dll").NewProc("DwmFlush").Call() // wait for the next composition
+	}
 }
