@@ -521,11 +521,14 @@ function renderAccountUsageDashboard(spec) {
     card.setAttribute("data-account", account.label || "");
     card.setAttribute("data-usage-state", state);
     var title = el("div", "codex-usage-account-head");
-    title.appendChild(el("strong", "", account.label || ""));
+    // Named like its row in the account list above: the e-mail, with the
+    // label ("Default account", "account-2") and plan underneath.
+    title.appendChild(el("strong", "", accountDisplayName(account.label, account.email)));
     title.appendChild(el("span", "codex-usage-state", t("acct.usage." + state)));
     if (account.refresh) title.appendChild(refreshButton("acct.usage.refresh", account.refresh, "account"));
     card.appendChild(title);
-    var meta = [account.email, account.plan].filter(Boolean).join(" · ");
+    var label = account.label === "default" ? t("acct.defaultName") : account.label;
+    var meta = [account.email ? label : "", account.plan].filter(Boolean).join(" · ");
     if (meta) card.appendChild(el("div", "codex-usage-meta", meta));
     if (account.captured_at) card.appendChild(el("div", "codex-usage-meta account-usage-captured", t("acct.usage.captured").replace("{time}", fmtDateTime(account.captured_at))));
     if (account.notice) card.appendChild(account.notice);
