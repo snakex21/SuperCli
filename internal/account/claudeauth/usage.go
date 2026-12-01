@@ -9,9 +9,9 @@ import (
 	"math"
 	"net/http"
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
+	"supercli/internal/system/atomicfile"
 	"time"
 )
 
@@ -119,22 +119,7 @@ func (m *Manager) saveUsage(identity string, usage UsageSnapshot) error {
 	if err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(filepath.Dir(m.path), ".claude-usage-*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(f.Name())
-	defer f.Close()
-	if err = f.Chmod(0600); err != nil {
-		return err
-	}
-	if _, err = f.Write(b); err != nil {
-		return err
-	}
-	if err = f.Close(); err != nil {
-		return err
-	}
-	return os.Rename(f.Name(), m.usagePath)
+	return atomicfile.WriteFile(m.usagePath, b, 0o600)
 }
 
 func (m *Manager) RefreshUsage(ctx context.Context) (*UsageSnapshot, error) {

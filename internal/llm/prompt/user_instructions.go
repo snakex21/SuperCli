@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"supercli/internal/system/atomicfile"
 	"unicode/utf8"
 )
 
@@ -59,12 +60,7 @@ func SaveUserInstructions(dataDir string, state UserInstructionsState) (UserInst
 		return UserInstructionsState{}, err
 	}
 	path := UserInstructionsPath(dataDir)
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o600); err != nil {
-		return UserInstructionsState{}, err
-	}
-	if err := os.Rename(tmp, path); err != nil {
-		_ = os.Remove(tmp)
+	if err := atomicfile.WriteFile(path, b, 0o600); err != nil {
 		return UserInstructionsState{}, err
 	}
 	return state, nil

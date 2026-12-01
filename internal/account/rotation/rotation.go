@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"supercli/internal/system/atomicfile"
 	"sync"
 )
 
@@ -96,17 +97,5 @@ func SetExcluded(dataDir, provider, label string, excluded bool) error {
 	if err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(dataDir, ".account-rotation-*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(tmp.Name())
-	if _, err := tmp.Write(b); err != nil {
-		tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	return os.Rename(tmp.Name(), filepath.Join(dataDir, fileName))
+	return atomicfile.WriteFile(filepath.Join(dataDir, fileName), b, 0o600)
 }

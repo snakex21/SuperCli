@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"supercli/internal/system/atomicfile"
 	"time"
 )
 
@@ -192,10 +193,11 @@ func Save(path string, af *AuthFile) error {
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(path, data, 0o600); err != nil {
+	// One-step replace: the login is never truncated or half-written (it
+	// was written in place, so a reader during a refresh could see none).
+	if err := atomicfile.WriteFile(path, data, 0o600); err != nil {
 		return fmt.Errorf("codexauth: write %s: %w", path, err)
 	}
-	// Re-apply permissions in case the file already existed.
 	_ = os.Chmod(path, 0o600)
 	return nil
 }

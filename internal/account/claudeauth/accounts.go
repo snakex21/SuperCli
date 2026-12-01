@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"supercli/internal/system/atomicfile"
 	"time"
 )
 
@@ -147,19 +148,7 @@ func SetActiveAccount(dataDir, label string) error {
 		return fmt.Errorf("Claude: no saved account %q", label)
 	}
 	b, _ := json.Marshal(map[string]string{"label": label})
-	tmp, err := os.CreateTemp(dataDir, ".claude-active-*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(tmp.Name())
-	if _, err := tmp.Write(b); err != nil {
-		tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	return os.Rename(tmp.Name(), filepath.Join(dataDir, activeFile))
+	return atomicfile.WriteFile(filepath.Join(dataDir, activeFile), b, 0o600)
 }
 
 // NewAccountLabel is the label for one more account: the default label when

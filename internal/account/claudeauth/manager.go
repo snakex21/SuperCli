@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"supercli/internal/system/atomicfile"
 	"sync"
 	"time"
 )
@@ -203,25 +204,8 @@ func (m *Manager) save(tokens Tokens) error {
 	if err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(filepath.Dir(m.path), ".claude-auth-*")
-	if err != nil {
-		return fmt.Errorf("Claude: write portable credentials: %w", err)
-	}
-	defer os.Remove(f.Name())
-	defer f.Close()
-	if err := f.Chmod(0600); err != nil {
-		return err
-	}
-	if _, err := f.Write(b); err != nil {
-		return err
-	}
-	if err := f.Sync(); err != nil {
-		return err
-	}
-	if err := f.Close(); err != nil {
-		return err
-	}
-	return os.Rename(f.Name(), m.path)
+	// One-step replace: a reader never sees the login missing or partial.
+	return atomicfile.WriteFile(m.path, b, 0o600)
 }
 
 func (m *Manager) Logout() error {

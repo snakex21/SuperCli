@@ -16,7 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
+	"supercli/internal/system/atomicfile"
 
 	"github.com/BurntSushi/toml"
 )
@@ -677,55 +677,14 @@ func SaveToml(path string, cfg TomlConfig) error {
 	return writeTomlAtomic(path, buf.Bytes())
 }
 
-// writeTomlAtomic replaces path in one step: the content goes to a temporary
-// file in the same directory, which is then renamed over the old file. A
-// reader (a turn reading its configuration, another load-modify-save) never
-// sees a truncated or half-written config.toml. Truncating in place let a turn
-// that started during a settings save run with an empty configuration (1.0.37).
+// writeTomlAtomic replaces config.toml in one step (internal/system/atomicfile):
+// a reader (a turn reading its configuration, another load-modify-save)
+// always sees the old or the new complete file. Under load the old version
+// gave up waiting for readers after 0.5 s and then wrote the file in place,
+// so readers saw it empty or half-written (thousands of times in a test).
+// Now a file that stays locked fails the save and keeps the old config.
 func writeTomlAtomic(path string, data []byte) error {
-	if resolved, err := filepath.EvalSymlinks(path); err == nil {
-		path = resolved // keep a symlinked config.toml a symlink
-	}
-	mode := os.FileMode(0o600)
-	if info, err := os.Stat(path); err == nil {
-		mode = info.Mode().Perm()
-	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".config-*.toml.tmp")
-	if err != nil {
-		return err
-	}
-	tmpName := tmp.Name()
-	_, err = tmp.Write(data)
-	if err == nil {
-		err = tmp.Chmod(mode)
-	}
-	if err == nil {
-		err = tmp.Sync()
-	}
-	if closeErr := tmp.Close(); err == nil {
-		err = closeErr
-	}
-	if err != nil {
-		_ = os.Remove(tmpName)
-		return err
-	}
-	// Windows refuses to replace a file another process holds open without
-	// FILE_SHARE_DELETE (LoadToml shares it); such opens are short, so retry
-	// briefly.
-	for attempt := 0; ; attempt++ {
-		err = os.Rename(tmpName, path)
-		if err == nil || attempt >= 50 {
-			break
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	if err != nil {
-		// The file stays locked (antivirus, an editor): do not lose the
-		// save, write it in place as before.
-		_ = os.Remove(tmpName)
-		return os.WriteFile(path, data, mode)
-	}
-	return nil
+	return atomicfile.WriteFile(path, data, 0o600)
 }
 
 // FindTomlPaths returns the global and project config.toml paths.
