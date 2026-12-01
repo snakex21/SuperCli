@@ -245,7 +245,9 @@ function renderRuntimeDiagnostic(row, facts, details, endpoint, state, d) {
   state.textContent = t("runtime." + (d.status || "offline")) + (d.active ? " · " + t("runtime.active") : "");
   endpoint.textContent = d.endpoint || "—";
   var kind = row.querySelector(".runtime-kind");
-  kind.textContent = (d.server || d.type || "") + (d.scope ? " · " + d.scope.toUpperCase() : "");
+  // Where the endpoint runs, in the UI language ("lokalny", "удалённый").
+  var scope = d.scope && I18N.en["runtime.scope." + d.scope] ? t("runtime.scope." + d.scope) : "";
+  kind.textContent = (d.server || d.type || "") + (scope ? " · " + scope : "");
   facts.innerHTML = "";
   if (d.status === "offline") {
     facts.appendChild(runtimeFact(t("common.error"), d.error || t("runtime.offline"), ""));
