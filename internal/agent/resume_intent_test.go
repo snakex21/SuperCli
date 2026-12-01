@@ -132,3 +132,63 @@ func TestResumeAllButtonPromptIsAccepted(t *testing.T) {
 		}
 	}
 }
+
+// The 1.0.46 report: the user mentioned finished workers, then wrote
+// "możesz wznowić innych agentów"; the gate read the mentioned numbers as the
+// only workers to resume and refused worker-526, which a shutdown had
+// interrupted. Only a list of numbers in a resume request narrows it.
+func TestUserTurnGeneralAndNamedResumePhrasings(t *testing.T) {
+	interrupted := [2]string{WorkerStatusInterrupted, "runner ended without a final report (app closed or crashed); resume to continue"}
+	workers := map[string][2]string{
+		"worker-526": interrupted, "worker-537": interrupted, "worker-565": interrupted,
+		"worker-577": interrupted, "worker-578": interrupted,
+		// A long conversation: small numbers are workers too (finished
+		// ones; a follow-up to them is not gated, so they are not listed).
+		"worker-1": {"done", ""}, "worker-2": {"done", ""}, "worker-46": {"done", ""},
+	}
+	all := []string{"worker-526", "worker-537", "worker-565", "worker-577", "worker-578"}
+	for _, tc := range []struct {
+		name, prompt string
+		want         []string
+	}{
+		// General requests: every waiting worker.
+		{"pl general", "wznów agentów", all},
+		{"pl others", "możesz wznowić innych agentów", all},
+		{"pl continue all", "kontynuuj wszystkich", all},
+		{"pl the rest", "wznów pozostałych", all},
+		{"en others", "resume the others", all},
+		{"en all", "continue all workers", all},
+		{"reported message", "worker 578 i 577 już skończyły, zaktualizowałem do 1.0.46 po 2 minutach. możesz wznowić innych agentów", all},
+		{"numbers outside the request", "577 skończył. wznów je", all},
+		{"pl others after an earlier list", "wznów 577 i 578. potem możesz wznowić pozostałych", all},
+		// Specific numbers narrow it.
+		{"pl numbers", "wznów 577 i 578", []string{"worker-577", "worker-578"}},
+		{"pl worker names", "wznów workera 526", []string{"worker-526"}},
+		{"en numbers", "resume worker-565 and worker-537", []string{"worker-537", "worker-565"}},
+		{"pl list over clauses", "wznów 577, 578 i 526", []string{"worker-526", "worker-577", "worker-578"}},
+		// Mixed: a list plus "the others" means all; "except" leaves one out.
+		{"pl mixed others", "wznów 577 i innych", all},
+		{"en mixed rest", "resume 577 and the rest", all},
+		{"pl all but one", "wznów wszystkich oprócz 537", []string{"worker-526", "worker-565", "worker-577", "worker-578"}},
+		{"en all but one", "resume all except 537", []string{"worker-526", "worker-565", "worker-577", "worker-578"}},
+		{"pl others but one", "wznów pozostałych, ale nie 526", []string{"worker-537", "worker-565", "worker-577", "worker-578"}},
+		// A negation still stops it.
+		{"pl negation", "nie wznawiaj innych", nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var got []string
+			for _, id := range resumed(t, tc.prompt, workers) {
+				if workers[id][0] != "done" {
+					got = append(got, id)
+				}
+			}
+			if strings.Join(got, ",") != strings.Join(tc.want, ",") {
+				t.Fatalf("%q resumed %v, want %v", tc.prompt, got, tc.want)
+			}
+		})
+	}
+	r := resumeLoop("wznów 577 i 578", workers).wakeResumeRefusal(llm.ToolCall{Name: "send_message", Arguments: `{"to":"worker-526","message":"continue"}`})
+	if !strings.Contains(r, "only the workers they named (worker-577, worker-578)") || !strings.Contains(r, "ask") {
+		t.Fatalf("refusal = %q", r)
+	}
+}

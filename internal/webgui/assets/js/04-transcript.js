@@ -3591,7 +3591,20 @@ function applyRefusedDelegation(row, toolName, reason) {
   if (row._body) {
     row._body.textContent = "";
     row._body.appendChild(i18nEl("div", "lbl", "task.blockedDetails"));
-    row._body.appendChild(el("div", "task-brief", reason));
+    // The reason is the system's English sentence for the coordinator: the
+    // card shows it in the UI language (with the worker it concerns) and
+    // keeps the original as a tooltip for bug reports. A usage limit keeps
+    // its raw text too: it carries the reset time.
+    var brief = el("div", "task-brief", "");
+    var worker = (String(reason).match(/\bnot (worker-\d+)/) || String(reason).match(/(worker-\d+)/) || ["", ""])[1];
+    var text = el("span", "", "");
+    var fill = function () { text.textContent = t(key) + (worker ? " (" + worker + ")" : ""); };
+    fill();
+    if (typeof registerLanguageRefresh === "function") registerLanguageRefresh(text, fill);
+    brief.appendChild(text);
+    brief.title = reason;
+    row._body.appendChild(brief);
+    if (key === "task.blockedUsageLimit") row._body.appendChild(el("div", "task-brief", reason));
   }
 }
 

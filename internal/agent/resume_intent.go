@@ -2,6 +2,7 @@ package agent
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"unicode"
 )
@@ -26,9 +27,47 @@ import (
 type resumeIntent struct {
 	// negated: the message says not to resume ("nie wznawiaj", "zostaw je").
 	negated bool
-	// named: worker numbers in clauses without a negation; excluded: numbers
-	// in clauses with one ("wznów 363, ale nie 376").
+	// general: a resume clause says "the others", "the rest" or "all"
+	// ("możesz wznowić innych agentów", "resume the rest"): no restriction to
+	// numbers, whatever else the message mentions.
+	general bool
+	// named: worker numbers the user lists for resuming ("wznów 577 i 578");
+	// excluded: numbers the user leaves out ("wznów je, ale nie 376",
+	// "wznów wszystkich oprócz 378").
 	named, excluded map[string]bool
+}
+
+// Only numbers the user lists for resuming narrow a resume. A number
+// elsewhere in the message ("578 skończył", "1.0.46", "2 minuty") names no
+// worker for it: in a long conversation every small number is some worker,
+// and a message that mentioned one finished worker and then said "możesz
+// wznowić innych" refused all the others (user report, 1.0.46).
+
+// generalWords in a resume clause mean every waiting worker.
+var generalWords = map[string]bool{
+	"innych": true, "inne": true, "innego": true, "pozostałych": true, "pozostalych": true, "pozostałe": true, "pozostale": true,
+	"resztę": true, "reszte": true, "reszty": true, "reszta": true, "wszystkich": true, "wszystkie": true, "wszystko": true,
+	"others": true, "other": true, "rest": true, "remaining": true, "all": true, "everyone": true, "everything": true,
+	"anderen": true, "übrigen": true, "ubrigen": true, "alle": true, "restlichen": true,
+	"autres": true, "tous": true, "toutes": true, "otros": true, "otras": true, "demás": true, "demas": true, "todos": true, "todas": true,
+	"altri": true, "tutti": true, "outros": true, "остальных": true, "остальные": true, "других": true, "всех": true,
+	"інших": true, "решту": true, "всіх": true, "ostatní": true, "ostatni": true, "všechny": true, "ostatné": true, "všetky": true,
+	"andre": true, "andra": true, "övriga": true, "muut": true, "kaikki": true, "diğerlerini": true, "hepsini": true,
+}
+
+// exceptWords start a list of workers left out inside a resume clause.
+var exceptWords = map[string]bool{
+	"oprócz": true, "oprocz": true, "poza": true, "except": true, "excluding": true, "besides": true, "außer": true, "ausser": true,
+	"sauf": true, "excepto": true, "salvo": true, "tranne": true, "кроме": true, "крім": true, "kromě": true, "okrem": true,
+}
+
+// listWords may sit between the numbers of a list clause ("379 i 380",
+// "worker-8 and worker-9").
+var listWords = map[string]bool{
+	"i": true, "oraz": true, "a": true, "też": true, "tez": true, "and": true, "too": true, "also": true, "und": true, "et": true,
+	"y": true, "e": true, "и": true, "і": true, "ve": true, "ja": true, "og": true, "och": true, "en": true, "si": true, "și": true,
+	"worker": true, "workera": true, "workery": true, "workerów": true, "workerow": true, "workers": true,
+	"agent": true, "agenta": true, "agenty": true, "agentów": true, "agentow": true, "agents": true,
 }
 
 // resumeWords are resume/continue verbs in the languages of the UI; a word
@@ -93,30 +132,59 @@ var leaveObjects = map[string]bool{"je": true, "ich": true, "go": true, "them": 
 
 func readResumeIntent(prompt string) resumeIntent {
 	in := resumeIntent{named: map[string]bool{}, excluded: map[string]bool{}}
+	// listing: the previous clause asked to resume, so a following clause of
+	// bare numbers continues its list ("wznów worker-374, 379 i 380").
+	listing := false
 	for _, c := range splitClauses(prompt) {
 		words := statusWords(c.text)
-		negatedResume, negatedClause := false, false
+		negatedResume, negatedClause, resumeClause, pureList := false, false, false, len(words) > 0
 		for i, w := range words {
 			if negationWords[w] {
 				negatedClause = true
 			}
-			if isResumeWord(w) && ((i > 0 && resumeNegators[words[i-1]]) || (i > 1 && resumeNegators[words[i-2]])) {
-				negatedResume = true
+			if isResumeWord(w) {
+				resumeClause = true
+				if (i > 0 && resumeNegators[words[i-1]]) || (i > 1 && resumeNegators[words[i-2]]) {
+					negatedResume = true
+				}
 			}
 			if leaveWords[w] && i+1 < len(words) && leaveObjects[words[i+1]] {
 				negatedResume = true
 			}
-		}
-		in.negated = in.negated || negatedResume
-		for _, num := range workerNumbers(words) {
-			// A number in a clause with a negation ("ale nie 376") is left
-			// out; "200 GB, nie?" names no worker and is ignored by callers.
-			if negatedClause && !c.question {
-				in.excluded[num] = true
-			} else {
-				in.named[num] = true
+			if !listWords[w] && len(workerNumbers([]string{w})) == 0 {
+				pureList = false
 			}
 		}
+		in.negated = in.negated || negatedResume
+		if resumeClause && !negatedResume {
+			for _, w := range words {
+				if generalWords[w] {
+					in.general = true
+				}
+			}
+		}
+		listed := resumeClause || (pureList && (listing || !negatedClause))
+		except := false
+		for i, w := range words {
+			if exceptWords[w] {
+				except = true
+			}
+			nums := workerNumbers([]string{w})
+			if len(nums) == 0 {
+				continue
+			}
+			// "ale nie 376": a number right after a negation is left out.
+			afterNegation := i > 0 && (negationWords[words[i-1]] || listWords[words[i-1]] && i > 1 && negationWords[words[i-2]])
+			switch {
+			case c.question && !resumeClause:
+				// "200 GB, nie?" names no worker.
+			case except || (negatedClause && (afterNegation || listed)):
+				in.excluded[nums[0]] = true
+			case listed:
+				in.named[nums[0]] = true
+			}
+		}
+		listing = (resumeClause && !negatedResume) || (listing && pureList)
 	}
 	return in
 }
@@ -140,8 +208,16 @@ func resumeRefusal(prompt, target, status string, known map[string]bool) string 
 			named[n] = true
 		}
 	}
-	if len(named) > 0 && !named[num] {
-		return fmt.Sprintf("refused: the user asked to resume only the workers they named, not %s.", target)
+	// "wznów 577 i pozostałych", "resume the others": a general request
+	// covers every waiting worker; only a plain list of numbers narrows it.
+	if !in.general && len(named) > 0 && !named[num] {
+		list := make([]string, 0, len(named))
+		for n := range named {
+			list = append(list, "worker-"+n)
+		}
+		sort.Strings(list)
+		return fmt.Sprintf("refused: the user asked to resume only the workers they named (%s), not %s. "+
+			"If the user meant the others too, ask in one short sentence.", strings.Join(list, ", "), target)
 	}
 	if status == "stopped" && !named[num] {
 		return fmt.Sprintf("refused: %s was stopped on request, so a general resume does not include it. "+

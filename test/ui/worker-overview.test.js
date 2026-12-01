@@ -151,6 +151,23 @@ test('declined resume reasons read as short notes in the UI language', () => {
   assert.equal(key('refused: to resume worker-1 the user must ask for it explicitly (ask to resume'), 'task.blockedNeedsWord');
 });
 
+test('a declined resume card explains it in the UI language and keeps the raw reason as a tooltip', () => {
+  const h = harness(), c = h.context, refreshers = [];
+  c.registerLanguageRefresh = (node, fn) => refreshers.push(fn);
+  h.setLanguage('pl');
+  const row = c.el('details');
+  row._body = c.el('div'); row._stat = c.el('span'); row._tname = c.el('span'); row._thint = c.el('span');
+  const reason = 'refused: the user asked to resume only the workers they named (worker-577), not worker-526. If the user meant the others too, ask in one short sentence.';
+  c.applyRefusedDelegation(row, 'send_message', reason);
+  const brief = row._body.querySelector('.task-brief');
+  const pl = JSON.parse(readSource(sourcePath(testDir, '../../internal/webgui/assets/locales/pl.json'), 'utf8'));
+  assert.equal(brief.textContent, pl['task.blockedNotNamed'] + ' (worker-526)');
+  assert.equal(brief.title, reason);
+  assert.doesNotMatch(row._body.textContent, /refused:/);
+  h.setLanguage('en'); refreshers.forEach(fn => fn());
+  assert.match(brief.textContent, /^Not resumed/);
+});
+
 test('a resumed run on another model shows one Model: old → new line on its card', () => {
   const h = harness(), c = h.context;
   const card = (callID) => {
