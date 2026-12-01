@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"os/exec"
 	"strings"
 	"supercli/internal/system/childproc"
@@ -17,6 +18,7 @@ import (
 
 	"supercli/internal/checkpoint"
 	"supercli/internal/llm"
+	"supercli/internal/testbrowser"
 )
 
 type stopHTTPCommandProvider struct {
@@ -267,11 +269,19 @@ func TestChatGUIStopCommandAndSendUsingProductionJS(t *testing.T) {
 				api.CloseClientConnections()
 				api.Close()
 			})
+			// The runner's browser slot is taken here, so its 20 s start
+			// only once the browser can start.
+			releaseSlot, slotEnv, err := testbrowser.HoldSlot(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer releaseSlot()
 			ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
 			defer cancel()
 			cmd := exec.CommandContext(ctx, runner,
 				"-case", "chat-stop-http", "-root", root, "-url", api.URL,
 				"-mode", mode, "-out", t.TempDir(), "-timeout", "20s")
+			cmd.Env = append(os.Environ(), slotEnv)
 			childproc.HideWindow(cmd)
 			output, err := cmd.CombinedOutput()
 			if err != nil {

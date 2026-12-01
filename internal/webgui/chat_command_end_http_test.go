@@ -22,6 +22,7 @@ import (
 
 	"supercli/internal/llm"
 	"supercli/internal/system/childproc"
+	"supercli/internal/testbrowser"
 )
 
 // Real native child, actual HTTP Handler and production readSSE/chat/transcript
@@ -195,6 +196,13 @@ func TestChatCommandEndHTTPProductionGUI(t *testing.T) {
 			eng.mu.Unlock()
 			srv := NewServer(eng, false)
 			production := srv.Handler()
+			// The runner's browser slot is taken here, so its 25 s start
+			// only once the browser can start.
+			releaseSlot, slotEnv, err := testbrowser.HoldSlot(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer releaseSlot()
 			runCtx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
 			defer cancel()
 			api := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -212,6 +220,7 @@ func TestChatCommandEndHTTPProductionGUI(t *testing.T) {
 				"-case", "chat-command-end-http", "-root", root, "-url", api.URL,
 				"-mode", mode, "-call-id", provider.callID,
 				"-out", filepath.Join(dir, "ui-artifacts"), "-timeout", "25s")
+			cmd.Env = append(os.Environ(), slotEnv)
 			childproc.HideWindow(cmd)
 			output, err := cmd.CombinedOutput()
 			if err != nil {

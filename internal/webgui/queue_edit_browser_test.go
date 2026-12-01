@@ -202,6 +202,10 @@ func TestQueueEditNativeBrowserAutoSend(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer browser.Close()
+			// The test's own waits below share the page calls' deadline,
+			// which starts when the browser got its slot.
+			ctx, cancelLife := browser.Context(ctx)
+			defer cancelLife()
 			page, err := browser.NewPage(ctx, server.URL)
 			if err != nil {
 				t.Fatal(err)

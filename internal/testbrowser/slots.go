@@ -49,15 +49,59 @@ type slot struct {
 
 func (s *slot) release() {
 	s.once.Do(func() {
+		if s.f == nil {
+			return // the parent's slot (HoldSlot); the parent releases it
+		}
 		unlockFile(s.f)
 		_ = s.f.Close()
 	})
+}
+
+// heldSlotEnv marks a child process whose parent already holds a slot for
+// the child's browser (HoldSlot).
+const heldSlotEnv = "SUPERCLI_TEST_BROWSER_SLOT_HELD"
+
+var parentSlotUsed sync.Once
+
+// parentSlot reports whether this Start may use the slot the parent holds:
+// only the first browser of the process; any further one waits normally.
+func parentSlot() bool {
+	if os.Getenv(heldSlotEnv) != "1" {
+		return false
+	}
+	used := true
+	parentSlotUsed.Do(func() { used = false })
+	return !used
+}
+
+// HoldSlot waits for a machine-wide browser slot on behalf of a child
+// process that starts one browser (for example a UI runner binary). Pass env
+// in the child's environment so its Start uses this slot instead of queueing
+// for another, and start the child's deadline only after HoldSlot returns:
+// the wait for the slot is not the child's time. Call release once the child
+// has exited.
+func HoldSlot(ctx context.Context) (release func(), env string, err error) {
+	held, _, err := acquireSlot(ctx)
+	if err != nil {
+		return nil, "", err
+	}
+	return held.release, heldSlotEnv + "=1", nil
+}
+
+// Context returns ctx with its deadline moved by the time this browser
+// waited for its slot, for a test's own waits next to the page calls (the
+// page calls do this themselves).
+func (b *Browser) Context(ctx context.Context) (context.Context, context.CancelFunc) {
+	return shifted(ctx, b.waited)
 }
 
 // acquireSlot waits until a slot is free (or ctx is cancelled - not merely
 // past its deadline, see Start) and reports how long it waited.
 func acquireSlot(ctx context.Context) (*slot, time.Duration, error) {
 	start := time.Now()
+	if parentSlot() {
+		return &slot{}, 0, nil
+	}
 	n := slotCount()
 	if err := os.MkdirAll(slotDir(), 0o755); err != nil {
 		return nil, 0, err
