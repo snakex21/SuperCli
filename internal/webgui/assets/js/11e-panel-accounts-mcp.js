@@ -567,11 +567,14 @@ function renderCodexUsageDashboard(data, onUpdated) {
     refreshAll: function () { return jpost("/api/codex/usage", {all: true}); },
     accounts: accounts.map(function (account) {
       var usage = account.usage || {}, windows = [], extras = [];
+      // A limit is named ("codex · 5 h window") only when the account has
+      // several; a single one reads like the Claude cards ("5 h window").
+      var named = (usage.rate_limits || []).length > 1;
       (usage.rate_limits || []).forEach(function (limit) {
         [limit.primary, limit.secondary].forEach(function (window, slot) {
           if (!codexUsageWindowInformative(window)) return;
           var label = codexUsageWindowLabel(window.window_seconds, slot ? "secondary" : "primary");
-          if (limit.name || limit.id) label = (limit.name || limit.id) + " · " + label;
+          if (named && (limit.name || limit.id)) label =(limit.name || limit.id) + " · " + label;
           windows.push({label: label, used: window.used_percent, remaining: window.remaining_percent,
             reset: codexUsageReset(window.resets_at), stale: !!window.stale});
         });

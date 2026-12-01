@@ -213,9 +213,11 @@ func (m Model) codexUsageRows() []codexUsageMenuRow {
 					}
 					windows++
 					label := m.codexWindowLabel(window.WindowSeconds, slot == 1)
-					if limit.Name != "" {
+					// A limit is named only when the account has several,
+					// like the GUI card ("5 h window", not "codex · 5 h window").
+					if len(usage.RateLimits) > 1 && limit.Name != "" {
 						label = limit.Name + " · " + label
-					} else if limit.ID != "" {
+					} else if len(usage.RateLimits) > 1 && limit.ID != "" {
 						label = limit.ID + " · " + label
 					}
 					metrics := m.tr("acct.usage.used") + " " + codexUsagePercent(window.UsedPercent) + " · " + m.tr("acct.usage.remaining") + " " + codexUsagePercent(codexRemaining(window))
