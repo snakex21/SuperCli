@@ -2677,25 +2677,6 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
 .uc-note { padding-bottom: 0; }
 
 /* Account connection and remaining subscription usage. */
-.claude-auth { max-width: 660px; margin: 0 auto; padding: 0; }
-.claude-auth-head { display: flex; align-items: center; justify-content: space-between; padding: 15px 20px; border-bottom: 1px solid var(--line); }
-.claude-auth-brand { color: var(--faint); font-size: var(--fs-xs); letter-spacing: .03em; }
-.claude-auth-content { padding: 30px 28px; }
-.claude-auth-icon { display: grid; place-items: center; width: 50px; height: 50px; margin-bottom: 24px; color: var(--accent); background: var(--accent-soft); border: 1px solid var(--line); border-radius: 12px; }
-.claude-auth-icon.connected { color: var(--ok); background: color-mix(in srgb,var(--ok) 12%,transparent); }
-.claude-auth-icon svg { width: 28px; height: 28px; }
-.claude-auth-eyebrow { color: var(--muted); font-size: var(--fs-xs); font-weight: 600; margin-bottom: 8px; }
-.claude-auth-title { font-size: var(--fs-2xl); letter-spacing: -.035em; font-weight: 600; margin: 0 0 12px; color: var(--text); }
-.claude-auth-copy { max-width: 48ch; font-size: var(--fs-sm); line-height: 1.65; color: var(--muted); margin: 0; }
-.claude-auth-status { min-height: 18px; margin: 16px 0; color: var(--muted); font-size: var(--fs-sm); }
-.claude-auth-status.error { color: var(--danger); }
-.claude-auth-model { display: grid; gap: 7px; font-size: var(--fs-xs); color: var(--muted); margin-bottom: 18px; }
-.claude-auth-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.claude-auth-primary { padding: 12px 18px; border: 1px solid var(--accent); border-radius: 7px; background: var(--accent); color: var(--bg); font-weight: 650; font-size: var(--fs-sm); cursor: pointer; }
-.claude-auth-primary:hover { filter: brightness(1.12); }
-.claude-auth-primary:disabled { opacity: .5; cursor: wait; }
-.claude-auth-secondary { padding: 11px 13px; border: 1px solid var(--line); border-radius: 7px; background: transparent; color: var(--muted); font-size: var(--fs-sm); cursor: pointer; }
-.claude-auth .claude-usage { margin-top: 28px; padding-top: 23px; border-top: 1px solid var(--line); }
 .subscription-summary { display: grid; gap: 20px; width: 100%; }
 .subscription-summary-account { display: block; min-width: 0; }
 .subscription-summary-account + .subscription-summary-account { margin-top: 14px; }
@@ -2706,7 +2687,6 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
 .subscription-window-meta { display: block; color: var(--faint); font-size: var(--fs-xs); line-height: 1.5; margin-top: 5px; }
 .subscription-window-meta.subscription-error { color: var(--danger); }
 /* Claude: "refresh token" + "refresh usage" (or "sign in again") side by side. */
-.claude-usage-actions { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .subscription-relogin { margin-top: 8px; }
 /* Banked limit resets: text and its button on one row with a gap; the
    button keeps the dialog's .btn look and wraps below on narrow widths. */
@@ -2736,7 +2716,6 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
 .subscription-summary.compact .subscription-window-line { font-size: var(--fs-xs); gap: 3px 8px; }
 .subscription-summary.compact .subscription-window-meta { font-size: 9px; }
 .side-cost.cost-state-subscription .side-cost-value { font-size: var(--fs-sm); line-height: 1.5; white-space: normal; }
-@media(max-width:540px) { .claude-auth-content { padding: 24px 18px; } .claude-auth-title { font-size: var(--fs-xl); } .claude-auth-actions { align-items: stretch; flex-direction: column; } }
 
 /* Font settings (1.0.33): name field for "Custom…" and the live preview. */
 .font-custom-row .field-input { flex: 1; min-width: 0; max-width: 260px; }
