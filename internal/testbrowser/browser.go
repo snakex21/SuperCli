@@ -121,11 +121,11 @@ func Start(ctx context.Context, opts Options) (result *Browser, err error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	select {
-	case browserSlots <- struct{}{}:
-	case <-ctx.Done():
-		return nil, ctx.Err()
-	}
+	// Waiting for a slot does not count against ctx: a test's deadline is
+	// for its own browser and page work, and spending it in the queue behind
+	// other tests' browsers made TestPhoneCaptureNativeBrowser time out in a
+	// full run. The queue always moves: every slot is released by Close.
+	browserSlots <- struct{}{}
 	var releaseOnce sync.Once
 	release := func() { releaseOnce.Do(func() { <-browserSlots }) }
 	defer func() {
