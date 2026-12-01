@@ -109,11 +109,17 @@ function sideTabRows(tabs) {
   });
   return n;
 }
+// Wider system fonts (DejaVu Sans on Linux) can still wrap the compact row:
+// the labels then step down in size, never below 9 px, before wrapping.
+var SIDE_TAB_FONT_STEPS = [10.5, 10, 9.5, 9];
 function fitSideTabs(tabs) {
-  var compact = tabs.classList.contains("compact");
-  if (compact) tabs.classList.remove("compact");
-  var wraps = sideTabRows(tabs) > 1;
-  if (wraps) tabs.classList.add("compact");
+  tabs.classList.remove("compact");
+  tabs.style.removeProperty("--side-tab-fs");
+  if (sideTabRows(tabs) <= 1) return;
+  tabs.classList.add("compact");
+  for (var i = 0; i < SIDE_TAB_FONT_STEPS.length && sideTabRows(tabs) > 1; i++) {
+    tabs.style.setProperty("--side-tab-fs", SIDE_TAB_FONT_STEPS[i] + "px");
+  }
 }
 // Faded edges show that the tab row scrolls when its labels do not fit.
 function updateSideTabFades() {

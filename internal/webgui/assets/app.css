@@ -319,7 +319,7 @@ a:hover { text-decoration: underline; }
 .side-tabs button:hover { color: var(--muted); }
 .side-tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
 /* Labels that would wrap in upper case (fitSideTabs) use sentence case. */
-.side-tabs.compact button { text-transform: none; letter-spacing: 0; padding-inline: 4px; }
+.side-tabs.compact button { text-transform: none; letter-spacing: 0; padding-inline: 4px; font-size: var(--side-tab-fs, var(--fs-xs)); }
 .sidebar-close {
   display: none; width: 36px; flex: none; color: var(--faint); font-size: var(--fs-lg);
   border-left: 1px solid var(--line-soft);
