@@ -516,7 +516,8 @@ const wakeRunPrompt = "[automatic wake-up: background agents finished]"
 // start workers (the default): report, propose, let the user decide.
 const wakeReportOnlyHint = "[automatic wake-up — not user input] Background agent(s) have finished; their reports are the task-notification messages above. " +
 	"Tell the user the outcome concisely: what finished, what failed or needs review, what remains. " +
-	"This turn cannot start, resume or stop workers; propose the next step and wait for the user's decision. " +
+	"This turn cannot start or stop workers and cannot resume workers that failed, finished or were stopped by the user; propose the next step and wait for the user's decision. " +
+	"A worker interrupted because the app or the computer stopped while it worked (status interrupted, runner ended without a final report) may be resumed with send_message to finish the task the user ordered. " +
 	"A report shown only as a preview can be read in full with read_output using its handle."
 
 func (l *Loop) prepareWakeRoute() {

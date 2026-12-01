@@ -284,8 +284,22 @@ func (l *Loop) wakeResumeRefusal(tc llm.ToolCall) string {
 		if refusal, handled := l.autoResumeRefusal(target, status, lastError); handled {
 			return refusal
 		}
+		// A worker whose process went away (PC shut down, crash, SuperCli
+		// closed) never finished the work the user ordered: continuing it is
+		// not a new decision (interrupted_resume.go).
+		if refusal, handled := l.interruptedResumeRefusal(target, status, lastError); handled {
+			return refusal
+		}
 	}
 	if l.wakeTurnForRun {
+		if action == "resume" && status == "stopped" {
+			return fmt.Sprintf("refused: this is an automatic turn without a user message, and %s was stopped by the user; an automatic turn never restarts it. "+
+				"Report it; the user decides with the Resume button or by naming the worker.", target)
+		}
+		if action == "resume" && status == "failed" {
+			return fmt.Sprintf("refused: this is an automatic turn without a user message, and %s ended with a failure of its task; an automatic turn does not retry it. "+
+				"Report what failed; the user decides with the Resume button or by naming the worker.", target)
+		}
 		return fmt.Sprintf("refused: this is an automatic turn without a user message, and %s %s is the user's decision. "+
 			"Report what happened and offer it; the user uses the %s button or names the worker in a message.", action, target, map[string]string{"resume": "Resume", "stop": "Stop"}[action])
 	}

@@ -115,8 +115,10 @@ func TestReadOnlyWorkerNeedsNoReview(t *testing.T) {
 }
 
 // After a restart a worker exists only in the database (reconciled to
-// "interrupted"); an automatic turn must still not resume it.
-func TestWakeTurnRefusesResumingWorkerKnownOnlyFromDatabase(t *testing.T) {
+// "interrupted"): the gate finds it there, and since its runner went away
+// with the app, an automatic turn may continue the work the user ordered
+// (interrupted_resume.go; it used to be refused).
+func TestWakeTurnResumesInterruptedWorkerKnownOnlyFromDatabase(t *testing.T) {
 	coordinator := &stubProvider{name: "c", scripts: [][]llm.Delta{
 		callStep(tcall("s1", "send_message", `{"to":"worker-7","message":"Wznowienie: kontynuuj."}`)),
 		say("worker-7 przerwał się przy restarcie; mogę go wznowić."),
@@ -154,8 +156,8 @@ func TestWakeTurnRefusesResumingWorkerKnownOnlyFromDatabase(t *testing.T) {
 			refused = true
 		}
 	}
-	if !refused || atomic.LoadInt32(&child.calls) != 0 {
-		t.Fatalf("a worker known only from the database was resumed by an automatic turn (refused=%v)", refused)
+	if refused {
+		t.Fatal("an automatic turn was refused to continue a worker interrupted by the restart")
 	}
 }
 

@@ -1,0 +1,84 @@
+package agent
+
+import (
+	"context"
+	"crypto/sha256"
+	"fmt"
+	"log"
+	"sync"
+	"time"
+)
+
+// Resuming a worker after an external interruption (user report: after the
+// PC was shut down, the coordinator's automatic turn was refused to resume
+// worker-526, whose work the user had already ordered).
+//
+// An automatic turn (no user message) may resume a worker that was
+// interrupted from outside - its process went away because the PC shut
+// down, SuperCli crashed or was closed - and so never finished the task the
+// user ordered. The "interrupted" state is saved with the worker, so it
+// survives a restart. Still refused in automatic turns: new workers and new
+// tasks, workers that finished, workers the user stopped, task failures, and
+// workers that stopped on the network (they have their own opt-in,
+// auto_resume.go).
+//
+// At most MaxInterruptedResumes automatic resumes per worker per
+// interruption (the same reason text on the same day), so a worker whose
+// resume keeps crashing the app cannot loop.
+
+// MaxInterruptedResumes caps automatic resumes after one interruption.
+const MaxInterruptedResumes = 2
+
+// interruptedResumes counts automatic resumes when the conversation has no
+// grant store (the store keeps them across restarts when present).
+var interruptedResumes = struct {
+	sync.Mutex
+	n map[string]int
+}{n: map[string]int{}}
+
+// interruptedExternally: interrupted because its runner disappeared (not a
+// network stop, which is its own case).
+func interruptedExternally(status, lastError string) bool {
+	return status == WorkerStatusInterrupted && autoResumeReason(status, lastError) == "restart"
+}
+
+// interruptedResumeRefusal decides an automatic turn's resume of an
+// externally interrupted worker: "" allows it (and records it), else the
+// refusal. handled is false for any other worker.
+func (l *Loop) interruptedResumeRefusal(target, status, lastError string) (string, bool) {
+	if !interruptedExternally(status, lastError) {
+		return "", false
+	}
+	now := autoResumeNow()
+	sum := sha256.Sum256([]byte(lastError))
+	window := fmt.Sprintf("interrupted:%s:%x", now.Format("2006-01-02"), sum[:4])
+	var count int
+	ok := true
+	if store, sid := l.autoResumeStore, sessionIDOf(l); store != nil && sid != "" {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		var err error
+		count, ok, err = store.TakeAutoResume(ctx, sid, target, window, MaxInterruptedResumes)
+		if err != nil {
+			return fmt.Sprintf("refused: the automatic resume of %s could not be recorded (%v); let the user resume it.", target, err), true
+		}
+	} else {
+		key := sessionIDOf(l) + "|" + target + "|" + window
+		interruptedResumes.Lock()
+		if interruptedResumes.n[key] >= MaxInterruptedResumes {
+			ok = false
+		} else {
+			interruptedResumes.n[key]++
+		}
+		count = interruptedResumes.n[key]
+		interruptedResumes.Unlock()
+	}
+	if !ok {
+		return fmt.Sprintf("refused: %s was already resumed automatically %d times after this interruption (limit %d); it may be crashing. "+
+			"Report it; the user decides with the Resume button or by naming the worker.", target, MaxInterruptedResumes, MaxInterruptedResumes), true
+	}
+	text := fmt.Sprintf("auto-resume: %s resumed automatically after an interruption (the app or the computer stopped while it worked), %d/%d", target, count, MaxInterruptedResumes)
+	log.Printf("%s (session %s)", text, sessionIDOf(l))
+	l.persistNotify(text)
+	return "", true
+}

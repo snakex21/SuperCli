@@ -61,6 +61,9 @@ func TestAutoResumeOffByDefault(t *testing.T) {
 	}
 	l, store, sid := autoResumeLoop(t, autoResumeWorkers)
 	for id := range autoResumeWorkers {
+		if id == "worker-6" {
+			continue // interrupted from outside: interrupted_resume_test.go
+		}
 		if r := l.wakeResumeRefusal(resumeCall(id)); !strings.Contains(r, "automatic turn") {
 			t.Fatalf("resumed %s without the setting: %q", id, r)
 		}
