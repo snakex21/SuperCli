@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/http"
 	"os"
 	"path"
 	"path/filepath"
@@ -232,46 +231,6 @@ func (m *Manager) Download(ctx context.Context) (State, error) {
 	keep = true
 	state.Status = "downloaded"
 	return state, nil
-}
-func (m *Manager) downloadArchive(ctx context.Context, raw, destination string, asset Asset) error {
-	if m.LatestURL == LatestURL {
-		if err := githubURL(raw); err != nil {
-			return err
-		}
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, raw, nil)
-	if err != nil {
-		return err
-	}
-	req.Header.Set("User-Agent", "SuperCli/"+m.CurrentVersion)
-	resp, err := m.client().Do(req)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("bundle download: HTTP %d", resp.StatusCode)
-	}
-	file, err := os.OpenFile(destination, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
-	if err != nil {
-		return err
-	}
-	hash := sha256.New()
-	size, copyErr := io.Copy(io.MultiWriter(file, hash), io.LimitReader(resp.Body, asset.Size+1))
-	if copyErr == nil {
-		copyErr = file.Sync()
-	}
-	closeErr := file.Close()
-	if copyErr != nil {
-		return copyErr
-	}
-	if closeErr != nil {
-		return closeErr
-	}
-	if size != asset.Size || !strings.EqualFold(hex.EncodeToString(hash.Sum(nil)), asset.SHA256) {
-		return fmt.Errorf("downloaded bundle size or SHA-256 mismatch")
-	}
-	return nil
 }
 func (m *Manager) extractBinaries(archivePath, stage string) ([]fileRecord, error) {
 	archive, err := zip.OpenReader(archivePath)

@@ -126,6 +126,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/runtime", s.handleRuntime)
 	mux.Handle("/api/update", s.withSecretLocalOnly(http.HandlerFunc(s.handleUpdate)))
 	mux.Handle("/api/update/notice", s.withSecretLocalOnly(http.HandlerFunc(s.handleUpdateNotice)))
+	mux.Handle("/api/update/progress", s.withSecretLocalOnly(http.HandlerFunc(s.handleUpdateProgress)))
 	mux.HandleFunc("/locales/en.js", s.handleLocaleBootstrap)
 	mux.HandleFunc("/api/runtime/logs", s.handleRuntimeLogs)
 	mux.HandleFunc("/api/nestcafe/update", s.handleNestCafeUpdate)

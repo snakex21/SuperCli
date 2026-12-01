@@ -675,6 +675,14 @@ type systemNoticeMsg struct{ text string }
 // SystemNoticeMsgFrom constructs a transcript notice for program.Send.
 func SystemNoticeMsgFrom(text string) tea.Msg { return systemNoticeMsg{text: text} }
 
+// runProgressMsg replaces the live progress label on the working row (for
+// example "/update download" bytes and speed). Status line only: it is never
+// added to the transcript, so each step redraws in place.
+type runProgressMsg struct{ text string }
+
+// RunProgressMsgFrom constructs a working-row progress label for program.Send.
+func RunProgressMsgFrom(text string) tea.Msg { return runProgressMsg{text: text} }
+
 // Update handles messages.
 func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.refreshHostPower()
@@ -917,6 +925,7 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		if !msg.Local {
 			m.busy = false
+			m.toolProgress = ""
 			m.cancel.Disarm()
 			m.chat.removeLastSystem(m.marker.Running())
 		}
@@ -984,6 +993,12 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case systemNoticeMsg:
 		m.chat.addSystem(msg.text)
 		m.refreshTranscript()
+		return m, nil
+
+	case runProgressMsg:
+		if m.busy {
+			m.toolProgress = msg.text
+		}
 		return m, nil
 
 	case statusRefreshMsg:

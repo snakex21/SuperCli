@@ -14,6 +14,7 @@ import (
 
 	"supercli/internal/checkpoint"
 	"supercli/internal/storage"
+	"supercli/internal/system/updater"
 )
 
 // Server is the web GUI HTTP server. It wraps an Engine (the agent
@@ -55,6 +56,11 @@ type Server struct {
 	// derivatives live on disk; no decoded images or per-file keys are retained.
 	thumbnailOnce sync.Once
 	thumbnailGate chan struct{}
+
+	// updateProgress is the running bundle download (nil when none), polled
+	// by the About panel through /api/update/progress.
+	updateProgressMu sync.Mutex
+	updateProgress   *updater.Progress
 }
 
 // codexLoginState is the per-account (by label) tracking record for

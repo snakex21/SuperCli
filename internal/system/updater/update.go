@@ -65,7 +65,16 @@ type Manager struct {
 	OS, Arch       string
 	Client         *http.Client
 	LatestURL      string
+	// Progress, when set, receives bundle download progress a few times a
+	// second (from the downloading goroutine).
+	Progress func(Progress)
+	// StallTimeout and RetryDelay override the download defaults (tests).
+	StallTimeout time.Duration
+	RetryDelay   func(failures int) time.Duration
 }
+
+// SetProgress installs the download progress callback.
+func (m *Manager) SetProgress(report func(Progress)) { m.Progress = report }
 
 func New() (*Manager, error) {
 	executable, err := os.Executable()
@@ -83,12 +92,14 @@ func (m *Manager) client() *http.Client {
 	if m.Client != nil {
 		return m.Client
 	}
-	return &http.Client{Timeout: 2 * time.Minute, CheckRedirect: func(req *http.Request, via []*http.Request) error {
-		if len(via) >= 5 {
-			return fmt.Errorf("too many download redirects")
-		}
-		return githubURL(req.URL.String())
-	}}
+	// Release metadata is small; the bundle itself uses downloadClient.
+	return &http.Client{Timeout: 2 * time.Minute, CheckRedirect: checkReleaseRedirect}
+}
+func checkReleaseRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) >= 5 {
+		return fmt.Errorf("too many download redirects")
+	}
+	return githubURL(req.URL.String())
 }
 func githubURL(raw string) error {
 	parsed, err := url.Parse(raw)
@@ -123,7 +134,7 @@ func (m *Manager) get(ctx context.Context, raw string, limit int64) ([]byte, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("update request: HTTP %d", resp.StatusCode)
+		return nil, &HTTPStatusError{What: "update request", Status: resp.StatusCode}
 	}
 	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {

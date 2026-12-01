@@ -3,6 +3,8 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 	"supercli/internal/system/updater"
 	"testing"
 )
@@ -48,5 +50,27 @@ func TestCLIUpdateInstallsOnlyVerifiedPendingDownload(t *testing.T) {
 	f = &fakeCLIUpdater{state: updater.State{Status: "available"}}
 	if _, err := performCLIUpdate(context.Background(), f, "check"); err != nil || len(f.calls) != 1 || f.calls[0] != "check" {
 		t.Fatal("checking attempted a download")
+	}
+}
+
+// A failed download names the reason in the UI language, keeps the cause and
+// says how to retry; progress reads "x of y · speed" with a local decimal.
+func TestUpdateFailureAndProgressAreLocalized(t *testing.T) {
+	err := updateFailure("pl", "download", fmt.Errorf("read body: %w", updater.ErrStalled))
+	text := err.Error()
+	for _, want := range []string{"Aktualizacja nieudana", "zbyt wolne", "/update download", "no data received"} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("missing %q in %q", want, text)
+		}
+	}
+	if !errors.Is(err, updater.ErrStalled) {
+		t.Fatal("cause lost")
+	}
+	got := updateProgressText("pl", updater.Progress{Done: 3 << 20, Total: 60 << 20, BytesPerSecond: 512 << 10})
+	if got != "Pobieranie aktualizacji: 3,0 MB z 60,0 MB · 512 kB/s" {
+		t.Fatalf("progress=%q", got)
+	}
+	if got := updateProgressText("en", updater.Progress{Retrying: true}); !strings.Contains(got, "resuming") {
+		t.Fatalf("retrying=%q", got)
 	}
 }

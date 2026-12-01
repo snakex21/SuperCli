@@ -3,6 +3,7 @@ package releasebundle
 
 import (
 	"archive/zip"
+	"compress/flate"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -52,6 +53,11 @@ func Pack(opts Options) (string, error) {
 		}
 	}()
 	archive := zip.NewWriter(out)
+	// Maximum deflate: still plain ZIP deflate for every unzip and updater,
+	// a slightly smaller download for slow connections.
+	archive.RegisterCompressor(zip.Deflate, func(w io.Writer) (io.WriteCloser, error) {
+		return flate.NewWriter(w, flate.BestCompression)
+	})
 	ext := ""
 	if opts.OS == "windows" {
 		ext = ".exe"

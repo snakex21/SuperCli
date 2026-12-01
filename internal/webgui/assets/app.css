@@ -2603,6 +2603,11 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
 .update-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
 .update-version { font-family:var(--mono); }
 .update-status { margin-top:10px; min-height:1.4em; }
+.update-progress { display:flex; align-items:center; gap:10px; margin-top:8px; }
+.update-progress[hidden] { display:none; }
+.update-progress-bar { flex:1 1 auto; min-width:80px; max-width:260px; height:6px; accent-color:var(--accent); }
+.update-progress-text { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.update-actions .btn[hidden] { display:none; }
 .update-release { text-decoration:none; }
 .update-release[hidden] { display:none; }
 

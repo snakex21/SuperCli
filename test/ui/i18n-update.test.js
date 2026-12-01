@@ -29,6 +29,29 @@ test('update errors show the translated code and unsafe release URLs remain hidd
  h.c.updateState={status:'available',available:true,supported:true,url:'javascript:alert(1)'};
  const other=h.c.createUpdatePanel('1.0.0');assert.equal(other.children.at(-1).children.at(-1).hidden,true);
 });
+test('a download shows progress in place and a failure gives the reason and a retry button',async()=>{
+ const h=harness();let poll=null;h.c.setInterval=fn=>{poll=fn;return 7;};h.c.clearInterval=()=>{poll=null;};h.c.fmtSize=b=>(b/1048576).toFixed(1)+' MB';
+ h.c.updateState={status:'available',available:true,supported:true,latest_version:'1.0.1'};
+ const g=h.c.createUpdatePanel('1.0.0');const [,download,,,retry]=g.children.at(-1).children;const progressRow=g.children.at(-3);
+ assert.equal(progressRow.hidden,true);assert.equal(retry.hidden,true);
+ let finish;h.c.fetch=async(url,options)=>{h.calls.push({url,options});
+  if(url==='/api/update/progress')return {ok:true,json:async()=>({active:true,done:3145728,total:62914560,bytes_per_second:524288})};
+  return new Promise(resolve=>{finish=resolve;});};
+ download.listeners.click();await new Promise(resolve=>setTimeout(resolve,0));
+ assert.equal(typeof poll,'function');const bar=progressRow.children[0],text=progressRow.children[1];
+ poll();await new Promise(resolve=>setTimeout(resolve,0));
+ assert.equal(progressRow.hidden,false);assert.equal(bar.value,3145728);assert.equal(bar.max,62914560);
+ assert.equal(text.textContent,english['update.progress'].replace('{done}','3.0 MB').replace('{total}','60.0 MB').replace('{speed}','0.5 MB'));
+ poll();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(progressRow.children[1],text,'progress text is updated in place');
+ finish({ok:false,status:502,json:async()=>({code:'update.downloadFailed',reason:'update.reason.slow',error:'download stalled'})});
+ await new Promise(resolve=>setTimeout(resolve,0));await new Promise(resolve=>setTimeout(resolve,0));
+ assert.equal(poll,null);assert.equal(progressRow.hidden,true);
+ assert.equal(g.children.at(-2).textContent,english['update.downloadFailed']+' '+english['update.reason.slow']);
+ assert.equal(g.children.at(-2).title,'download stalled');assert.equal(retry.hidden,false);assert.equal(retry.textContent,english['update.retry']);
+ h.c.fetch=async(url,options)=>{h.calls.push({url,options});return {ok:true,json:async()=>({status:'downloaded',available:true,supported:true,latest_version:'1.0.1'})};};
+ await click(retry);await new Promise(resolve=>setTimeout(resolve,0));
+ assert.deepEqual(JSON.parse(h.calls.at(-1).options.body),{action:'download'});assert.equal(retry.hidden,true);assert.equal(g.children.at(-2).textContent,english['update.downloaded']);
+});
 test('GUI writes drafts, preferences and attachment indexes through portable server settings only',()=>{
  const files=['js/02-ui-settings.js','js/05-chat.js'];
  const runtime=sourcePath(assets,'../shared-ui/runtime.js');

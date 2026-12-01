@@ -3,6 +3,7 @@ package webgui
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -109,5 +110,47 @@ func TestUpdateHTTPRefusesOtherBrandsAndRemoteAuthenticatedPeer(t *testing.T) {
 	remote.Handler().ServeHTTP(rec, req)
 	if rec.Code != 403 || len(fake.calls) != 0 {
 		t.Fatal("authenticated remote request can install application binaries")
+	}
+}
+
+type progressUpdater struct {
+	fakeApplicationUpdater
+	report func(updater.Progress)
+	seen   string
+	srv    *Server
+}
+
+func (p *progressUpdater) SetProgress(report func(updater.Progress)) { p.report = report }
+func (p *progressUpdater) Download(ctx context.Context) (updater.State, error) {
+	p.report(updater.Progress{Done: 10, Total: 100, BytesPerSecond: 5})
+	rec := httptest.NewRecorder()
+	p.srv.handleUpdateProgress(rec, httptest.NewRequest(http.MethodGet, "/api/update/progress", nil))
+	p.seen = rec.Body.String()
+	return updater.State{}, fmt.Errorf("read: %w", updater.ErrStalled)
+}
+
+// The About panel polls the running download, and a failure carries a
+// localized reason key next to the raw error.
+func TestUpdateHTTPProgressAndFailureReason(t *testing.T) {
+	fake := &progressUpdater{}
+	srv := &Server{eng: &Engine{}, updateFactory: func() (applicationUpdater, error) { return fake, nil }}
+	fake.srv = srv
+	rec := httptest.NewRecorder()
+	srv.handleUpdate(rec, httptest.NewRequest(http.MethodPost, "/api/update", strings.NewReader(`{"action":"download"}`)))
+	if !strings.Contains(fake.seen, `"active":true`) || !strings.Contains(fake.seen, `"done":10`) || !strings.Contains(fake.seen, `"total":100`) {
+		t.Fatalf("progress during download: %s", fake.seen)
+	}
+	if rec.Code != http.StatusBadGateway || !strings.Contains(rec.Body.String(), `"reason":"update.reason.slow"`) || !strings.Contains(rec.Body.String(), "update.downloadFailed") {
+		t.Fatalf("failure: %d %s", rec.Code, rec.Body.String())
+	}
+	rec = httptest.NewRecorder()
+	srv.handleUpdateProgress(rec, httptest.NewRequest(http.MethodGet, "/api/update/progress", nil))
+	if !strings.Contains(rec.Body.String(), `"active":false`) {
+		t.Fatalf("progress after download: %s", rec.Body.String())
+	}
+	for _, key := range []string{"update.reason.slow", "update.reason.offline", "update.reason.verify", "update.reason.http", "update.retry", "update.progress", "update.progressRetrying"} {
+		if readGUICatalog(t, "en")[key] == "" {
+			t.Errorf("GUI catalog lacks %s", key)
+		}
 	}
 }

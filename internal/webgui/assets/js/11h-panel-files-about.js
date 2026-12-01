@@ -216,18 +216,49 @@ function createUpdatePanel(currentVersion) {
   var status = el("div", "note update-status");
   status.setAttribute("role", "status");
   status.setAttribute("aria-live", "polite");
+  // Download progress: updated in place (text and bar), outside the live
+  // region so a screen reader is not flooded with every step.
+  var progressRow = el("div", "update-progress");
+  var progressBar = el("progress", "update-progress-bar");
+  var progressText = el("span", "note update-progress-text", "");
+  progressRow.appendChild(progressBar);
+  progressRow.appendChild(progressText);
+  progressRow.hidden = true;
+  group.appendChild(progressRow);
   group.appendChild(status);
   var actions = el("div", "update-actions");
   var check = i18nEl("button", "btn", "update.check");
   var download = i18nEl("button", "btn", "update.download");
   var install = i18nEl("button", "btn primary", "update.install");
+  var retry = i18nEl("button", "btn primary", "update.retry");
+  retry.hidden = true;
   var release = i18nEl("a", "btn update-release", "update.release");
   release.target = "_blank";
   release.rel = "noopener noreferrer";
-  [check, download, install].forEach(function (button) { button.type = "button"; });
-  actions.appendChild(check); actions.appendChild(download); actions.appendChild(install); actions.appendChild(release);
+  [check, download, install, retry].forEach(function (button) { button.type = "button"; });
+  actions.appendChild(check); actions.appendChild(download); actions.appendChild(install); actions.appendChild(release); actions.appendChild(retry);
   group.appendChild(actions);
-  var failureCode = "", failureDetail = "";
+  var failureCode = "", failureReason = "", failureDetail = "", failedAction = "";
+  var progress = null, progressTimer = null;
+  function renderProgress() {
+    var show = updateActionPending === "download" && !!progress && progress.total > 0;
+    progressRow.hidden = !show;
+    if (!show) return;
+    if (progressBar.max !== progress.total) progressBar.max = progress.total;
+    progressBar.value = Math.min(progress.done, progress.total);
+    progressText.textContent = progress.retrying ? t("update.progressRetrying") :
+      t("update.progress").replace("{done}", fmtSize(progress.done)).replace("{total}", fmtSize(progress.total))
+        .replace("{speed}", fmtSize(progress.bytes_per_second || 0));
+  }
+  function pollProgress() {
+    fetch("/api/update/progress", {cache:"no-store"}).then(function (response) {
+      return response.ok ? response.json() : null;
+    }).then(function (result) {
+      if (!result || updateActionPending !== "download") return;
+      progress = result.active ? result : progress;
+      renderProgress();
+    }).catch(function () {});
+  }
   function render() {
     var state = updateState || {};
     current.textContent = state.current_version || currentVersion || "—";
@@ -236,8 +267,12 @@ function createUpdatePanel(currentVersion) {
     latestRow.hidden = !state.latest_version;
     var key = updateActionPending ? "update." + ({check:"checking", download:"downloading", install:"installing"})[updateActionPending] :
       "update." + (state.status || "unchecked");
-    status.textContent = t(failureCode || key).replace("{version}", state.latest_version || "");
+    var message = t(failureCode || key).replace("{version}", state.latest_version || "");
+    if (failureCode && failureReason) message += " " + t(failureReason);
+    status.textContent = message;
     status.title = failureDetail;
+    retry.hidden = !failureCode || !failedAction || !!updateActionPending;
+    renderProgress();
     check.disabled = !!updateActionPending;
     download.disabled = !!updateActionPending || !state.available || state.supported === false || state.status === "downloaded" || state.status === "installed";
     install.disabled = !!updateActionPending || state.status !== "downloaded" || state.supported === false;
@@ -252,9 +287,12 @@ function createUpdatePanel(currentVersion) {
   async function run(action) {
     if (updateActionPending) return;
     updateActionPending = action;
-    failureCode = ""; failureDetail = "";
+    failureCode = ""; failureReason = ""; failureDetail = ""; failedAction = "";
+    progress = null;
+    if (action === "download") progressTimer = setInterval(pollProgress, 500);
     render();
     var failureKey = "update." + action + "Failed";
+    var reasonKey = "";
     var failure = null;
     try {
       var response = await fetch("/api/update", action === "check" ? {cache:"no-store"} : {
@@ -263,19 +301,23 @@ function createUpdatePanel(currentVersion) {
       var result = await response.json();
       if (!response.ok) {
         failureKey = I18N.en[result.code] ? result.code : failureKey;
+        reasonKey = result.reason && I18N.en[result.reason] ? result.reason : "";
         throw new Error(result.error || "HTTP " + response.status);
       }
       updateState = result;
     } catch (error) { failure = error; }
     finally {
       updateActionPending = "";
-      if (failure) { failureCode = failureKey; failureDetail = failure.message; }
+      if (progressTimer) { clearInterval(progressTimer); progressTimer = null; }
+      progress = null;
+      if (failure) { failureCode = failureKey; failureReason = reasonKey; failureDetail = failure.message; failedAction = action; }
       render();
     }
   }
   check.addEventListener("click", function () { run("check"); });
   download.addEventListener("click", function () { run("download"); });
   install.addEventListener("click", function () { run("install"); });
+  retry.addEventListener("click", function () { if (failedAction) run(failedAction); });
   registerLanguageRefresh(group, render);
   render();
   if (updateAutoDownload) {

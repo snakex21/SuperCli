@@ -926,6 +926,7 @@ func Main() {
 		}
 	}()
 
+	setUpdateProgressSender(func(msg any) { program.Send(msg) })
 	startUpdateNotice(func(msg any) { program.Send(msg) }, dataDir, home)
 
 	if _, err := program.Run(); err != nil {
