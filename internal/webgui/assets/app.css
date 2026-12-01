@@ -1818,6 +1818,12 @@ button[data-sec="about"].has-update::after {
 .list-row.accounts-add .lr-act button.accounts-add-button:hover { color: var(--text); border-color: var(--accent); }
 .list-row.accounts-add .lr-act button.accounts-add-button:disabled { opacity: .5; cursor: default; }
 .list-row .lr-act button.provider-accounts-link { color: var(--accent); }
+/* Provider rows: long action labels (ru, de) never cut the address and the
+   account count: the details wrap and the buttons wrap onto a second line,
+   keeping at least 40 % of the row for the details. */
+.list-row[data-provider] .lr-main { min-width: 40%; }
+.list-row[data-provider] .lr-sub { white-space: normal; overflow-wrap: anywhere; }
+.list-row[data-provider] .lr-act { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; row-gap: 4px; }
 .model-settings-search { position: relative; padding: 9px 0 1px; }
 .model-settings-search .field-input {
   width: 100%; height: 32px; padding-left: 10px; font: var(--fs-sm) var(--mono);
