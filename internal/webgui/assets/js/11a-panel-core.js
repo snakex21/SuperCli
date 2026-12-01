@@ -61,19 +61,67 @@ $("#panel-nav").addEventListener("click", function (e) {
   var b = e.target.closest("button[data-sec]");
   if (b) showSection(b.dataset.sec);
 });
-function showSection(name) {
+// Scroll position of a section (audit-146 R3). A section used to open at the
+// previous section's offset when its content arrived without a layout in
+// between (cached or microtask-only renders): nothing reset scrollTop, the
+// "loading" note did not clamp it. Now every open starts at the top (or, for
+// a redraw in place, at the kept offset), and the position is applied again
+// once the render and any late parts have settled, unless the user scrolled
+// in the meantime.
+var sectionOpenSeq = 0, sectionUserScrollSeq = -1;
+if (panelContent && typeof panelContent.addEventListener === "function") {
+  ["wheel", "touchstart", "mousedown"].forEach(function (type) {
+    panelContent.addEventListener(type, function () { sectionUserScrollSeq = sectionOpenSeq; }, { passive: true });
+  });
+  panelContent.addEventListener("keydown", function (e) {
+    if (/^(PageUp|PageDown|Home|End|ArrowUp|ArrowDown| )$/.test(e.key)) sectionUserScrollSeq = sectionOpenSeq;
+  });
+}
+function settleSectionScroll(seq, target) {
+  var frames = 0, stable = 0, lastHeight = -1, applied = null;
+  function step() {
+    if (seq !== sectionOpenSeq || sectionUserScrollSeq === seq || (typeof overlay !== "undefined" && overlay.hidden)) return;
+    // Something else scrolled since the last frame (a scrollIntoView, the
+    // section's own code): that position wins.
+    if (applied !== null) {
+      var reachable = Math.min(applied, Math.max(0, panelContent.scrollHeight - panelContent.clientHeight));
+      if (Math.abs(panelContent.scrollTop - reachable) > 1) return;
+    }
+    if (panelContent.scrollTop !== target) panelContent.scrollTop = target;
+    applied = target;
+    var height = panelContent.scrollHeight;
+    stable = height === lastHeight ? stable + 1 : 0;
+    lastHeight = height;
+    // Until the height has not changed for 3 frames (late parts loaded),
+    // at most ~2 s.
+    if (stable < 3 && ++frames < 120) requestAnimationFrame(step);
+  }
+  step();
+}
+function showSection(name, options) {
+  var keep = !!(options && options.keepScroll) && name === currentSection;
+  var target = keep ? panelContent.scrollTop : 0;
+  var seq = ++sectionOpenSeq;
   currentSection = name;
   $$("#panel-nav button[data-sec]").forEach(function (b) {
     b.classList.toggle("active", b.dataset.sec === name);
   });
   $("#panel-title").textContent = t(name === "skills" ? "skills.title" : "panel." + name);
   panelContent.innerHTML = '<div class="note">' + escHtml(t("common.loading")) + "</div>";
+  panelContent.scrollTop = 0;
   var rendered = (sections[name] || function () {})();
   // Async sections share one surface. If an older request finishes after the
   // user switched tabs, redraw the current tab so stale content cannot win.
   Promise.resolve(rendered).finally(function () {
-    if (currentSection !== name) showSection(currentSection);
+    if (currentSection !== name) { showSection(currentSection); return; }
+    if (seq === sectionOpenSeq) settleSectionScroll(seq, target);
   });
+}
+// A language switch redraws the open section so its numbers, sizes and dates
+// use the new format (Appearance redraws itself from its language select).
+function refreshOpenPanelSection() {
+  if (typeof overlay === "undefined" || overlay.hidden || !currentSection || currentSection === "appearance") return;
+  showSection(currentSection, { keepScroll: true });
 }
 
 /* ── Live data refresh ──
