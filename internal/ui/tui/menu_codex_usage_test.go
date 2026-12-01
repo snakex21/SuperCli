@@ -178,7 +178,7 @@ func TestAccountsDeleteKeyUsesSelectedAccountRemoval(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	m.enterMenu(interactiveMenu{kind: menuAccounts, cursor: 1})
+	m.enterMenu(interactiveMenu{kind: menuAccounts, cursor: 2}) // + Claude, one, two
 	next, cmd, handled := m.menuAccountsKey("delete")
 	if !handled || cmd != nil || next.(Model).accounts.confirm == nil {
 		t.Fatal("Del did not ask for confirmation")
@@ -197,7 +197,7 @@ func TestAccountsDeleteKeyUsesSelectedAccountRemoval(t *testing.T) {
 	if codexauth.NewManagerFor(m.dataDir, "two", codexauth.Options{}).LoggedIn() || !codexauth.NewManagerFor(m.dataDir, "one", codexauth.Options{}).LoggedIn() {
 		t.Fatal("removal did not preserve other account")
 	}
-	m.menu.cursor = 1 // add action after removal
+	m.menu.cursor = 2 // + Claude, one, + ChatGPT: the add action after removal
 	if _, _, handled = m.menuAccountsKey("delete"); handled {
 		t.Fatal("Del removed add-account action")
 	}

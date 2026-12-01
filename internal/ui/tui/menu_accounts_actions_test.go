@@ -91,9 +91,7 @@ func TestAccountsMenuAddsTogglesAndRemovesClaudeAccount(t *testing.T) {
 	t.Setenv(claudeauth.DevAuthBaseEnv, mock.URL)
 	m, openLog := accountsTestMenu(t)
 
-	// Rows: + ChatGPT, default (alice), + Claude.
-	m, _ = pressAccountsKey(t, m, tea.KeyMsg{Type: tea.KeyDown})
-	m, _ = pressAccountsKey(t, m, tea.KeyMsg{Type: tea.KeyDown})
+	m = accountsMoveTo(t, m, rotation.Claude, "")
 	m, cmd := pressAccountsKey(t, m, tea.KeyMsg{Type: tea.KeyEnter})
 	if cmd == nil || m.accounts.login == nil || m.accounts.login.label != "account-2" {
 		t.Fatalf("Enter on add Claude account did not start a sign-in into a new label: %+v", m.accounts.login)
@@ -180,9 +178,11 @@ func TestAccountsMenuCancelStopsPendingLogin(t *testing.T) {
 			// Nothing ever answers: the sign-in waits until cancelled.
 			t.Setenv(claudeauth.DevAuthBaseEnv, "http://127.0.0.1:9")
 			m, openLog := accountsTestMenu(t)
-			for i := 0; i < tc.downs; i++ {
-				m, _ = pressAccountsKey(t, m, tea.KeyMsg{Type: tea.KeyDown})
+			provider := rotation.Claude
+			if tc.name == "chatgpt" {
+				provider = rotation.Codex
 			}
+			m = accountsMoveTo(t, m, provider, "")
 			m, cmd := pressAccountsKey(t, m, tea.KeyMsg{Type: tea.KeyEnter})
 			if cmd == nil || m.accounts.login == nil {
 				t.Fatal("no sign-in started")

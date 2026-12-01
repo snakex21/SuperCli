@@ -16,6 +16,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"supercli/internal/account/claudeauth"
+	"supercli/internal/account/rotation"
 	"supercli/internal/account/codexauth"
 	"supercli/internal/llm/providers"
 )
@@ -76,8 +77,7 @@ func TestAccountsMenuSignsInExpiredClaudeAgain(t *testing.T) {
 	if claudeauth.NewManagerFor(m.dataDir, claudeauth.DefaultAccount, claudeauth.Options{}).LoggedIn() {
 		t.Fatal("fixture: the account is not expired")
 	}
-	// Rows: + ChatGPT, default (alice): Enter on the expired account.
-	m, _ = pressAccountsKey(t, m, tea.KeyMsg{Type: tea.KeyDown})
+	// Rows: default (alice), + Claude, + ChatGPT: Enter on the expired account.
 	m, cmd := pressAccountsKey(t, m, tea.KeyMsg{Type: tea.KeyEnter})
 	if cmd == nil || m.accounts.login == nil || m.accounts.login.label != claudeauth.DefaultAccount {
 		t.Fatalf("Enter on the expired account did not sign it in again: %+v", m.accounts.login)
@@ -136,8 +136,7 @@ func TestAccountsMenuAddsChatGPTAccount(t *testing.T) {
 	pm := providers.NewManager(m.dataDir)
 	pm.SetCodexAuthOptions(codexauth.Options{Issuer: mock.URL, BackendURL: mock.URL + "/backend", ClientID: "fixture-client"})
 	m.providerMgr = pm
-	// Rows: the saved ChatGPT account, then "+ ChatGPT account".
-	m, _ = pressAccountsKey(t, m, tea.KeyMsg{Type: tea.KeyDown})
+	m = accountsMoveTo(t, m, rotation.Codex, "")
 	m, cmd := pressAccountsKey(t, m, tea.KeyMsg{Type: tea.KeyEnter})
 	if cmd == nil || m.accounts.login == nil || m.accounts.login.label != "account-2" {
 		t.Fatalf("Enter on add ChatGPT account did not start a sign-in into a new label: %+v", m.accounts.login)

@@ -36,12 +36,17 @@ type accountRow struct {
 	isAdd bool
 }
 
-// accountRows builds the menu rows: the signed-in ChatGPT accounts (default
-// first) and their add action, then the saved Claude accounts and theirs.
+// accountRows builds the menu rows in the GUI's Konta order: the saved
+// Claude accounts and their add action, then the signed-in ChatGPT accounts
+// (default first) and theirs.
 // Every signed-in account of a provider is used in rotation unless switched
 // off. Local files and process-wide cooldowns only; never the network.
 func (m Model) accountRows() []accountRow {
 	var rows []accountRow
+	for _, l := range claudeAccountLines(m.dataDir, time.Now()) {
+		rows = append(rows, accountRow{provider: rotation.Claude, label: l.label, email: l.email, state: l.state, until: l.until})
+	}
+	rows = append(rows, accountRow{provider: rotation.Claude, isAdd: true})
 	excluded := rotation.Excluded(m.dataDir, rotation.Codex)
 	for _, label := range m.loggedInAccounts() {
 		r := accountRow{provider: rotation.Codex, label: label, state: "rotation"}
@@ -58,11 +63,7 @@ func (m Model) accountRows() []accountRow {
 		}
 		rows = append(rows, r)
 	}
-	rows = append(rows, accountRow{provider: rotation.Codex, isAdd: true})
-	for _, l := range claudeAccountLines(m.dataDir, time.Now()) {
-		rows = append(rows, accountRow{provider: rotation.Claude, label: l.label, email: l.email, state: l.state, until: l.until})
-	}
-	return append(rows, accountRow{provider: rotation.Claude, isAdd: true})
+	return append(rows, accountRow{provider: rotation.Codex, isAdd: true})
 }
 
 // selectedAccountRow is the row under the cursor.
@@ -202,9 +203,7 @@ func (m Model) renderAccountsMenu() string {
 	now := time.Now()
 
 	var body strings.Builder
-	title := m.palette.PanelTitle.Render(m.tr("tui.menu_accounts.4c505d7ed8"))
-	body.WriteString(title + "\n")
-	body.WriteString(m.palette.Dim.Render(m.tr("tui.menu_accounts.29e4706912")) + "\n\n")
+	body.WriteString(m.palette.PanelTitle.Render(m.tr("tui.menu_navigation.8a7c8b67fe")) + "\n")
 
 	start, end := 0, len(rows)
 	if m.height > 0 {
@@ -214,6 +213,10 @@ func (m Model) renderAccountsMenu() string {
 		r := rows[i]
 		if r.provider == rotation.Claude && (i == start || rows[i-1].provider != rotation.Claude) {
 			body.WriteString("\n" + m.palette.PanelTitle.Render(m.tr("acct.claudeTitle")) + "\n")
+		}
+		if r.provider == rotation.Codex && (i == start || rows[i-1].provider != rotation.Codex) {
+			body.WriteString("\n" + m.palette.PanelTitle.Render(m.tr("tui.menu_accounts.4c505d7ed8")) + "\n")
+			body.WriteString(m.palette.Dim.Render(truncateText(m.tr("tui.menu_accounts.29e4706912"), width)) + "\n")
 		}
 		selected := i == m.menu.cursor
 		cursor := "  "

@@ -79,8 +79,9 @@ func TestAccountsMenuListsClaudeAccountsWithRotationState(t *testing.T) {
 		t.Fatalf("an active account or no rotation hint:\n%s", view)
 	}
 	rows := m.accountRows()
-	if len(rows) != 6 || !rows[0].isAdd || rows[0].provider != rotation.Codex || !rows[5].isAdd || rows[5].provider != rotation.Claude {
-		t.Fatalf("want ChatGPT add row, four Claude accounts and the Claude add row: %+v", rows)
+	// Claude first, like the GUI's Konta tabs (audit-146 D10).
+	if len(rows) != 6 || !rows[4].isAdd || rows[4].provider != rotation.Claude || !rows[5].isAdd || rows[5].provider != rotation.Codex {
+		t.Fatalf("want four Claude accounts, the Claude add row and the ChatGPT add row: %+v", rows)
 	}
 }
 
