@@ -250,7 +250,9 @@ function knobRow(k, currencyCodes, section) {
   var d = el("small", "", copy[1]);
   name.appendChild(d);
   row.appendChild(name);
-  if (section === "modes" && k.kind !== "readonly") row.appendChild(el("span", "k-next", "(" + t("modes.nextRun") + ")"));
+  // In Modes every row keeps the hint column (empty for read-only rows), so
+  // the "(next run)" hints line up.
+  if (section === "modes") row.appendChild(el("span", "k-next", k.kind !== "readonly" ? "(" + t("modes.nextRun") + ")" : ""));
   else if (k.next_session) row.appendChild(el("span", "k-next", "(" + t("set.nextSession") + ")"));
 
   async function post(value) {
@@ -558,7 +560,9 @@ function resumeLastSessionRow() {
   var name = i18nEl("div", "k-name", "session.resumeLast");
   name.appendChild(i18nEl("small", "", "session.resumeLastHint"));
   row.appendChild(name);
-  row.appendChild(el("span", "k-val", ""));
+  // Like the other switches: the value column names the default state.
+  var val = el("span", "k-val", "");
+  row.appendChild(val);
   var seg = el("span", "seg");
   var src = el("span", "k-src", "");
   var buttons = [true, false].map(function (value) {
@@ -577,6 +581,7 @@ function resumeLastSessionRow() {
     buttons[0].classList.toggle("on", on);
     buttons[1].classList.toggle("on", !on);
     setTextIfChanged(src, t(on ? "set.source.manual" : "set.source.default"));
+    setTextIfChanged(val, on ? "" : t("set.value.off"));
     src.classList.toggle("manual", on);
   }
   registerLanguageRefresh(src, apply);

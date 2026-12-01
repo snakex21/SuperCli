@@ -1725,6 +1725,12 @@ button[data-sec="about"].has-update::after {
 .knob-row .k-src { font-size: var(--fs-xs); color: var(--faint); flex: none; width: 96px; text-align: right; }
 .knob-row .k-src.manual { color: var(--accent); }
 .knob-row .k-next { font-size: var(--fs-xs); color: var(--faint); flex: none; }
+/* Modes: the "(next run)" hint is a column of its own after the control, so
+   it lines up whatever the width of the control before it. */
+@media (min-width: 901px) {
+  .modes-panel .knob-row .k-next { order: 1; flex: 0 0 13.5em; text-align: left; }
+  .modes-panel .knob-row .k-src { order: 2; }
+}
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; flex: none; }
 .seg button { font-size: var(--fs-xs); padding: 3px 9px; color: var(--faint); }
 .seg button + button { border-left: 1px solid var(--line); }
@@ -2307,15 +2313,15 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
 .uie-toolbar select, .uie-form input, .uie-form textarea { width:100%; border:1px solid var(--line); border-radius:4px; outline:none; background:var(--surface); color:var(--text); font:inherit; }
 .uie-toolbar select, .uie-form input { min-height:34px; padding:6px 9px; }
 .uie-form { display:grid; gap:10px; }
+/* With no preset there is nothing to edit, save or delete: typed text had no
+   preset to go to and was dropped on save. */
+.uie-form[hidden] { display:none; }
 .uie-form label { display:grid; gap:5px; }
 .uie-form textarea { min-height:180px; padding:10px; resize:vertical; line-height:1.55; }
 .uie-toolbar select:focus, .uie-form input:focus, .uie-form textarea:focus { border-color:var(--accent); }
 .uie-primary, .uie-secondary, .uie-danger { min-height:34px; padding:7px 11px; border:1px solid var(--line); border-radius:4px; background:transparent; color:var(--text); font:inherit; cursor:pointer; }
 .uie-primary { border-color:var(--accent-fill); background:var(--accent-fill); color:var(--on-accent); }
 .uie-danger { color:var(--danger); }
-/* With no preset there is nothing to edit, save or delete: typed text had no
-   preset to go to and was dropped on save. */
-.uie-form[hidden] { display:none; }
 .uie-meta { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; color:var(--faint); font-size:var(--fs-xs); }
 .uie-meta p { max-width:620px; margin:0; text-align:right; line-height:1.45; }
 .uie-meta.is-long p { color:var(--accent); }
