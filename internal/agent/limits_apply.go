@@ -20,6 +20,10 @@ func ApplyLimits(tc config.TomlConfig) {
 	llm.SetFastModeRetry(time.Duration(c.LimitValue("fast_mode_retry_minutes")) * time.Minute)
 }
 
+// LimitValue is the effective value of a limit setting (other packages:
+// darwin).
+func LimitValue(key string) int { return limitValue(key) }
+
 // limitValue is the effective value of a limit setting.
 func limitValue(key string) int {
 	c := limits.Load()

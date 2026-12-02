@@ -76,9 +76,12 @@ func TestDarwinTool_Run_PoolSizeTooLarge(t *testing.T) {
 	dt.SetLoopFactory(func(LoopConfig) (Loop, error) {
 		return &stubLoop{script: []LoopEvent{LoopDoneEvent{Text: "x"}}}, nil
 	})
-	_, err := dt.run(context.Background(), json.RawMessage(`{"prompt":"hi","pool_size":50}`))
-	if err == nil {
-		t.Fatal("expected error for pool_size > 10")
+	res, err := dt.run(context.Background(), json.RawMessage(`{"prompt":"hi","pool_size":50,"no_worktree":true,"judge":"heuristic"}`))
+	if err != nil {
+		t.Fatalf("pool_size 50 is run at the limit, not refused: %v", err)
+	}
+	if !strings.Contains(res.Text, "requested pool size 50 is above the limit of 10; running 10") {
+		t.Fatalf("the cap is not stated: %s", res.Text)
 	}
 }
 

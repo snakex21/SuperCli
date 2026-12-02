@@ -26,8 +26,8 @@ func TestSettingsDarwinPoolSize(t *testing.T) {
 		t.Fatalf("display = %q/%q", value, source)
 	}
 	commit("25")
-	if got := loadCfg(t, m).DarwinPoolSize; got != 10 {
-		t.Fatalf("saved %d, want clamp to 10", got)
+	if got := loadCfg(t, m).DarwinPoolSize; got != 25 {
+		t.Fatalf("saved %d, want 25 as entered (darwin runs 10 and says so)", got)
 	}
 	commit("0")
 	if got := loadCfg(t, m).DarwinPoolSize; got != 0 {

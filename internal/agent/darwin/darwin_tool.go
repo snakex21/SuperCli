@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"strings"
 	"sync"
+	"time"
 
 	"supercli/internal/agent"
 	"supercli/internal/llm"
@@ -65,16 +67,21 @@ func (d *DarwinTool) SetReasoningEffort(effort string) {
 
 // SetPoolSize fixes the candidate count (config darwin_pool_size). 0 lets
 // the model choose via pool_size (default 3); 1..10 overrides the model's
-// value. Out-of-range values are clamped to [1, 10].
+// value. A larger value runs 10 candidates and every run says so (never a
+// silent clamp).
 func (d *DarwinTool) SetPoolSize(n int) {
 	if n < 0 {
 		n = 0
-	} else if n > maxPoolSize {
-		n = maxPoolSize
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	d.poolSize = n
+}
+
+// PoolCappedNotice is the line of a pool size above the limit (the GUI
+// translates it by pattern).
+func PoolCappedNotice(requested int) string {
+	return fmt.Sprintf("darwin: requested pool size %d is above the limit of %d; running %d", requested, maxPoolSize, maxPoolSize)
 }
 
 // SetLoopFactory configures the loop factory.
@@ -195,8 +202,14 @@ func (d *DarwinTool) run(ctx context.Context, raw json.RawMessage) (tools.Result
 	if fixedPool > 0 {
 		// The user fixed darwin_pool_size: the model's value is ignored.
 		args.PoolSize = fixedPool
-	} else if args.PoolSize < 0 || args.PoolSize > 10 {
-		return tools.Result{}, fmt.Errorf("darwin: pool_size must be in [1, 10]")
+	} else if args.PoolSize < 0 {
+		return tools.Result{}, fmt.Errorf("darwin: pool_size must be at least 1")
+	}
+	capped := ""
+	if args.PoolSize > maxPoolSize {
+		capped = PoolCappedNotice(args.PoolSize)
+		log.Print(capped)
+		args.PoolSize = maxPoolSize
 	}
 	provider := d.provider
 	if d.providerResolver != nil {
@@ -251,6 +264,9 @@ func (d *DarwinTool) run(ctx context.Context, raw json.RawMessage) (tools.Result
 			Factory:    d.loopFact,
 			PoolSize:   args.PoolSize,
 			Sequential: sequential,
+			// darwin_max_steps / darwin_max_minutes (agent.LimitValue).
+			MaxStepsPerAgent: agent.LimitValue("darwin_max_steps"),
+			BudgetWall:       time.Duration(agent.LimitValue("darwin_max_minutes")) * time.Minute,
 		},
 		Judge:       judge,
 		AutoMerge:   autoMerge,
@@ -306,6 +322,10 @@ func (d *DarwinTool) run(ctx context.Context, raw json.RawMessage) (tools.Result
 	if sequential {
 		n := len(final.Candidates)
 		text = fmt.Sprintf("_local backend: sequential best-of-%d, expect ~%d× time_\n\n%s", n, n, text)
+	}
+	if capped != "" {
+		// Tell the user: the model relays it, the log keeps it.
+		text = "_" + capped + "_\n\n" + text
 	}
 	return tools.Result{Text: text}, nil
 }

@@ -189,7 +189,7 @@ func (m Model) settingsCommitInt() (tea.Model, tea.Cmd) {
 		case "draft_verify_max_rounds":
 			c.DraftVerifyMaxRounds = n
 		case "darwin_pool_size":
-			c.DarwinPoolSize = minInt(n, 10) // 0 = model decides; clamp to [1,10]
+			c.DarwinPoolSize = n // 0 = model decides; above 10 runs 10 and says so
 		}
 	})
 }
