@@ -220,9 +220,9 @@ func statusClip(s string, max int) string {
 //   - in an automatic turn (structural: no user message at all) it is always
 //     refused, and so is a new task that repeats a worker of this
 //     conversation (see AgentTool.repeatedBrief);
-//   - stopping in a user turn needs a message that names the worker
-//     ("worker-7", "worker 7") in a clause without a negation, or the Stop
-//     button;
+//   - stopping in a user turn is the coordinator's call, like
+//     resuming: whatever the wording ("zatrzymaj je wszystkie", "stop them
+//     all", "worker 7 wystarczy"); a wrong stop is resumable;
 //   - resuming in a user turn is the coordinator's call (1.0.48): the user
 //     is present and the model reads their message and the conversation far
 //     better than word lists did (the 1.0.40-1.0.47 parser refused real
@@ -311,16 +311,9 @@ func (l *Loop) wakeResumeRefusal(tc llm.ToolCall) string {
 		return fmt.Sprintf("refused: this is an automatic turn without a user message, and %s %s is the user's decision. "+
 			"Report what happened and offer it; the user uses the %s button or names the worker in a message.", action, target, map[string]string{"resume": "Resume", "stop": "Stop"}[action])
 	}
-	// A user turn resumes as the coordinator decides; no turn context (direct
-	// dispatch outside a run) leaves nothing to judge by.
-	if action == "resume" || strings.TrimSpace(l.userPromptForRun) == "" {
-		return ""
-	}
-	if namesWorkerWithoutNegation(l.userPromptForRun, target, action) {
-		return ""
-	}
-	return fmt.Sprintf("refused: to %s %s the user must ask for it explicitly (name the worker, or use the %s button); "+
-		"the current message does not. Answer the user and offer it.", action, target, map[string]string{"resume": "Resume", "stop": "Stop"}[action])
+	// A user turn resumes and stops as the coordinator decides: the user is
+	// present and reads every call, and a wrong stop is resumable.
+	return ""
 }
 
 // workerStatusOf finds a worker's state and last error in the live registry,
@@ -344,146 +337,6 @@ func (l *Loop) workerStatusOf(id string) (string, string) {
 		return l.workerStatusLookup(context.Background(), id)
 	}
 	return "", ""
-}
-
-// Explicit consent (review 2): the user asks for it in the imperative, in a
-// clause that names the worker, is not a question and has no negation or
-// "leave it / skip". Mentioning a worker ("dlaczego worker-7 padł?", "pokaż
-// log workera 7", "zostaw worker-7 w spokoju") is not consent.
-var resumeVerbs = map[string]bool{
-	"wznów": true, "wznow": true, "wznawiaj": true, "kontynuuj": true, "dokończ": true, "dokoncz": true,
-	"ponów": true, "ponow": true, "resume": true, "continue": true, "retry": true, "restart": true,
-}
-
-var stopVerbs = map[string]bool{
-	"zatrzymaj": true, "przerwij": true, "stop": true, "kill": true, "anuluj": true, "cancel": true, "halt": true,
-}
-
-var negationWords = map[string]bool{
-	"nie": true, "nigdy": true, "bez": true, "not": true, "dont": true, "never": true, "nor": true, "no": true,
-	"cannot": true, "cant": true, "wont": true, "zostaw": true, "zostawić": true, "zostawic": true, "skip": true,
-	"pomiń": true, "pomin": true, "leave": true, "ignore": true, "ignoruj": true, "nieważne": true, "niewazne": true,
-}
-
-// conditionWords make an order conditional ("continue worker-7 only once
-// worker-3 finishes", "stop it if it fails"): not consent to act now.
-var conditionWords = map[string]bool{
-	"if": true, "when": true, "once": true, "after": true, "until": true, "unless": true, "later": true, "afterwards": true,
-	"dopiero": true, "jeśli": true, "jesli": true, "jeżeli": true, "jezeli": true, "gdy": true, "kiedy": true, "później": true,
-	"pozniej": true, "potem": true, "chyba": true, "ewentualnie": true, "wtedy": true,
-}
-
-// conditional reports a condition in the clause words; "jak" counts only in
-// its "when it finishes" sense ("jak skończy", "jak tylko").
-func conditional(words []string) bool {
-	for i, w := range words {
-		if conditionWords[w] {
-			return true
-		}
-		if (w == "jak" || w == "as") && i+1 < len(words) {
-			next := words[i+1]
-			if next == "tylko" || next == "soon" || strings.HasPrefix(next, "skończ") || strings.HasPrefix(next, "skoncz") ||
-				strings.HasPrefix(next, "zakończ") || strings.HasPrefix(next, "zakoncz") || strings.HasPrefix(next, "będzie") {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-// questionWords open a question; a question is never consent.
-var questionWords = map[string]bool{
-	"dlaczego": true, "czemu": true, "czy": true, "co": true, "jak": true, "kiedy": true, "gdzie": true, "ile": true,
-	"why": true, "what": true, "how": true, "when": true, "where": true, "does": true, "did": true, "is": true,
-	"was": true, "can": true, "could": true, "should": true,
-}
-
-// politeWords may precede the imperative verb ("proszę wznów", "please resume").
-var politeWords = map[string]bool{"proszę": true, "prosze": true, "please": true, "pls": true, "ok": true, "okej": true, "dobra": true, "teraz": true, "now": true, "to": true, "i": true, "and": true, "a": true}
-
-// namesWorkerWithoutNegation reports explicit consent to action ("resume" or
-// "stop") on workerID in prompt.
-func namesWorkerWithoutNegation(prompt, workerID, action string) bool {
-	num := strings.TrimPrefix(workerID, "worker-")
-	if num == workerID || num == "" {
-		return false
-	}
-	verbs := resumeVerbs
-	if action == "stop" {
-		verbs = stopVerbs
-	}
-	for _, clause := range splitClauses(prompt) {
-		if clause.question {
-			continue
-		}
-		words := statusWords(clause.text)
-		named := false
-		for i, w := range words {
-			if w == "worker"+num || (w == "worker" || w == "workera" || w == "workerowi" || w == "agent" || w == "agenta") && i+1 < len(words) && words[i+1] == num {
-				named = true
-			}
-		}
-		if !named || len(words) == 0 || questionWords[words[0]] {
-			continue
-		}
-		negated := false
-		for _, w := range words {
-			if negationWords[w] {
-				negated = true
-				break
-			}
-		}
-		if negated || conditional(words) {
-			continue
-		}
-		// The imperative verb opens the clause (after polite words).
-		i := 0
-		for i < len(words) && politeWords[words[i]] {
-			i++
-		}
-		if i < len(words) && verbs[words[i]] {
-			// "stop worrying about worker-7", "przestań się martwić": the verb
-			// governs another activity, not the worker.
-			if i+1 < len(words) && (strings.HasSuffix(words[i+1], "ing") || words[i+1] == "się" || words[i+1] == "sie") {
-				continue
-			}
-			return true
-		}
-	}
-	return false
-}
-
-type clause struct {
-	text     string
-	question bool
-}
-
-// splitClauses splits at sentence punctuation, colons and contrast words
-// ("ale", "but"); a clause ending in "?" is a question.
-func splitClauses(text string) []clause {
-	text = strings.NewReplacer("'", "", "’", "", "-", "").Replace(strings.ToLower(text))
-	var out []clause
-	start := 0
-	for i, r := range text {
-		if strings.ContainsRune(".,;:!?\n", r) {
-			out = append(out, splitContrast(text[start:i], r == '?')...)
-			start = i + len(string(r))
-		}
-	}
-	out = append(out, splitContrast(text[start:], false)...)
-	return out
-}
-
-func splitContrast(part string, question bool) []clause {
-	var out []clause
-	for _, sub := range strings.Split(" "+part+" ", " ale ") {
-		for _, c := range strings.Split(sub, " but ") {
-			if strings.TrimSpace(c) != "" {
-				out = append(out, clause{text: c, question: question})
-			}
-		}
-	}
-	return out
 }
 
 // maxCutOffContinues bounds the automatic continuations of a reply cut by the

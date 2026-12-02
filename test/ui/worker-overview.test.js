@@ -147,7 +147,7 @@ test('declined resume reasons read as short notes in the UI language', () => {
   assert.equal(key('refused: worker-5 failed on its task (not a limit, network, watchdog, restart or transient provider stop); automatic resume does not retry task failures.'), 'task.blockedTaskFailed');
   assert.equal(key('refused: this is an automatic turn without a user message, and worker-3 was stopped by the user; an automatic turn never restarts it.'), 'task.blockedResume');
   assert.equal(key('worker worker-2 is already running; its current task must finish before a follow-up'), 'task.blockedBusy');
-  assert.equal(h.context.refusedKey('task_stop', 'refused: to stop worker-1 the user must ask for it explicitly (name the worker, or use the Stop button)'), 'task.blockedStop');
+  assert.equal(h.context.refusedKey('task_stop', "refused: this is an automatic turn without a user message, and stop worker-1 is the user's decision."), 'task.blockedStop');
 });
 
 test('a declined resume card explains it in the UI language and keeps the raw reason as a tooltip', () => {

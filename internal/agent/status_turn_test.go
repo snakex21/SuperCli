@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -192,55 +193,49 @@ func TestStatusQuestionDoesNotStartOrResumeWorkers(t *testing.T) {
 	}
 }
 
-// Resume/stop of a failed or stopped worker in a user turn needs a message
-// that names the worker without a negation (or the UI button, whose message
-// names it). Keyword guesses are not a go-ahead.
-func TestNamesWorkerWithoutNegation(t *testing.T) {
-	for _, tc := range []struct {
-		prompt, action string
-		want           bool
-	}{
-		{"wznów worker-7", "resume", true},
-		{"Wznów worker-7 przez send_message i kontynuuj jego zadanie od miejsca przerwania; jego zapisana rozmowa zostanie przywrócona.", "resume", true},
-		{"kontynuuj workera 7", "resume", true},
-		{"resume worker 7 please", "resume", true},
-		{"nie wznawiaj go", "resume", false},
-		{"nie wznawiaj worker-7", "resume", false},
-		{"don't resume worker-7", "resume", false},
-		{"tak, ale co to za plik?", "resume", false},
-		{"ile to 7 plików?", "resume", false},
-		{"wznów go", "resume", false},
-		{"worker-7 nie, ale worker-8 tak", "resume", false},
-		{"zatrzymaj worker-7", "stop", true},
-		{"zatrzymaj worker-7", "resume", false},
-		{"nie zatrzymuj worker-7", "stop", false},
-		{"co robi worker-70?", "resume", false},
-		// Review 2: mentioning a worker is not consent.
-		{"dlaczego worker-7 padł?", "resume", false},
-		{"pokaż log workera 7", "resume", false},
-		{"zostaw worker-7 w spokoju", "resume", false},
-		{"zostaw worker-7 w spokoju", "stop", false},
-		{"skip worker-7", "resume", false},
-		{"worker-7: nie, zostaw", "resume", false},
-		{"worker-7: nie, zostaw", "stop", false},
-		{"czy wznowić worker-7?", "resume", false},
-		{"why did worker-7 stop?", "stop", false},
-		{"proszę, wznów worker-7", "resume", true},
-		{"please retry worker-7", "resume", true},
-		{"przerwij worker-7", "stop", true},
-		{"kill worker 7", "stop", true},
-		{"worker-7 wznów", "resume", false},
-		// Review 3: a conditional order or another activity is not consent now.
-		{"stop worrying about worker-7", "stop", false},
-		{"Kontynuuj z worker-7 dopiero jak skończy worker-3", "resume", false},
-		{"kontynuuj worker-7 jak skończy worker-3", "resume", false},
-		{"resume worker-7 after worker-3 is done", "resume", false},
-		{"stop worker-7 if it fails again", "stop", false},
-		{"kontynuuj worker-7 jak najszybciej", "resume", true},
-		{"stop worker-7", "stop", true},
+// In a user turn the coordinator decides which workers to stop, like resumes
+// (5fb003fa): the code no longer reads the message for the worker's number
+// and an imperative from a word list. Any wording - a general "stop them
+// all", a pronoun, another language, even a sentence a word list would have
+// read as a question - leaves the call to the model; a wrong stop is
+// resumable.
+func TestUserTurnStopsAnyWorkerTheCoordinatorPicks(t *testing.T) {
+	workers := map[string][2]string{
+		"worker-7":  {"running", ""},
+		"worker-12": {"running", ""},
+		"worker-30": {WorkerStatusPausedLoop, ""},
+	}
+	for _, prompt := range []string{
+		"zatrzymaj je wszystkie",
+		"stop them all",
+		"wystarczy, dzięki",
+		"ten od testów niech przestanie",
+		"czy możesz zatrzymać 7?",
+		"halt everything except the docs worker",
+		"stop worrying about worker-7",
+		"worker-7 wznów",
+		"nie zatrzymuj worker-12, resztę tak",
+		"ok",
 	} {
-		if got := namesWorkerWithoutNegation(tc.prompt, "worker-7", tc.action); got != tc.want {
-			t.Errorf("%s %q = %v, want %v", tc.action, tc.prompt, got, tc.want)
+		l := resumeLoop(prompt, workers)
+		for id := range workers {
+			tc := llm.ToolCall{Name: "task_stop", Arguments: fmt.Sprintf(`{"task_id":%q}`, id)}
+			if r := l.wakeResumeRefusal(tc); r != "" {
+				t.Errorf("%q: stop of %s refused: %q", prompt, id, r)
+			}
 		}
+	}
+}
+
+// Without a user message (an automatic turn) stopping a running worker
+// stays refused by this gate; a paused one is the coordinator's decision.
+func TestAutomaticTurnStopNeedsTheUser(t *testing.T) {
+	l := resumeLoop("", map[string][2]string{"worker-7": {"running", ""}, "worker-8": {WorkerStatusPausedLoop, ""}})
+	l.wakeTurnForRun = true
+	if r := l.wakeResumeRefusal(llm.ToolCall{Name: "task_stop", Arguments: `{"task_id":"worker-7"}`}); !strings.Contains(r, "automatic turn") {
+		t.Fatalf("automatic turn stopped a running worker: %q", r)
+	}
+	if r := l.wakeResumeRefusal(llm.ToolCall{Name: "task_stop", Arguments: `{"task_id":"worker-8"}`}); r != "" {
+		t.Fatalf("automatic turn refused to stop a paused worker: %q", r)
 	}
 }
