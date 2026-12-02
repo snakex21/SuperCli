@@ -3607,7 +3607,6 @@ function delegationRefused(toolName, reason) {
 function refusedKey(toolName, reason) {
   var r = String(reason || "");
   if (/is already running; its current task must finish/.test(r)) return "task.blockedBusy";
-  if (/only asked for a status update/.test(r)) return "task.blockedStatus";
   if (/refused: usage limit:/.test(r)) return "task.blockedUsageLimit";
   if (/already working on this exact task/.test(r)) return "task.blockedDuplicate";
   if (/failed on its task/.test(r)) return "task.blockedTaskFailed";

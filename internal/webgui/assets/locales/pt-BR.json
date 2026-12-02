@@ -1437,7 +1437,6 @@
   "task.sum.unknown": "não confirmado|não confirmados|não confirmados|não confirmados",
   "task.errorHttp": "O modelo rejeitou a solicitação (HTTP {code}): {message}",
   "task.errorDetails": "Detalhes do erro",
-  "task.blockedStatus": "Pergunta de status: nenhum agente foi iniciado, retomado ou parado",
   "task.blockedDuplicate": "Este agente já está trabalhando na mesma tarefa",
   "task.blockedBusy": "O agente ainda está trabalhando na tarefa atual — a continuação não foi enviada",
   "task.blockedUsageLimit": "O modelo dos subagentes esgotou o limite de uso — troque o modelo dos subagentes nas configurações ou aguarde a renovação (horário em Detalhes)",

@@ -1437,7 +1437,6 @@
   "task.sum.unknown": "neconfirmat|neconfirmate|neconfirmate|neconfirmate",
   "task.errorHttp": "Modelul a respins cererea (HTTP {code}): {message}",
   "task.errorDetails": "Detaliile erorii",
-  "task.blockedStatus": "Întrebare despre stare: niciun agent nu a fost pornit, reluat sau oprit",
   "task.blockedDuplicate": "Acest agent lucrează deja la aceeași sarcină",
   "task.blockedBusy": "Agentul încă lucrează la sarcina curentă — continuarea nu a fost trimisă",
   "task.blockedUsageLimit": "Modelul subagenților și-a epuizat limita de utilizare — schimbă modelul subagenților în setări sau așteaptă resetarea (ora în Detalii)",

@@ -551,17 +551,10 @@ func (l *Loop) invoke(ctx context.Context, tc llm.ToolCall, out chan<- Event) (r
 		}
 	}
 
-	// A status question never starts, resumes, steers or stops workers: the
-	// user asked what is happening, not for more work (status_turn.go).
-	refusal := ""
-	if l.statusOnlyForRun && statusTurnTools[tc.Name] {
-		refusal = statusTurnRefusal
-	} else {
-		// An automatic turn resumes only work interrupted from outside; in a
-		// user turn the coordinator resumes as the user intends.
-		refusal = l.wakeResumeRefusal(tc)
-	}
-	if refusal != "" {
+	// An automatic turn resumes only work interrupted from outside; in a user
+	// turn the coordinator resumes and stops as the user intends. A status
+	// question only adds facts (status_turn.go), it never refuses a call.
+	if refusal := l.wakeResumeRefusal(tc); refusal != "" {
 		out <- ToolResultEvent{ID: tc.ID, Err: fmt.Errorf("%s", refusal)}
 		return toolResult{
 			failed: true,

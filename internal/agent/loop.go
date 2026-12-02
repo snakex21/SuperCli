@@ -407,7 +407,8 @@ type Loop struct {
 	skipImplementationHint   bool
 	implementationHintForRun string
 	// statusOnlyForRun marks a user turn that only asks how the work is
-	// going: delegation calls are refused (see status_turn.go).
+	// going (or is small talk): it gets the worker states as a hint and no
+	// completion check; no call is refused for it (see status_turn.go).
 	statusOnlyForRun bool
 	// wakeTurnForRun marks an automatic wake-up turn (no user message): it
 	// reports worker results but never resumes a failed or stopped worker.

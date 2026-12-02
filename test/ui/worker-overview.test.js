@@ -173,7 +173,7 @@ test('resume refusals that parsed the user message are gone from the UI and ever
   assert.equal(files.length, 27);
   for (const f of files) {
     const keys = Object.keys(JSON.parse(readSource(dir + '/' + f, 'utf8')));
-    for (const gone of ['task.blockedNeedsWord', 'task.blockedStoppedByYou', 'task.blockedSaidNo', 'task.blockedNotNamed']) {
+    for (const gone of ['task.blockedNeedsWord', 'task.blockedStoppedByYou', 'task.blockedSaidNo', 'task.blockedNotNamed', 'task.blockedStatus']) {
       assert.ok(!keys.includes(gone), f + ' still has ' + gone);
     }
   }

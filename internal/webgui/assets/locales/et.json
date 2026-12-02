@@ -1437,7 +1437,6 @@
   "task.sum.unknown": "kinnitamata",
   "task.errorHttp": "Mudel lükkas päringu tagasi (HTTP {code}): {message}",
   "task.errorDetails": "Vea üksikasjad",
-  "task.blockedStatus": "Olekuküsimus: alamagente ei käivitatud, jätkatud ega peatatud",
   "task.blockedDuplicate": "See alamagent töötab juba sama ülesandega",
   "task.blockedBusy": "Agent töötab endiselt praeguse ülesande kallal — jätkut ei saadetud",
   "task.blockedUsageLimit": "Alamagendi mudeli kasutuslimiit on täis — vaheta seadetes alamagendi mudelit või oota lähtestumist (aeg üksikasjades)",

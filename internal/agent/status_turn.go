@@ -11,34 +11,31 @@ import (
 	"supercli/internal/llm"
 )
 
-// Status turns (1.0.39). A coordinator with workers that is asked only how
-// the work is going ("i jak idzie?", "status?", "how's it going") must answer
-// from what it already knows: the workers' states and their reports in the
-// conversation. Before this, such a message went down the normal coordinator
-// path, and a model seeing a failed worker ("Context retained; send_message
-// ... continues this worker") resumed it instead of answering. The user then
-// watched a new worker run they never asked for, and the coordinator looked
-// busy for as long as that synchronous run lasted.
+// Status turns. A coordinator with workers that is asked only how the work
+// is going ("i jak idzie?", "status?", "how's it going") should answer from
+// what it already knows: the workers' states and their reports. In 1.0.39 a
+// model seeing a failed worker ("Context retained; send_message ...
+// continues this worker") resumed it and started another instead of
+// answering.
 //
-// The guard is enforced at dispatch, not only by asking the model: in a
-// status turn task, send_message and task_stop are refused with a reason the
-// model can relay, so no worker is started, resumed, steered or stopped.
+// The detector below is a hint only: it adds the worker states and the
+// guidance as request-only facts. Delegation calls are never refused because
+// of the wording of the user's message (a phrase list cannot tell "dzięki"
+// from "dzięki, rób dalej" in context, and refused real requests). The model
+// reads the message and decides.
 
 // statusTurnHint is request-only (never persisted). The worker list is added
 // after it by statusTurnContext.
-const statusTurnHint = "[status question — not a work request] The user only asked how the work is going. " +
-	"Answer now, in the user's language, from the worker states below and the latest worker reports in this conversation: " +
+const statusTurnHint = "[status question or small talk — no new work is named in this message] The user's message reads as a question about how the work is going (or a greeting/thanks). " +
+	"If that is all it asks, answer now, in the user's language, from the worker states below and the latest worker reports in this conversation: " +
 	"what finished, what is still running, what failed or was stopped and why, and what remains. " +
 	"Keep it short: 2-4 lines (done / in progress / blocked), no option lists unless the user must decide something, " +
 	"details only if the user asks. " +
-	"Do not start, resume, retry, steer or stop workers in this turn and do not begin new work; " +
-	"if something should be resumed or started, say so and wait for the user's instruction."
+	"Starting, resuming, retrying, steering or stopping workers was not asked for; if something should be resumed or started, say so and offer it. " +
+	"If the message (or the conversation it answers) does ask for work, do it as usual."
 
-// statusTurnRefusal is the tool result of a delegation call in a status turn.
-const statusTurnRefusal = "refused: the user only asked for a status update, so this turn must not start, resume, steer or stop workers. " +
-	"Answer with the current status from the worker states and reports; propose next steps and wait for the user's instruction."
-
-// statusTurnTools are the calls that would change what workers do.
+// statusTurnTools are the calls that would change what workers do; a loop
+// with any of them gets the status hint.
 var statusTurnTools = map[string]bool{"task": true, "send_message": true, "task_stop": true}
 
 // statusTurnMaxWorkers bounds the worker list in the hint (most recent first).

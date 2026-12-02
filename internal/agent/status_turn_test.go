@@ -112,23 +112,19 @@ func runTurnText(t *testing.T, l *Loop, prompt string) string {
 	return text.String()
 }
 
-// Reproduction of the reported session: workers exist (one done, then failed
-// with "context canceled"), the user asks only "i jak idzie?", and the
-// coordinator answered by resuming the worker and starting another. Now the
-// turn carries the workers' states, delegation calls are refused, no worker
-// is created or resumed, and the answer is a status report.
-func TestStatusQuestionDoesNotStartOrResumeWorkers(t *testing.T) {
+// The 1.0.39 session: workers exist (one done, then failed with "context
+// canceled"), the user asks only "i jak idzie?", and the coordinator answered
+// by resuming the worker and starting another. The turn carries the workers'
+// states and the guidance as request-only facts, so the model answers with a
+// status; no completion check pushes the answer into more work. Nothing is
+// refused for the wording: the guard is the model reading the facts.
+func TestStatusQuestionCarriesWorkerStatesAsFacts(t *testing.T) {
 	f := newStatusTurnFixture(t,
 		[][]llm.Delta{
 			// Turn 1: the user's real request starts a worker.
 			{{ToolCall: &llm.ToolCall{ID: "t1", Name: "task", Arguments: `{"agent":"code","prompt":"add hostile mobs to the overworld"}`}, FinishReason: "tool_calls"}},
 			{{Content: "Delegated to worker-1.", FinishReason: "stop"}},
-			// Turn 2 ("i jak idzie?"): the model tries what it did in the
-			// session — resume the failed worker and start another one.
-			{
-				{ToolCall: &llm.ToolCall{ID: "s1", Name: "send_message", Arguments: `{"to":"worker-1","message":"Wznowienie: kontynuuj zadanie pająk/szkielet/creeper."}`}},
-				{ToolCall: &llm.ToolCall{ID: "s2", Name: "task", Arguments: `{"agent":"code","prompt":"continue hostile mobs"}`}, FinishReason: "tool_calls"},
-			},
+			// Turn 2 ("i jak idzie?"): the model answers from the facts.
 			{{Content: "Status: worker-1 nie dokończył zadania (context canceled). Mogę go wznowić, jeśli chcesz.", FinishReason: "stop"}},
 		},
 		[][]llm.Delta{{{Content: "HOSTILE_MOBS_PARTIAL: spider done", FinishReason: "stop"}}},
@@ -139,9 +135,7 @@ func TestStatusQuestionDoesNotStartOrResumeWorkers(t *testing.T) {
 		t.Fatalf("setup: workers = %d, want 1", len(workers))
 	}
 	w := workers[0]
-	// The worker's run was then canceled (the user's Stop), as in the session.
 	w.setState(func(w *Worker) { w.Status, w.LastError = "failed", "context canceled" })
-	childCalls := atomic.LoadInt32(&f.child.calls)
 	coordinatorCalls := atomic.LoadInt32(&f.coordinator.calls)
 
 	answer := runTurnText(t, f.parent, "i jak idzie?")
@@ -152,26 +146,17 @@ func TestStatusQuestionDoesNotStartOrResumeWorkers(t *testing.T) {
 	if s := w.Snapshot(); s.Runs != 1 || s.Status != "failed" {
 		t.Fatalf("status question resumed the worker: runs=%d status=%s", s.Runs, s.Status)
 	}
-	if got := atomic.LoadInt32(&f.child.calls); got != childCalls {
-		t.Fatalf("worker model was called %d more time(s) during a status question", got-childCalls)
-	}
-	// One request with the refused calls, one for the answer; no completion
-	// check pass even though the answer admits unfinished work.
-	if got := atomic.LoadInt32(&f.coordinator.calls) - coordinatorCalls; got != 2 {
-		t.Fatalf("status turn coordinator calls = %d, want 2", got)
+	// One request, no completion check pass even though the answer admits
+	// unfinished work.
+	if got := atomic.LoadInt32(&f.coordinator.calls) - coordinatorCalls; got != 1 {
+		t.Fatalf("status turn coordinator calls = %d, want 1", got)
 	}
 	first := f.coordinator.reqs[coordinatorCalls]
 	if !requestContains(first, "[status question") || !requestContains(first, "worker-1 (code) failed, runs 1") || !requestContains(first, "context canceled") {
 		t.Fatal("status turn request does not carry the workers' current states")
 	}
-	refused := 0
-	for _, m := range f.coordinator.reqs[coordinatorCalls+1] {
-		if m.Role == llm.RoleTool && strings.Contains(m.Content, "refused: the user only asked for a status update") {
-			refused++
-		}
-	}
-	if refused != 2 {
-		t.Fatalf("refused delegation results = %d, want 2", refused)
+	if !requestContains(first, "was not asked for") {
+		t.Fatal("status turn request does not say that no new work was asked for")
 	}
 	if !strings.Contains(answer, "Status: worker-1") {
 		t.Fatalf("answer is not a status report: %q", answer)
@@ -181,15 +166,48 @@ func TestStatusQuestionDoesNotStartOrResumeWorkers(t *testing.T) {
 			t.Fatal("completion check pushed a status answer into more work")
 		}
 	}
+}
 
-	// The guard is per turn: an explicit instruction resumes the worker.
-	f.coordinator.scripts = append(f.coordinator.scripts,
-		[]llm.Delta{{ToolCall: &llm.ToolCall{ID: "s3", Name: "send_message", Arguments: `{"to":"worker-1","message":"continue with the skeleton"}`}, FinishReason: "tool_calls"}},
-		[]llm.Delta{{Content: "Resumed worker-1.", FinishReason: "stop"}},
-	)
-	runTurnText(t, f.parent, "wznów worker-1")
-	if s := w.Snapshot(); s.Runs != 2 {
-		t.Fatalf("explicit resume: runs = %d, want 2", s.Runs)
+// A message the phrase lists read as a status question or small talk may
+// still mean work in context ("dzięki" after the coordinator offered a
+// resume, "co tam?" after a plan). Delegation calls in such a turn run: the
+// old refusal blocked them and the user had to repeat themselves.
+func TestStatusOrSmallTalkTurnDoesNotRefuseDelegation(t *testing.T) {
+	for _, prompt := range []string{"i jak idzie?", "dzięki", "hej", "status?"} {
+		t.Run(prompt, func(t *testing.T) {
+			f := newStatusTurnFixture(t,
+				[][]llm.Delta{
+					{{ToolCall: &llm.ToolCall{ID: "t1", Name: "task", Arguments: `{"agent":"code","prompt":"add hostile mobs"}`}, FinishReason: "tool_calls"}},
+					{{Content: "Delegated to worker-1.", FinishReason: "stop"}},
+					{
+						{ToolCall: &llm.ToolCall{ID: "s1", Name: "send_message", Arguments: `{"to":"worker-1","message":"continue with the skeleton"}`}},
+						{ToolCall: &llm.ToolCall{ID: "s2", Name: "task", Arguments: `{"agent":"code","prompt":"add a creeper texture"}`}, FinishReason: "tool_calls"},
+					},
+					{{Content: "Wznowiłem worker-1 i dodałem worker-2.", FinishReason: "stop"}},
+				},
+				[][]llm.Delta{
+					{{Content: "spider done", FinishReason: "stop"}},
+					{{Content: "skeleton done", FinishReason: "stop"}},
+					{{Content: "creeper texture done", FinishReason: "stop"}},
+				},
+			)
+			runTurnText(t, f.parent, "Dodaj moby.")
+			w := f.task.Workers.List()[0]
+			w.setState(func(w *Worker) { w.Status, w.LastError = "failed", "context canceled" })
+			calls := atomic.LoadInt32(&f.coordinator.calls)
+			runTurnText(t, f.parent, prompt)
+			for _, m := range f.coordinator.reqs[calls+1] {
+				if m.Role == llm.RoleTool && strings.Contains(m.Content, "refused") {
+					t.Fatalf("%q: a delegation call was refused: %q", prompt, m.Content)
+				}
+			}
+			if got := len(f.task.Workers.List()); got != 2 {
+				t.Fatalf("%q: workers = %d, want 2 (the new task ran)", prompt, got)
+			}
+			if s := w.Snapshot(); s.Runs != 2 {
+				t.Fatalf("%q: worker-1 runs = %d, want 2 (resumed)", prompt, s.Runs)
+			}
+		})
 	}
 }
 

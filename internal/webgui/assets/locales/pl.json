@@ -1437,7 +1437,6 @@
   "task.sum.unknown": "niepotwierdzony|niepotwierdzone|niepotwierdzonych|niepotwierdzonych",
   "task.errorHttp": "Model odrzucił żądanie (HTTP {code}): {message}",
   "task.errorDetails": "Szczegóły błędu",
-  "task.blockedStatus": "Pytanie o stan: nie uruchomiono, nie wznowiono ani nie zatrzymano agentów",
   "task.blockedDuplicate": "Ten agent już pracuje nad tym samym zadaniem",
   "task.blockedBusy": "Agent wciąż pracuje nad bieżącym zadaniem — nie wysłano kontynuacji",
   "task.blockedUsageLimit": "Model agentów pomocniczych wyczerpał limit zużycia — zmień model w ustawieniach albo poczekaj na odnowienie limitu (czas w Szczegółach)",

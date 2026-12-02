@@ -1437,7 +1437,6 @@
   "task.sum.unknown": "ubekreftet|ubekreftede|ubekreftede|ubekreftede",
   "task.errorHttp": "Modellen avviste forespørselen (HTTP {code}): {message}",
   "task.errorDetails": "Feildetaljer",
-  "task.blockedStatus": "Statusspørsmål: ingen agenter ble startet, gjenopptatt eller stoppet",
   "task.blockedDuplicate": "Denne agenten arbeider allerede med samme oppgave",
   "task.blockedBusy": "Agenten jobber fortsatt med den nåværende oppgaven — oppfølgingen ble ikke sendt",
   "task.blockedUsageLimit": "Forbruksgrensen for underagentmodellen er brukt opp – bytt underagentmodell i innstillingene eller vent til grensen tilbakestilles (tidspunkt under Detaljer)",

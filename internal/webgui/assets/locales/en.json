@@ -1437,7 +1437,6 @@
   "task.sum.unknown": "unconfirmed",
   "task.errorHttp": "The model rejected the request (HTTP {code}): {message}",
   "task.errorDetails": "Error details",
-  "task.blockedStatus": "Status question: no agents were started, resumed or stopped",
   "task.blockedDuplicate": "This agent is already working on the same task",
   "task.blockedBusy": "The agent is still working on its current task — the follow-up was not sent",
   "task.blockedUsageLimit": "The worker model's usage limit is used up — switch the worker model in settings or wait for the reset (time under Details)",

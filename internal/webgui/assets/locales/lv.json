@@ -1437,7 +1437,6 @@
   "task.sum.unknown": "neapstiprināts|neapstiprināti|neapstiprināti|neapstiprināti",
   "task.errorHttp": "Modelis noraidīja pieprasījumu (HTTP {code}): {message}",
   "task.errorDetails": "Kļūdas informācija",
-  "task.blockedStatus": "Jautājums par stāvokli: neviens aģents netika palaists, atsākts vai apturēts",
   "task.blockedDuplicate": "Šis aģents jau strādā pie tā paša uzdevuma",
   "task.blockedBusy": "Aģents joprojām strādā pie pašreizējā uzdevuma — turpinājums netika nosūtīts",
   "task.blockedUsageLimit": "Apakšaģentu modeļa lietojuma limits ir izsmelts — iestatījumos nomainiet apakšaģentu modeli vai gaidiet atiestatīšanu (laiks sadaļā Sīkāka informācija)",

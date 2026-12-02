@@ -1437,7 +1437,6 @@
   "task.sum.unknown": "nepotvrdený|nepotvrdení|nepotvrdených|nepotvrdených",
   "task.errorHttp": "Model odmietol požiadavku (HTTP {code}): {message}",
   "task.errorDetails": "Podrobnosti chyby",
-  "task.blockedStatus": "Otázka na stav: žiadni agenti neboli spustení, obnovení ani zastavení",
   "task.blockedDuplicate": "Tento agent už pracuje na rovnakej úlohe",
   "task.blockedBusy": "Agent stále pracuje na aktuálnej úlohe — pokračovanie nebolo odoslané",
   "task.blockedUsageLimit": "Model pomocných agentov vyčerpal limit využitia — zmeňte ho v nastaveniach alebo počkajte na reset (čas v Podrobnostiach)",

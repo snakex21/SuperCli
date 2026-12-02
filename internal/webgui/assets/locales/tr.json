@@ -1437,7 +1437,6 @@
   "task.sum.unknown": "doğrulanmadı",
   "task.errorHttp": "Model isteği reddetti (HTTP {code}): {message}",
   "task.errorDetails": "Hata ayrıntıları",
-  "task.blockedStatus": "Durum sorusu: hiçbir ajan başlatılmadı, sürdürülmedi veya durdurulmadı",
   "task.blockedDuplicate": "Bu ajan zaten aynı görev üzerinde çalışıyor",
   "task.blockedBusy": "Ajan hâlâ mevcut görevi üzerinde çalışıyor — devam mesajı gönderilmedi",
   "task.blockedUsageLimit": "Alt ajan modelinin kullanım limiti doldu — ayarlardan alt ajan modelini değiştirin veya limitin sıfırlanmasını bekleyin (saat Ayrıntılar'da)",

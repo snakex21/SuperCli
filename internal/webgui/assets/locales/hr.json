@@ -1437,7 +1437,6 @@
   "task.sum.unknown": "nepotvrđen|nepotvrđena|nepotvrđenih|nepotvrđenih",
   "task.errorHttp": "Model je odbio zahtjev (HTTP {code}): {message}",
   "task.errorDetails": "Pojedinosti pogreške",
-  "task.blockedStatus": "Pitanje o stanju: nijedan agent nije pokrenut, nastavljen ni zaustavljen",
   "task.blockedDuplicate": "Ovaj agent već radi na istom zadatku",
   "task.blockedBusy": "Agent još radi na trenutačnom zadatku — nastavak nije poslan",
   "task.blockedUsageLimit": "Model pomoćnih agenata potrošio je ograničenje — promijenite model pomoćnih agenata u postavkama ili pričekajte obnovu (vrijeme u Pojedinostima)",

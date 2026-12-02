@@ -1437,7 +1437,6 @@
   "task.sum.unknown": "megerősítetlen",
   "task.errorHttp": "A modell elutasította a kérést (HTTP {code}): {message}",
   "task.errorDetails": "Hiba részletei",
-  "task.blockedStatus": "Állapotkérdés: nem indult, folytatódott vagy állt le ügynök",
   "task.blockedDuplicate": "Ez az ügynök már ugyanazon a feladaton dolgozik",
   "task.blockedBusy": "Az ügynök még dolgozik a jelenlegi feladatán — a folytatás nem lett elküldve",
   "task.blockedUsageLimit": "Az alügynökmodell használati korlátja elfogyott — válts alügynökmodellt a beállításokban, vagy várd meg a visszaállást (időpont a Részletekben)",

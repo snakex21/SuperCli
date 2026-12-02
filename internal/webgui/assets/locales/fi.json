@@ -1437,7 +1437,6 @@
   "task.sum.unknown": "vahvistamaton|vahvistamatonta",
   "task.errorHttp": "Malli hylkäsi pyynnön (HTTP {code}): {message}",
   "task.errorDetails": "Virheen tiedot",
-  "task.blockedStatus": "Tilakysymys: aliagentteja ei käynnistetty, jatkettu eikä pysäytetty",
   "task.blockedDuplicate": "Tämä aliagentti työskentelee jo saman tehtävän parissa",
   "task.blockedBusy": "Agentti työskentelee yhä nykyisen tehtävänsä parissa — jatkoa ei lähetetty",
   "task.blockedUsageLimit": "Aliagentin mallin käyttöraja on täynnä — vaihda aliagentin malli asetuksista tai odota nollausta (aika kohdassa Lisätiedot)",

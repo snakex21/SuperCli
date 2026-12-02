@@ -1437,7 +1437,6 @@
   "task.sum.unknown": "nepatvirtintas|nepatvirtinti|nepatvirtinto|nepatvirtintų",
   "task.errorHttp": "Modelis atmetė užklausą (HTTP {code}): {message}",
   "task.errorDetails": "Išsami klaidos informacija",
-  "task.blockedStatus": "Klausimas apie būseną: agentai nepaleisti, netęsti ir nesustabdyti",
   "task.blockedDuplicate": "Šis agentas jau dirba su ta pačia užduotimi",
   "task.blockedBusy": "Agentas vis dar dirba su dabartine užduotimi — tęsinys neišsiųstas",
   "task.blockedUsageLimit": "Subagentų modelio naudojimo limitas išnaudotas – nustatymuose pakeiskite subagentų modelį arba palaukite atstatymo (laikas skiltyje „Išsami informacija“)",

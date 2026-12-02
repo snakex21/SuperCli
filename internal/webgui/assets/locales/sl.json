@@ -1437,7 +1437,6 @@
   "task.sum.unknown": "nepotrjen|nepotrjena|nepotrjeni|nepotrjenih",
   "task.errorHttp": "Model je zavrnil zahtevo (HTTP {code}): {message}",
   "task.errorDetails": "Podrobnosti napake",
-  "task.blockedStatus": "Vprašanje o stanju: noben agent ni bil zagnan, nadaljevan ali ustavljen",
   "task.blockedDuplicate": "Ta agent že dela na isti nalogi",
   "task.blockedBusy": "Agent še dela na trenutni nalogi — nadaljevanje ni bilo poslano",
   "task.blockedUsageLimit": "Omejitev porabe modela pomožnih agentov je izčrpana — zamenjajte model pomožnih agentov v nastavitvah ali počakajte na obnovitev (čas v Podrobnostih)",

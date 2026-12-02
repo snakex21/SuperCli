@@ -469,13 +469,16 @@ func TestContractDuplicateTaskIsRefused(t *testing.T) {
 	}
 }
 
-// Greetings and thanks never start work.
-func TestContractSmallTalkDoesNotDelegate(t *testing.T) {
-	f, _ := contractFixture(t, false,
-		[][]llm.Delta{callStep(tcall("t1", "task", `{"prompt":"say hi"}`)), say("Cześć!")}, nil)
+// Greetings and thanks get the worker states and the "no new work named"
+// guidance as a hint; the model decides, nothing is refused for the wording.
+func TestContractSmallTalkIsAHint(t *testing.T) {
+	f, _ := contractFixture(t, false, [][]llm.Delta{say("Cześć!")}, nil)
 	runTurnText(t, f.parent, "hej")
 	if n := len(f.task.Workers.List()); n != 0 {
 		t.Fatalf("a greeting started %d worker(s)", n)
+	}
+	if !requestContains(f.coordinator.reqs[0], "[status question or small talk") {
+		t.Fatal("a greeting did not carry the status hint")
 	}
 	for _, phrase := range []string{"dzięki!", "Cześć", "thanks", "siema"} {
 		if !isSmallTalk(phrase) {

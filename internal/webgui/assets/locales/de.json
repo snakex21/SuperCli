@@ -1437,7 +1437,6 @@
   "task.sum.unknown": "unbestätigt",
   "task.errorHttp": "Das Modell hat die Anfrage abgelehnt (HTTP {code}): {message}",
   "task.errorDetails": "Fehlerdetails",
-  "task.blockedStatus": "Statusfrage: Es wurden keine Agenten gestartet, fortgesetzt oder gestoppt",
   "task.blockedDuplicate": "Dieser Agent arbeitet bereits an derselben Aufgabe",
   "task.blockedBusy": "Der Agent arbeitet noch an seiner aktuellen Aufgabe — die Fortsetzung wurde nicht gesendet",
   "task.blockedUsageLimit": "Das Nutzungslimit des Worker-Modells ist aufgebraucht – wechseln Sie das Worker-Modell in den Einstellungen oder warten Sie auf den Reset (Zeit unter Details)",
