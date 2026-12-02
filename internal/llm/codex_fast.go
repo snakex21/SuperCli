@@ -3,8 +3,11 @@ package llm
 import (
 	"bytes"
 	"encoding/json"
+	"log"
 	"net/http"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -27,6 +30,17 @@ import (
 // SuperCli keeps it per model (config codex_fast_models), off by default,
 // and sends it only to the ChatGPT Codex backend for a model whose catalog
 // advertises the priority tier.
+//
+// The advertisement (openai/codex main, protocol/src/openai_models.rs,
+// ModelPreset::supports_fast_mode): service_tiers lists {"id":"priority",
+// "name":"Fast","description":"1.5x speed, increased usage"} - the speed
+// multiplier is per model, in the description - or, the deprecated form,
+// additional_speed_tiers contains "fast". The live /models response sent to
+// SuperCli can omit both fields (seen with gpt-6.2-sol, which the official
+// Codex app offers in fast mode), so a model whose entry says nothing about
+// tiers is treated as "may support it": the switch is offered and a refusal
+// by the backend turns it off for the process (codexFastRejected). Only an
+// explicit list without the tier means "not available".
 
 // CodexFastServiceTier is the wire value of fast mode.
 const CodexFastServiceTier = "priority"
@@ -43,6 +57,9 @@ var codexFast struct {
 	on      map[string]bool             // model slug -> fast mode wanted
 	support map[string]CodexServiceTier // model slug -> its priority tier
 	known   map[string]bool             // catalog seen for the slug
+	// assumed: the catalog entry carried no tier fields at all, so the
+	// tier in support is assumed, not advertised.
+	assumed map[string]bool
 	// rejected: the backend refused the priority tier for the slug in this
 	// process; fast mode is treated as unavailable until the user switches
 	// it on again (codexFastRejected).
@@ -99,8 +116,9 @@ func SetCodexFastMode(model string, on bool) []string {
 	return CodexFastModels()
 }
 
-// setCodexServiceTiers records a model's catalog tiers.
-func setCodexServiceTiers(model string, tiers []CodexServiceTier) {
+// setCodexServiceTiers records a model's catalog tiers: service_tiers
+// (nil = absent) and the deprecated additional_speed_tiers (nil = absent).
+func setCodexServiceTiers(model string, tiers []CodexServiceTier, speedTiers []string) {
 	k := codexFastKey(model)
 	if k == "" {
 		return
@@ -110,13 +128,85 @@ func setCodexServiceTiers(model string, tiers []CodexServiceTier) {
 	if codexFast.support == nil {
 		codexFast.support, codexFast.known = map[string]CodexServiceTier{}, map[string]bool{}
 	}
+	if codexFast.assumed == nil {
+		codexFast.assumed = map[string]bool{}
+	}
 	codexFast.known[k] = true
 	delete(codexFast.support, k)
+	delete(codexFast.assumed, k)
 	for _, t := range tiers {
 		if strings.EqualFold(strings.TrimSpace(t.ID), CodexFastServiceTier) {
 			codexFast.support[k] = t
+			return
 		}
 	}
+	fast := CodexServiceTier{ID: CodexFastServiceTier, Name: "Fast"}
+	for _, t := range speedTiers {
+		if strings.EqualFold(strings.TrimSpace(t), codexSpeedTierFast) {
+			codexFast.support[k] = fast
+			return
+		}
+	}
+	if tiers == nil && speedTiers == nil {
+		codexFast.support[k] = fast
+		codexFast.assumed[k] = true
+	}
+}
+
+// codexSpeedTierFast is additional_speed_tiers' name of the priority tier
+// (codex-rs SPEED_TIER_FAST).
+const codexSpeedTierFast = "fast"
+
+// codexSpeedMultiplier reads the speed multiplier from a tier description
+// ("1.5x speed, increased usage" -> 1.5); 0 when it names none.
+var codexSpeedMultiplierRE = regexp.MustCompile(`(?i)(\d+(?:[.,]\d+)?)\s*[x×]`)
+
+func codexSpeedMultiplier(description string) float64 {
+	m := codexSpeedMultiplierRE.FindStringSubmatch(description)
+	if m == nil {
+		return 0
+	}
+	v, err := strconv.ParseFloat(strings.ReplaceAll(m[1], ",", "."), 64)
+	if err != nil || v <= 1 || v > 100 {
+		return 0
+	}
+	return v
+}
+
+// logCodexCatalogTierShape logs, once per catalog fetch, how many listed
+// models carry no tier advertisement and which tier-like fields the raw
+// entries have (names only, never values of other fields), so the next
+// run shows the backend's real shape.
+func logCodexCatalogTierShape(body []byte, models []CodexModel) {
+	missing := 0
+	for _, m := range models {
+		if m.Visibility == "list" && m.ServiceTiers == nil && m.AdditionalSpeedTiers == nil {
+			missing++
+		}
+	}
+	if missing == 0 {
+		return
+	}
+	var raw struct {
+		Models []map[string]json.RawMessage `json:"models"`
+	}
+	fields := map[string]bool{}
+	if json.Unmarshal(body, &raw) == nil {
+		for _, m := range raw.Models {
+			for key := range m {
+				low := strings.ToLower(key)
+				if strings.Contains(low, "tier") || strings.Contains(low, "speed") || strings.Contains(low, "fast") {
+					fields[key] = true
+				}
+			}
+		}
+	}
+	names := make([]string, 0, len(fields))
+	for k := range fields {
+		names = append(names, k)
+	}
+	sort.Strings(names)
+	log.Printf("codex models: %d of %d models advertise no service tier; fast mode is offered as unconfirmed (tier fields seen: %v)", missing, len(models), names)
 }
 
 // CodexFastSupport reports whether model's catalog lists the priority tier,
@@ -143,6 +233,11 @@ type FastModeState struct {
 	Supported   bool   `json:"supported"`
 	On          bool   `json:"on"`
 	Description string `json:"description,omitempty"`
+	// Multiplier is the catalog's speed multiplier (1.5, 2); 0 = unknown.
+	Multiplier float64 `json:"multiplier,omitempty"`
+	// Unconfirmed: the catalog did not advertise tiers for the model, so
+	// the switch is offered without the backend's confirmation.
+	Unconfirmed bool `json:"unconfirmed,omitempty"`
 }
 
 // ProviderFastModeState describes fast mode for the provider's model: only
@@ -153,7 +248,11 @@ func ProviderFastModeState(provider Provider) FastModeState {
 		return FastModeState{}
 	}
 	tier, supported := CodexFastSupport(p.cfg.Model)
-	return FastModeState{Supported: supported, On: supported && CodexFastActive(p.cfg.Model), Description: tier.Description}
+	codexFast.RLock()
+	unconfirmed := supported && codexFast.assumed[codexFastKey(p.cfg.Model)]
+	codexFast.RUnlock()
+	return FastModeState{Supported: supported, On: supported && CodexFastActive(p.cfg.Model), Description: tier.Description,
+		Multiplier: codexSpeedMultiplier(tier.Description), Unconfirmed: unconfirmed}
 }
 
 // withCodexServiceTier appends service_tier as the last field of a

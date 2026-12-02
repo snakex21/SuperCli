@@ -28,7 +28,8 @@ func (m *mockCodexBackend) server(t *testing.T) *httptest.Server {
 			_, _ = io.WriteString(w, `{"models":[
 				{"slug":"fast-capable","visibility":"list","supported_reasoning_levels":[{"effort":"medium"}],
 				 "service_tiers":[{"id":"priority","name":"Fast","description":"2x speed, increased usage"}]},
-				{"slug":"no-tiers","visibility":"list","supported_reasoning_levels":[{"effort":"medium"}]}]}`)
+				{"slug":"no-tiers","visibility":"list","supported_reasoning_levels":[{"effort":"medium"}],
+				 "service_tiers":[],"additional_speed_tiers":[]}]}`)
 		case strings.HasSuffix(r.URL.Path, "/responses"):
 			body, _ := io.ReadAll(r.Body)
 			m.mu.Lock()
@@ -97,7 +98,7 @@ func TestCodexFastModeServiceTierOnTheWire(t *testing.T) {
 		t.Fatalf("catalog support = %+v %v", tier, ok)
 	}
 	if _, ok := CodexFastSupport("no-tiers"); ok {
-		t.Fatal("a model without service_tiers must not offer fast mode")
+		t.Fatal("a model whose catalog lists no priority tier must not offer fast mode")
 	}
 	provider := func(model string, standard bool) Provider {
 		p, err := NewCodex(CodexConfig{BackendURL: srv.URL, Model: model, Tokens: tokens, StandardResponsesAPI: standard})

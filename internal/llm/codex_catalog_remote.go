@@ -26,8 +26,14 @@ type CodexModel struct {
 	DefaultReasoningLevel    string                `json:"default_reasoning_level,omitempty"`
 	SupportedReasoningLevels []CodexReasoningLevel `json:"supported_reasoning_levels"`
 	// ServiceTiers lists the processing tiers the model accepts; an entry
-	// with id "priority" is fast mode (codex_fast.go).
-	ServiceTiers []CodexServiceTier `json:"service_tiers,omitempty"`
+	// with id "priority" is fast mode (codex_fast.go). nil = the catalog
+	// did not say (field absent or null); an empty list = no tiers. No
+	// omitempty, so the cache keeps that difference (null vs []).
+	ServiceTiers []CodexServiceTier `json:"service_tiers"`
+	// AdditionalSpeedTiers is the older form of the same advertisement
+	// ("fast" = the priority tier); codex-rs still honours it
+	// (ModelPreset::supports_fast_mode). nil = absent.
+	AdditionalSpeedTiers []string `json:"additional_speed_tiers"`
 }
 
 type CodexReasoningLevel struct {
@@ -129,6 +135,7 @@ func ListCodexModels(ctx context.Context, cfg CodexCatalogConfig) ([]CodexModel,
 		if len(*payload.Models) > 4096 {
 			return nil, fmt.Errorf("codex models: too many models")
 		}
+		logCodexCatalogTierShape(body, *payload.Models)
 		models := make([]CodexModel, 0, len(*payload.Models))
 		seen := make(map[string]bool)
 		for _, model := range *payload.Models {
@@ -183,7 +190,7 @@ func RegisterCodexModels(r *CapabilityRegistry, providerName, backendURL string,
 			}
 		}
 		info.ReasoningKnown = model.SupportedReasoningLevels != nil
-		setCodexServiceTiers(model.Slug, model.ServiceTiers)
+		setCodexServiceTiers(model.Slug, model.ServiceTiers, model.AdditionalSpeedTiers)
 		if len(levels) > 0 {
 			SetReasoningEffortSupport(model.Slug, levels)
 			SetReasoningEffortSupport(ReasoningSupportKey(backendURL, model.Slug), levels)
