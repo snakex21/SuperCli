@@ -374,6 +374,7 @@
   "stats.orchTooltip": "Ob ich Arbeit an Worker abgebe.",
   "stats.taskModelTooltip": "Das Modell, auf dem die Worker laufen.",
   "stats.taskEffortTooltip": "Denkaufwand der Worker; leer = wie Hauptmodell.",
+  "stats.taskFast": "Schnellmodus der Hilfsagenten",
   "setting.task_reasoning_effort.label": "Worker-Denkaufwand",
   "setting.task_reasoning_effort.desc": "Denkaufwand der Worker; leer = wie Hauptmodell (none, minimal, low, medium, high, xhigh, max).",
   "modes.desc.task_reasoning_effort": "Denkaufwand der Worker; leer = wie Hauptmodell.",

@@ -374,6 +374,7 @@
   "stats.orchTooltip": "Of ik werk aan subagenten delegeer.",
   "stats.taskModelTooltip": "Het model waarop subagenten draaien.",
   "stats.taskEffortTooltip": "Denkniveau van subagenten; leeg neemt het hoofdmodel over.",
+  "stats.taskFast": "snelle modus van hulpagenten",
   "setting.task_reasoning_effort.label": "Denkniveau subagenten",
   "setting.task_reasoning_effort.desc": "Denkniveau van subagenten; leeg neemt het hoofdmodel over (none, minimal, low, medium, high, xhigh, max).",
   "modes.desc.task_reasoning_effort": "Denkniveau van subagenten; leeg neemt het hoofdmodel over.",

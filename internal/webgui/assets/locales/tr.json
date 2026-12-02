@@ -374,6 +374,7 @@
   "stats.orchTooltip": "İşin alt ajanlara devredilip devredilmeyeceği.",
   "stats.taskModelTooltip": "Alt ajanların kullandığı model.",
   "stats.taskEffortTooltip": "Alt ajanların akıl yürütme düzeyi; boş bırakılırsa ana modelin ayarı kullanılır.",
+  "stats.taskFast": "yardımcı ajanların hızlı modu",
   "setting.task_reasoning_effort.label": "Alt ajanların akıl yürütme düzeyi",
   "setting.task_reasoning_effort.desc": "Alt ajanların akıl yürütme düzeyi; boş = ana model (none, minimal, low, medium, high, xhigh, max).",
   "modes.desc.task_reasoning_effort": "Alt ajanların akıl yürütme düzeyi; alan boş bırakılırsa ana modelin ayarı kullanılır.",

@@ -374,6 +374,7 @@
   "stats.orchTooltip": "Kas töö delegeeritakse alamagentidele.",
   "stats.taskModelTooltip": "Alamagentide kasutatav mudel.",
   "stats.taskEffortTooltip": "Alamagentide mõtlemistase; tühi pärib põhimudeli taseme.",
+  "stats.taskFast": "abiagentide kiirrežiim",
   "setting.task_reasoning_effort.label": "Alamagentide mõtlemine",
   "setting.task_reasoning_effort.desc": "Alamagentide mõtlemistase; tühi pärib põhimudeli taseme (none, minimal, low, medium, high, xhigh, max).",
   "modes.desc.task_reasoning_effort": "Alamagentide mõtlemistase; tühi pärib põhimudeli taseme.",

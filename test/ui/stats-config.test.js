@@ -11,9 +11,10 @@ function deferred() {
 function config(values = {}) {
   const defaults = {orchestrator: 'default', task_model: '', task_reasoning_effort: '',
     advisor_model: 'off', advisor_reasoning_effort: '', review_model: '', review_reasoning_effort: '',
-    darwin: 'default', darwin_models: '', darwin_pool_size: '', darwin_reasoning_effort: ''};
+    darwin: 'default', darwin_models: '', darwin_pool_size: '', darwin_reasoning_effort: '',
+    task_fast_mode: 'default', advisor_fast_mode: 'default', review_fast_mode: 'default', darwin_fast_mode: 'default'};
   return {knobs: Object.entries({...defaults, ...values}).map(([key, raw]) =>
-    ({key, raw, state: key === 'darwin' || key === 'orchestrator' ? raw : undefined})), cost_currencies: ['USD', 'EUR']};
+    ({key, raw, state: key === 'darwin' || key === 'orchestrator' || key.endsWith('_fast_mode') ? raw : undefined})), cost_currencies: ['USD', 'EUR']};
 }
 function stats() {
   return {session: {id: 'session', model: 'completed-model', provider: 'local'},
@@ -109,6 +110,10 @@ test('each sidebar config callback uses the full POST snapshot only and retains 
     ['darwin_models', 'cloud/big', 'stats.darwinModel', 'big'],
     ['darwin_pool_size', '7', 'stats.darwinPool', '7'],
     ['darwin_reasoning_effort', 'high', 'effort.darwin', 'high'],
+    ['task_fast_mode', 'on', 'stats.taskFast', 'set.value.on'],
+    ['advisor_fast_mode', 'off', 'setting.advisor_fast_mode.label', 'set.value.off'],
+    ['review_fast_mode', 'on', 'setting.review_fast_mode.label', 'set.value.on'],
+    ['darwin_fast_mode', 'on', 'setting.darwin_fast_mode.label', 'set.value.on'],
   ];
   for (const [key, value, label, pick, toggle] of cases) {
     const h = fixture(), initial = {darwin: 'on', advisor_model: 'small', review_model: 'small'};
@@ -120,7 +125,7 @@ test('each sidebar config callback uses the full POST snapshot only and retains 
     assert.equal(h.posts.length, 1, key);
     assert.deepEqual(h.posts[0].body, {key, value});
     h.posts[0].resolve(config({...initial, [key]: value})); await tick();
-    if (pick) assert.equal(h.row(label).querySelector('.orch-btn').textContent, value, key + ' confirmed value');
+    if (pick) assert.equal(h.row(label).querySelector('.orch-btn').textContent, key.endsWith('_fast_mode') ? pick : value, key + ' confirmed value');
     assert.equal(h.gets.length, 2, key + ' must not fetch stats/config after saving');
     assert.equal(h.box.querySelector('[role="progressbar"]'), meter);
     assert.equal(h.box.querySelector('.stats-session-generation-speed'), speed);
@@ -128,6 +133,23 @@ test('each sidebar config callback uses the full POST snapshot only and retains 
     assert.equal(h.box.querySelector('.stats-last-turn-generation-speed'), lastTurn);
     assert.deepEqual(h.errors, []);
   }
+});
+
+test('fast mode rows sit under the thinking row of each role, show "same as main" by default, and need no catalog confirmation', async () => {
+  const h = fixture();
+  await h.load(config({task_model: 'codex/gpt-6.2-sol', darwin: 'on', advisor_model: 'codex/gpt-6.2-sol', review_model: 'codex/gpt-6.2-sol'}));
+  const labels = [...h.box.querySelectorAll('.stat-row')].map(n => n.firstChild.dataset.key);
+  for (const [effort, fast] of [['stats.taskEffort', 'stats.taskFast'], ['effort.advisor', 'setting.advisor_fast_mode.label'],
+    ['effort.review', 'setting.review_fast_mode.label'], ['effort.darwin', 'setting.darwin_fast_mode.label']]) {
+    assert.equal(labels.indexOf(fast), labels.indexOf(effort) + 1, fast + ' right under ' + effort);
+    assert.equal(h.row(fast).querySelector('.orch-btn').textContent, 'setting.task_fast_mode.inherit');
+    const options = [...h.row(fast).querySelectorAll('.prow')];
+    assert.deepEqual(options.map(o => o.textContent), ['setting.task_fast_mode.inherit', 'set.value.on', 'set.value.off']);
+    assert.equal(options[0].getAttribute('aria-selected'), 'true');
+  }
+  // Worker model left empty (coordinator's model): the row is still there.
+  const plain = fixture(); await plain.load();
+  assert.ok(has(plain, 'stats.taskFast'));
 });
 
 test('Review and Advisor effort options wait for a successful snapshot; failed model/pool/effort saves retain confirmed values', async () => {

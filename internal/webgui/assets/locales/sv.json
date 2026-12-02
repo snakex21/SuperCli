@@ -374,6 +374,7 @@
   "stats.orchTooltip": "Om uppgifter delegeras till hjälpagenter.",
   "stats.taskModelTooltip": "Modellen som hjälpagenterna använder.",
   "stats.taskEffortTooltip": "Hjälpagenterna använder huvudmodellens tänkenivå om fältet lämnas tomt.",
+  "stats.taskFast": "snabbläge för hjälpagenter",
   "setting.task_reasoning_effort.label": "Hjälpagenter: tänkenivå",
   "setting.task_reasoning_effort.desc": "Hjälpagenterna använder huvudmodellens tänkenivå om fältet lämnas tomt (none, minimal, low, medium, high, xhigh, max).",
   "modes.desc.task_reasoning_effort": "Hjälpagenterna använder huvudmodellens tänkenivå om fältet lämnas tomt.",

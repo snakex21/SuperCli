@@ -1336,6 +1336,7 @@ function renderStatsConfig(box, cfg) {
         box.appendChild(rowM);
       }
       appendTaskEffortRow(box, cfg);
+      appendFastRow(box, (cfg.knobs || []).find(function (k) { return k.key === "task_fast_mode"; }), "stats.taskFast");
     }
     appendModesSection(box, cfg);
   }
@@ -1405,7 +1406,10 @@ function appendModesSection(box, cfg) {
     }, "stats.advModelDef");
     box.appendChild(rowA);
     if ((knobA.raw || "").trim().toLowerCase() !== "off")
+    {
       appendEffortRow(box, knobs.advisor_reasoning_effort, "effort.advisor", "effort.hint.advisor");
+      appendFastRow(box, knobs.advisor_fast_mode, "setting.advisor_fast_mode.label");
+    }
   }
   // Sprawdzanie (review_model) — after the work is done the chosen model
   // checks the changes and sends notes back to the main model. The picker's
@@ -1420,7 +1424,10 @@ function appendModesSection(box, cfg) {
     }, "stats.reviewModelOff");
     box.appendChild(rowR);
     if ((knobR.raw || "").trim() && (knobR.raw || "").trim().toLowerCase() !== "off")
+    {
       appendEffortRow(box, knobs.review_reasoning_effort, "effort.review", "effort.hint.review");
+      appendFastRow(box, knobs.review_fast_mode, "setting.review_fast_mode.label");
+    }
   }
   // Darwin — off by default (N candidates = N× cost); on offers the tool.
   if (knobD) {
@@ -1436,6 +1443,7 @@ function appendModesSection(box, cfg) {
       appendDarwinModelRow(box, knobs.darwin_models);
       appendDarwinPoolRow(box, knobs.darwin_pool_size);
       appendEffortRow(box, knobs.darwin_reasoning_effort, "effort.darwin", "effort.hint.darwin");
+      appendFastRow(box, knobs.darwin_fast_mode, "setting.darwin_fast_mode.label");
     }
   }
 }
@@ -1469,6 +1477,24 @@ function appendDarwinPoolRow(box, knob) {
 function appendTaskEffortRow(box, cfg) {
   var knob = (cfg.knobs || []).find(function (k) { return k.key === "task_reasoning_effort"; });
   appendEffortRow(box, knob, "stats.taskEffort", "stats.taskEffortTooltip");
+}
+
+// Codex fast mode of a role (<role>_fast_mode), under the role's thinking
+// row: "same as main" follows the main chat's per-model setting, on/off
+// force it. Always shown - whether the role's model offers the priority
+// tier is only known to the backend (a refusal switches it off).
+function appendFastRow(box, knob, labelKey) {
+  if (!knob) return;
+  var row = el("div", "stat-row mode-row fast-row");
+  row.dataset.knob = knob.key;
+  row.title = t("setting." + knob.key + ".desc");
+  row.appendChild(i18nEl("span", "", labelKey));
+  // The same one-line picker as the thinking row above ("" = same as main).
+  var state = knob.state === "on" || knob.state === "off" ? knob.state : "";
+  supercliEffortPicker(row, { key: knob.key, raw: state }, function (value) {
+    return saveStatsConfig(row, knob.key, value || "default");
+  }, ["", "on", "off"], "setting.task_fast_mode.inherit");
+  box.appendChild(row);
 }
 
 function appendEffortRow(box, knob, labelKey, tipKey) {

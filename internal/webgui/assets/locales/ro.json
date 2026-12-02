@@ -374,6 +374,7 @@
   "stats.orchTooltip": "Dacă sarcinile sunt delegate subagenților.",
   "stats.taskModelTooltip": "Modelul folosit de subagenți.",
   "stats.taskEffortTooltip": "Nivelul de raționament al subagenților; gol = moștenește modelul principal.",
+  "stats.taskFast": "mod rapid pentru agenții auxiliari",
   "setting.task_reasoning_effort.label": "Raționament subagenți",
   "setting.task_reasoning_effort.desc": "Nivelul de raționament al subagenților; gol = moștenește modelul principal (none, minimal, low, medium, high, xhigh, max).",
   "modes.desc.task_reasoning_effort": "Nivelul de raționament al subagenților; gol = moștenește modelul principal.",

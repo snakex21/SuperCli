@@ -374,6 +374,7 @@
   "stats.orchTooltip": "Αν αναθέτω εργασίες σε υποπράκτορες.",
   "stats.taskModelTooltip": "Το μοντέλο που χρησιμοποιούν οι υποπράκτορες.",
   "stats.taskEffortTooltip": "Επίπεδο συλλογισμού των υποπρακτόρων· αν είναι κενό, χρησιμοποιείται η ρύθμιση του κύριου μοντέλου.",
+  "stats.taskFast": "γρήγορη λειτουργία βοηθητικών πρακτόρων",
   "setting.task_reasoning_effort.label": "Συλλογισμός υποπρακτόρων",
   "setting.task_reasoning_effort.desc": "Επίπεδο συλλογισμού υποπρακτόρων· κενό = κύριο μοντέλο (none, minimal, low, medium, high, xhigh, max).",
   "modes.desc.task_reasoning_effort": "Επίπεδο συλλογισμού υποπρακτόρων· αν είναι κενό, χρησιμοποιείται η ρύθμιση του κύριου μοντέλου.",

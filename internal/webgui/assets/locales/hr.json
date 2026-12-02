@@ -374,6 +374,7 @@
   "stats.orchTooltip": "Delegira li se posao pomoćnim agentima.",
   "stats.taskModelTooltip": "Model koji koriste pomoćni agenti.",
   "stats.taskEffortTooltip": "Razina razmišljanja pomoćnih agenata; prazno nasljeđuje glavni model.",
+  "stats.taskFast": "brzi način pomoćnih agenata",
   "setting.task_reasoning_effort.label": "Razmišljanje pomoćnih agenata",
   "setting.task_reasoning_effort.desc": "Razina razmišljanja pomoćnih agenata; prazno = postavka glavnog modela (none, minimal, low, medium, high, xhigh, max).",
   "modes.desc.task_reasoning_effort": "Razina razmišljanja pomoćnih agenata; prazno polje nasljeđuje postavku glavnog modela.",
