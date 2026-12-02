@@ -38,7 +38,23 @@ func settingsRows() []settingRow {
 	return settingsRowsFor("pl")
 }
 
+// settingsRowsFor inserts the work-limit settings (config.LimitKnobs) after
+// the row their group follows.
 func settingsRowsFor(language string) []settingRow {
+	after := map[string]string{"agent": "max_parallel_agents_per_provider", "darwin": "darwin_pool_size", "safety": "retry_unknown_errors"}
+	var out []settingRow
+	for _, row := range baseSettingsRowsFor(language) {
+		out = append(out, row)
+		for _, k := range config.LimitKnobs() {
+			if after[k.Group] == row.key {
+				out = append(out, settingRow{k.Key, textFor(language, "tui.setting_"+k.Key+".label"), textFor(language, "tui.setting_"+k.Key+".desc"), setInt, false})
+			}
+		}
+	}
+	return out
+}
+
+func baseSettingsRowsFor(language string) []settingRow {
 	return []settingRow{
 		{"show_generation_speed", textFor(language, "tui.setting_show_generation_speed.label"), textFor(language, "tui.setting_show_generation_speed.desc"), setTriState, false},
 		{"update_notify", textFor(language, "tui.setting_update_notify.label"), textFor(language, "tui.setting_update_notify.desc"), setTriState, false},
@@ -100,6 +116,16 @@ func settingsRowsFor(language string) []settingRow {
 func englishSettingsRows() []settingRow { return settingsRowsFor("en") }
 
 func settingCategory(key string) int {
+	if k, ok := config.LimitKnobByKey(key); ok {
+		switch k.Group {
+		case "agent":
+			return 1
+		case "safety":
+			return 2
+		default:
+			return 3
+		}
+	}
 	switch key {
 	case "orchestrator", "task_parallel", "task_model", "task_reasoning_effort", "task_fast_mode", "advisor_reasoning_effort", "review_reasoning_effort", "darwin_reasoning_effort", "advisor_fast_mode", "review_fast_mode", "darwin_fast_mode", "consult_fast_mode", "advisor_model", "review_model", "orchestrator_model", "task_max_steps", "task_max_minutes", "task_max_tokens", "max_parallel_agents", "max_parallel_agents_per_provider":
 		return 1
@@ -125,6 +151,12 @@ func (m Model) localizedSettingsRows() []settingRow {
 }
 
 func settingSection(key string) string {
+	if k, ok := config.LimitKnobByKey(key); ok {
+		if k.Group == "safety" {
+			return textFor("pl", "tui.setting_section.630226b61c")
+		}
+		return textFor("pl", "tui.setting_section.86e566d0ea")
+	}
 	switch key {
 	case "orchestrator", "navigator", "task_parallel", "task_model", "task_reasoning_effort", "task_fast_mode", "advisor_reasoning_effort", "review_reasoning_effort", "darwin_reasoning_effort", "advisor_fast_mode", "review_fast_mode", "darwin_fast_mode", "consult_fast_mode", "advisor_model", "review_model", "orchestrator_model", "task_max_steps", "task_max_minutes", "task_max_tokens", "max_parallel_agents", "max_parallel_agents_per_provider", "darwin", "darwin_parallel", "darwin_models", "darwin_judge_model", "darwin_pool_size", "darwin_auto_merge", "draft_verify", "draft_verify_max_rounds", "verify_commands":
 		return textFor("pl", "tui.setting_section.86e566d0ea")
@@ -136,6 +168,12 @@ func settingSection(key string) string {
 }
 
 func (m Model) localizedSettingSection(key string) string {
+	if k, ok := config.LimitKnobByKey(key); ok {
+		if k.Group == "safety" {
+			return m.tr("tui.setting_section.630226b61c")
+		}
+		return m.tr("tui.setting_section.86e566d0ea")
+	}
 	switch key {
 	case "orchestrator", "navigator", "task_parallel", "task_model", "task_reasoning_effort", "task_fast_mode", "advisor_reasoning_effort", "review_reasoning_effort", "darwin_reasoning_effort", "advisor_fast_mode", "review_fast_mode", "darwin_fast_mode", "consult_fast_mode", "advisor_model", "review_model", "orchestrator_model", "task_max_steps", "task_max_minutes", "task_max_tokens", "max_parallel_agents", "max_parallel_agents_per_provider", "darwin", "darwin_parallel", "darwin_models", "darwin_judge_model", "darwin_pool_size", "darwin_auto_merge", "draft_verify", "draft_verify_max_rounds", "verify_commands":
 		return m.tr("tui.setting_section.86e566d0ea")

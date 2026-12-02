@@ -41,6 +41,17 @@ func knobSet(c *config.TomlConfig, key, val string) error {
 		*dst = n
 		return nil
 	}
+	if k, ok := config.LimitKnobByKey(key); ok {
+		old := *k.Ptr(c)
+		if err := setInt(k.Ptr(c)); err != nil {
+			return err
+		}
+		if k.Max > 0 && *k.Ptr(c) > k.Max {
+			*k.Ptr(c) = old
+			return fmt.Errorf("bad value %q (at most %d)", val, k.Max)
+		}
+		return nil
+	}
 	switch key {
 	case "orchestrator":
 		return setTri(&c.Orchestrator)

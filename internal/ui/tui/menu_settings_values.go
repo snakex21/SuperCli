@@ -105,6 +105,10 @@ func settingToggleKey(c *config.TomlConfig, key string) {
 // zero sentinel that already means "use the built-in default", so a
 // future default change in code is never pinned by a stale value.
 func settingResetKey(c *config.TomlConfig, key string) {
+	if k, ok := config.LimitKnobByKey(key); ok {
+		*k.Ptr(c) = 0
+		return
+	}
 	switch key {
 	case "cost_currency":
 		c.CostCurrency = ""
@@ -213,6 +217,9 @@ func settingResetKey(c *config.TomlConfig, key string) {
 // settingValueSource computes a row's effective value and its source
 // label (default / auto / manual / editing).
 func (m Model) settingValueSource(r settingRow, c *config.TomlConfig) (value, source string) {
+	if k, ok := config.LimitKnobByKey(r.key); ok {
+		return m.intDisplay(*k.Ptr(c), m.tr("tui.setting_value.1a9561da73")+strconv.Itoa(k.Default)+")")
+	}
 	switch r.key {
 	case "cost_currency":
 		if strings.TrimSpace(c.CostCurrency) == "" {

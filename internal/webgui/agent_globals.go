@@ -17,6 +17,8 @@ func ApplyAgentGlobals(tc config.TomlConfig) {
 	agent.SetWorkerTimeBudget(time.Duration(tc.TaskMaxMinutes) * time.Minute)
 	agent.SetAutoResume(tc.AutoResumeWorkersOn(), tc.AutoResumePerDay)
 	agent.SetBenchSlotMaxHold(time.Duration(tc.BenchSlotMaxMinutes) * time.Minute)
+	// Work limits that used to be fixed numbers (config.LimitKnobs).
+	agent.ApplyLimits(tc)
 	// Background-command monitor thresholds (bg_* settings).
 	bgcmd.Apply(tc, "")
 }

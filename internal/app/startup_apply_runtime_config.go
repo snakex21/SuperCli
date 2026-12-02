@@ -87,7 +87,8 @@ func applyRuntimeConfig(f *cliFlags, tomlCfg config.TomlConfig, tomlErr error, a
 	// Worker run limits: no-progress watchdog and absolute cap.
 	agent.SetWorkerLimits(tomlCfg.WorkerLimitDurations())
 	agent.SetWorkerTimeBudget(time.Duration(tomlCfg.TaskMaxMinutes) * time.Minute)
-	bgcmd.Apply(tomlCfg, "") // background-command monitor thresholds
+	bgcmd.Apply(tomlCfg, "")   // background-command monitor thresholds
+	agent.ApplyLimits(tomlCfg) // work limits (config.LimitKnobs)
 	// Apply draft/credit overrides from TOML if not set by flags.
 	if f.DraftMode == "off" && tomlCfg.DraftMode != "" {
 		f.DraftMode = tomlCfg.DraftMode

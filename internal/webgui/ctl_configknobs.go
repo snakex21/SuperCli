@@ -52,8 +52,25 @@ type knobDef struct {
 	nextSession bool
 }
 
-// knobDefs mirrors settingsRows() in the TUI — same keys, same order.
+// knobDefs mirrors settingsRows() in the TUI — same keys, same order. The
+// work-limit settings (config.LimitKnobs) follow the background-command
+// monitor's thresholds.
 func knobDefs() []knobDef {
+	defs := baseKnobDefs()
+	for i, d := range defs {
+		if d.key != "bg_anomaly_min_runs" {
+			continue
+		}
+		var limits []knobDef
+		for _, k := range config.LimitKnobs() {
+			limits = append(limits, knobDef{k.Key, k.Desc, knobInt, false})
+		}
+		return append(defs[:i+1], append(limits, defs[i+1:]...)...)
+	}
+	return defs
+}
+
+func baseKnobDefs() []knobDef {
 	return []knobDef{
 		{"queue_merge", "combine pending messages after each reply", "queue_merge", false},
 		{"orchestrator", "default: delegate adaptively; on: always orchestrate substantial work; off: never spawn workers", knobTri, true},
@@ -370,6 +387,9 @@ func knobValue(c *config.TomlConfig, key string) (value, source, raw string) {
 	case "default_provider":
 		return dashKnob(c.DefaultProvider), "set via providers", ""
 	}
+	if k, ok := config.LimitKnobByKey(key); ok {
+		return intKnob(*k.Ptr(c), strconv.Itoa(k.Default))
+	}
 	return "", "", ""
 }
 
@@ -511,6 +531,9 @@ func knobDefault(key string) string {
 	case "workdir_max_age_days":
 		return strconv.Itoa(config.DefaultWorkdirMaxAgeDays)
 	default:
+		if k, ok := config.LimitKnobByKey(key); ok {
+			return strconv.Itoa(k.Default)
+		}
 		return ""
 	}
 }

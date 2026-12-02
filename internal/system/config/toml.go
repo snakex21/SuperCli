@@ -130,6 +130,17 @@ type TomlConfig struct {
 	BgBusyCPUPercent  float64 `toml:"bg_busy_cpu_percent,omitzero"`
 	BgAnomalyFactor   float64 `toml:"bg_anomaly_factor,omitzero"`
 	BgAnomalyMinRuns  int     `toml:"bg_anomaly_min_runs,omitzero"`
+	// Work limits that used to be fixed numbers (limits.go). 0 = default.
+	LoopEscalationResumes int `toml:"loop_escalation_resumes,omitzero"`
+	LoopWindowSteps       int `toml:"loop_window_steps,omitzero"`
+	LoopWindowDistinct    int `toml:"loop_window_distinct,omitzero"`
+	LoopErrorSharePercent int `toml:"loop_error_share_percent,omitzero"`
+	AutoStopPerDay        int `toml:"auto_stop_per_day,omitzero"`
+	BenchSlotWaitMinutes  int `toml:"bench_slot_wait_minutes,omitzero"`
+	BenchSlotIdleMinutes  int `toml:"bench_slot_idle_minutes,omitzero"`
+	FastModeRetryMinutes  int `toml:"fast_mode_retry_minutes,omitzero"`
+	DarwinMaxSteps        int `toml:"darwin_max_steps,omitzero"`
+	DarwinMaxMinutes      int `toml:"darwin_max_minutes,omitzero"`
 	// NetworkWaitMinutes: how long a model call waits for a lost network
 	// connection to return before a resumable network stop. 0 = 10 minutes.
 	NetworkWaitMinutes int `toml:"network_wait_minutes,omitzero"`

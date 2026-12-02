@@ -7,6 +7,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"supercli/internal/account/fx"
+	"supercli/internal/agent"
 	"supercli/internal/llm"
 	"supercli/internal/system/config"
 )
@@ -40,6 +41,7 @@ func (m Model) settingsApply(mutate func(*config.TomlConfig)) (tea.Model, tea.Cm
 	// next request, no restart needed.
 	config.ApplyRetryGlobals(cfg)
 	config.ApplyCodexFastRoles(cfg)
+	agent.ApplyLimits(cfg) // work limits apply to the next check
 	m.menu.settingsCfg = &cfg
 	m.menu.formErr = ""
 	m.applyGenerationSpeedPreference(cfg.ShowGenerationSpeed)
@@ -159,6 +161,12 @@ func (m Model) settingsCommitInt() (tea.Model, tea.Cmd) {
 	n, err := strconv.Atoi(buf)
 	if err != nil || n < 0 {
 		return m, nil
+	}
+	if k, ok := config.LimitKnobByKey(r.key); ok {
+		if k.Max > 0 && n > k.Max {
+			n = k.Max
+		}
+		return m.settingsApply(func(c *config.TomlConfig) { *k.Ptr(c) = n })
 	}
 	return m.settingsApply(func(c *config.TomlConfig) {
 		switch r.key {
