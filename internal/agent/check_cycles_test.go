@@ -79,7 +79,7 @@ func TestFlipFloppingEditsAreNamedAndStopped(t *testing.T) {
 			results[message.ToolCallID] = message.Content
 		}
 	}
-	for id, wantNote := range map[string]string{"t0": "", "t1": "", "t2": "step 2 with identical code (now 2 times)", "t3": "step 4 with identical code (now 2 times)", "t4": "step 4 with identical code (now 3 times)"} {
+	for id, wantNote := range map[string]string{"t0": "", "t1": "", "t2": "step 2 with identical code (now 2 times)", "t3": "step 4 with identical code (now 2 times)", "t4": "step 2 with identical code (now 3 times)"} {
 		got := results[id]
 		if wantNote == "" {
 			if strings.Contains(got, "[loop]") {
@@ -167,8 +167,8 @@ func TestWorkerFlipFloppingEditsEscalate(t *testing.T) {
 	}
 }
 
-// (p4 repeats p0/p2 verbatim, so the identical-write gate blocks it and t4
-// retests the version from t1/t3: still a repeat.)
+// (p4 repeats p0/p2 verbatim; it is applied - the repeat is a fact, not a
+// block - so t4 retests the version from t0/t2: still a repeat.)
 
 // Distinct versions failing differently are ordinary iteration, never flagged.
 func TestCheckCyclesIgnoresNewVersionsAndPassingRuns(t *testing.T) {

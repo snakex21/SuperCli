@@ -150,18 +150,20 @@ func TestWorkerRegistry_ActiveLimit(t *testing.T) {
 		t.Fatalf("second TryAdd: %v", err)
 	}
 
-	_, err = r.TryAdd("general", "three", nil)
-	if err == nil {
-		t.Fatal("third TryAdd must hit the active-worker limit")
+	// Over the limit the third worker waits for a free slot (it was
+	// refused with "worker limit reached").
+	three, err := r.TryAdd("general", "three", nil)
+	if err != nil || !three.waitingForSlot() {
+		t.Fatalf("third TryAdd must wait for a slot: %v", err)
 	}
-	if !strings.Contains(err.Error(), "worker limit reached") {
-		t.Errorf("limit error should be self-explanatory, got %q", err.Error())
+	if !strings.Contains(r.queuedFacts(three), "2 workers running, limit 2") {
+		t.Errorf("queue facts should be self-explanatory, got %q", r.queuedFacts(three))
 	}
 
-	// A finished worker frees its slot.
+	// A finished worker frees its slot; the waiter takes it first.
 	markFinished(w1, "done", "", "", time.Now())
-	if _, err = r.TryAdd("general", "three again", nil); err != nil {
-		t.Errorf("TryAdd after a worker finished: %v", err)
+	if err := r.waitForSlot(context.Background(), three, nil); err != nil || three.waitingForSlot() {
+		t.Errorf("the waiter did not take the freed slot: %v", err)
 	}
 
 	// Add (test/legacy path) is deliberately uncapped.

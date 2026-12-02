@@ -1165,7 +1165,7 @@
   "tui.worker.queued": "waiting for a free slot",
   "tui.notice.fast_unavailable": "fast mode temporarily unavailable for %s until %s",
   "tui.notice.worker_queued": "%s is waiting for a free slot (%s running, limit %s)",
-  "tui.setting_value.auto_parallel": "auto (%d now)",
+  "tui.setting_value.auto_parallel": "auto (currently %d)",
   "tui.setting_value.unlimited": "no limit",
   "tui.setting_value.none": "none",
   "acct.title": "ChatGPT accounts",
