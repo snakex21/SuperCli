@@ -170,6 +170,10 @@ func (l *Loop) executeCommand(ctx, dispatchCtx context.Context, tc toolCallInfo,
 		l.backgroundActive.Add(1)
 	}
 	notify := func(ev bgcmd.Event) {
+		switch ev.Kind {
+		case bgcmd.EventHung, bgcmd.EventBusy, bgcmd.EventSlow:
+			l.alert.note(string(ev.Kind)) // evidence for an automatic stop
+		}
 		deliver(context.Background(), ev.Text)
 		if worker {
 			run.nudge()

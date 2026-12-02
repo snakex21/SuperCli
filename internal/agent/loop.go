@@ -410,6 +410,9 @@ type Loop struct {
 	// going (or is small talk): it gets the worker states as a hint and no
 	// completion check; no call is refused for it (see status_turn.go).
 	statusOnlyForRun bool
+	// alert is the last watchdog or loop alert of this Loop's run
+	// (auto_stop.go).
+	alert workerAlert
 	// wakeTurnForRun marks an automatic wake-up turn (no user message): it
 	// reports worker results but never resumes a failed or stopped worker.
 	wakeTurnForRun bool

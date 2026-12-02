@@ -595,6 +595,7 @@ func (l *Loop) runStep(
 		repeatProg.syncSourceEpoch(l.sourceEvidenceEpoch)
 		switch repeatProg.observe(toolCalls, toolOutcomes) {
 		case repeatWarn:
+			l.alert.note("loop warning")
 			warnInjected = true
 			// Repeated evidence can survive changing arguments or ranges.
 			// Give specific advice and keep the model's tools available.

@@ -27,7 +27,7 @@ func NewTaskStopTool(workers *WorkerRegistry) *TaskStopTool {
 func (t *TaskStopTool) Spec() tools.Tool {
 	return tools.Tool{
 		Name:        "task_stop",
-		Description: "Stop a running task worker by ID. Use when a worker is stuck, no longer needed, or working on something the user cancelled.",
+		Description: "Stop a running task worker by ID. Use when a worker is stuck, no longer needed, or working on something the user cancelled. In an automatic turn (no user message) only with a recent watchdog or loop alert of that worker.",
 		Schema: `{
 			"type":"object",
 			"required":["task_id"],

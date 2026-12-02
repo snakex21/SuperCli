@@ -275,6 +275,11 @@ func (l *Loop) wakeResumeRefusal(tc llm.ToolCall) string {
 		if st, _ := l.workerStatusOf(target); workerPaused(st) {
 			return ""
 		}
+		if l.wakeTurnForRun {
+			// With a recent watchdog or loop alert as evidence, within
+			// auto_stop_per_day (auto_stop.go).
+			return l.autoStopRefusal(target)
+		}
 	}
 	if action == "resume" {
 		status, lastError = l.workerStatusOf(target)

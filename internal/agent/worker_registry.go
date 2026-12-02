@@ -193,15 +193,26 @@ type Snapshot struct {
 	LoopMark string
 	// WaitingSlot: queued until a worker slot frees (worker_queue.go).
 	WaitingSlot bool
+	// Alert: the last watchdog or loop alert of its run and when
+	// (auto_stop.go); "" when none.
+	Alert   string
+	AlertAt time.Time
 }
 
 // Snapshot returns the current reportable state. It takes stateMu (not
 // runMu, which is held for the whole run) so it can be called safely from
 // the TUI/"/workers" while the run goroutine updates the worker.
 func (w *Worker) Snapshot() Snapshot {
+	var alert string
+	var alertAt time.Time
+	if loop := w.loopForAlert(); loop != nil {
+		alert, alertAt = loop.alert.get()
+	}
 	w.stateMu.RLock()
 	defer w.stateMu.RUnlock()
 	return Snapshot{
+		Alert:           alert,
+		AlertAt:         alertAt,
 		ID:              w.ID,
 		Agent:           w.Agent,
 		Description:     w.Description,
