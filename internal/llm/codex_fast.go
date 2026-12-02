@@ -2,6 +2,7 @@ package llm
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"log"
 	"net/http"
@@ -228,6 +229,43 @@ func CodexFastActive(model string) bool {
 	return supported && codexFast.on[k] && !codexFast.rejected[k]
 }
 
+// codexFastContextKey scopes a fast-mode choice to one request tree.
+type codexFastContextKey struct{}
+
+// WithCodexFastMode scopes fast mode to a request tree (delegated workers,
+// config task_fast_mode) without touching the per-model setting of the main
+// chat: nil inherits it, true/false switch it on/off for every model that
+// offers the tier.
+func WithCodexFastMode(ctx context.Context, mode *bool) context.Context {
+	if mode == nil {
+		return ctx
+	}
+	return context.WithValue(ctx, codexFastContextKey{}, *mode)
+}
+
+// codexFastWanted reports whether fast mode is wanted for model in ctx:
+// the scoped choice when there is one, the per-model setting otherwise.
+func codexFastWanted(ctx context.Context, model string) bool {
+	if ctx != nil {
+		if on, ok := ctx.Value(codexFastContextKey{}).(bool); ok {
+			return on
+		}
+	}
+	codexFast.RLock()
+	defer codexFast.RUnlock()
+	return codexFast.on[codexFastKey(model)]
+}
+
+// CodexFastActiveContext is CodexFastActive with the request's scoped
+// choice (WithCodexFastMode) applied.
+func CodexFastActiveContext(ctx context.Context, model string) bool {
+	if !codexFastWanted(ctx, model) {
+		return false
+	}
+	_, supported := CodexFastSupport(model)
+	return supported
+}
+
 // FastModeState is the fast-mode control of the active model.
 type FastModeState struct {
 	Supported   bool   `json:"supported"`
@@ -243,6 +281,12 @@ type FastModeState struct {
 // ProviderFastModeState describes fast mode for the provider's model: only
 // the ChatGPT Codex backend has it.
 func ProviderFastModeState(provider Provider) FastModeState {
+	return ProviderFastModeStateContext(context.Background(), provider)
+}
+
+// ProviderFastModeStateContext is ProviderFastModeState for a request tree
+// with a scoped choice (a worker's task_fast_mode).
+func ProviderFastModeStateContext(ctx context.Context, provider Provider) FastModeState {
 	p, ok := Unwrap(provider).(*CodexProvider)
 	if !ok || p.cfg.StandardResponsesAPI {
 		return FastModeState{}
@@ -251,7 +295,7 @@ func ProviderFastModeState(provider Provider) FastModeState {
 	codexFast.RLock()
 	unconfirmed := supported && codexFast.assumed[codexFastKey(p.cfg.Model)]
 	codexFast.RUnlock()
-	return FastModeState{Supported: supported, On: supported && CodexFastActive(p.cfg.Model), Description: tier.Description,
+	return FastModeState{Supported: supported, On: supported && CodexFastActiveContext(ctx, p.cfg.Model), Description: tier.Description,
 		Multiplier: codexSpeedMultiplier(tier.Description), Unconfirmed: unconfirmed}
 }
 
@@ -280,11 +324,12 @@ func codexRoutingHint(model, tier string) string {
 // codexFastUnavailableNote returns the one-time note for a model that has
 // fast mode on but whose catalog no longer lists the priority tier (the
 // request goes out without it); "" otherwise or once already shown.
-func codexFastUnavailableNote(model string) string {
+func codexFastUnavailableNote(ctx context.Context, model string) string {
 	k := codexFastKey(model)
+	wanted := codexFastWanted(ctx, model)
 	codexFast.Lock()
 	defer codexFast.Unlock()
-	if k == "" || !codexFast.on[k] || !codexFast.known[k] {
+	if k == "" || !wanted || !codexFast.known[k] {
 		return ""
 	}
 	if _, supported := codexFast.support[k]; supported && !codexFast.rejected[k] {

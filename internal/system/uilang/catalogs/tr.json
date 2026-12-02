@@ -54,6 +54,8 @@
   "tui.setting_task_reasoning_effort.label": "Alt ajanların akıl yürütme düzeyi",
   "tui.setting_task_reasoning_effort.desc": "Alt ajanların akıl yürütme düzeyi; boş = ana model (none, minimal, low, medium, high, xhigh, max).",
   "tui.setting_task_reasoning_effort.inherit": "ana modelle aynı",
+  "tui.setting_task_fast_mode.label": "Yardımcı ajanların hızlı modu",
+  "tui.setting_task_fast_mode.desc": "Yardımcı ajanlar için Codex hızlı modu (öncelikli katman). Varsayılan, ana sohbetin model ayarını izler; açık veya kapalı, onu sunan her ajan modeli için geçerlidir. Açıkken planın limitlerini daha hızlı tüketir.",
   "phone.title": "Telefon erişimi",
   "phone.description": "Telefonunuzu QR koduyla güvenle bağlayın",
   "phone.starting": "Telefon erişimi başlatılıyor…",

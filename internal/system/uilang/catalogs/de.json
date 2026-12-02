@@ -54,6 +54,8 @@
   "tui.setting_task_reasoning_effort.label": "Worker-Denkaufwand",
   "tui.setting_task_reasoning_effort.desc": "Denkaufwand der Worker; leer = wie Hauptmodell (none, minimal, low, medium, high, xhigh, max).",
   "tui.setting_task_reasoning_effort.inherit": "wie Hauptmodell",
+  "tui.setting_task_fast_mode.label": "Schnellmodus der Hilfsagenten",
+  "tui.setting_task_fast_mode.desc": "Codex-Schnellmodus (Prioritätsstufe) für Hilfsagenten. Standard folgt der Einstellung des Hauptchats für das Modell; an oder aus gilt für jedes Agentenmodell, das ihn anbietet. An verbraucht die Limits des Plans schneller.",
   "phone.title": "Telefonzugriff",
   "phone.description": "Telefon per QR-Code sicher verbinden",
   "phone.starting": "Telefonzugriff wird gestartet…",

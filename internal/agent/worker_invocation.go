@@ -38,7 +38,7 @@ func workerProgressSink(ctx context.Context, w *Worker, run int) func(WorkerProg
 			if ev.ReasoningEffort == "" {
 				ev.ReasoningEffort = "none"
 			}
-			ev.Fast = llm.ProviderFastModeState(w.Loop.Provider()).On
+			ev.Fast = llm.ProviderFastModeStateContext(ctx, w.Loop.Provider()).On
 			w.setState(func(w *Worker) { w.uiModel, w.uiReasoningEffort, w.uiFast = ev.Model, ev.ReasoningEffort, ev.Fast })
 		}
 		if current && invocation.out != nil {

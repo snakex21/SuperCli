@@ -247,11 +247,11 @@ func (a *AgentTool) restoreWorker(ctx context.Context, id string) (*Worker, erro
 	if err != nil {
 		return nil, err
 	}
-	effort := a.WorkerReasoningEffort
+	effort, fast := a.WorkerReasoningEffort, a.WorkerFastMode
 	if rec.Agent == advisorAgentKind {
-		effort = a.AdvisorReasoningEffort
+		effort, fast = a.AdvisorReasoningEffort, nil
 	}
-	w.setState(func(w *Worker) { w.reasoningEffort = effort })
+	w.setState(func(w *Worker) { w.reasoningEffort, w.fastMode = effort, fast })
 	if a.ParentLoop != nil {
 		w.progress = func(ev WorkerProgressEvent) { a.ParentLoop.Emit(ev) }
 	}

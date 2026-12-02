@@ -102,6 +102,9 @@ func mergeToml(dst *TomlConfig, src TomlConfig) {
 	if src.TaskReasoningEffort != "" {
 		dst.TaskReasoningEffort = src.TaskReasoningEffort
 	}
+	if src.TaskFastMode != nil {
+		dst.TaskFastMode = src.TaskFastMode
+	}
 	if src.AdvisorReasoningEffort != "" {
 		dst.AdvisorReasoningEffort = src.AdvisorReasoningEffort
 	}

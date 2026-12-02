@@ -67,6 +67,7 @@ func wireAgentTool(w agentToolWiring) (*agent.AgentTool, error) {
 	// OpenAI-compat hosts; anthropic/codex transports skip it (their
 	// model lists need different auth) and just trust the build.
 	at.WorkerReasoningEffort = w.tomlCfg.TaskReasoningEffort
+	at.WorkerFastMode = w.tomlCfg.TaskFastMode
 	at.AdvisorReasoningEffort = w.tomlCfg.AdvisorReasoningEffort
 	if w.taskWorkerProvider != nil {
 		at.WorkerProvider = w.taskWorkerProvider

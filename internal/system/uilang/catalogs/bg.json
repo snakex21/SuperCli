@@ -54,6 +54,8 @@
   "tui.setting_task_reasoning_effort.label": "Разсъждение на подагентите",
   "tui.setting_task_reasoning_effort.desc": "Ниво на разсъждение на подагентите; празно наследява основния модел (none, minimal, low, medium, high, xhigh, max).",
   "tui.setting_task_reasoning_effort.inherit": "като основния модел",
+  "tui.setting_task_fast_mode.label": "Бърз режим на помощните агенти",
+  "tui.setting_task_fast_mode.desc": "Бърз режим на Codex (приоритетен клас) за помощните агенти. По подразбиране следва настройката на основния чат за модела; включен или изключен важи за всеки модел на агент, който го предлага. Включен изразходва по-бързо лимитите на плана.",
   "phone.title": "Достъп от телефон",
   "phone.description": "Свържете телефона сигурно чрез QR код",
   "phone.starting": "Стартиране на достъп от телефон…",

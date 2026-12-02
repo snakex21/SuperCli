@@ -54,6 +54,8 @@
   "tui.setting_task_reasoning_effort.label": "Az alügynökök gondolkodási szintje",
   "tui.setting_task_reasoning_effort.desc": "Az alügynökök gondolkodási szintje; üresen a főmodell értékét használja (none, minimal, low, medium, high, xhigh, max).",
   "tui.setting_task_reasoning_effort.inherit": "mint a főmodell",
+  "tui.setting_task_fast_mode.label": "Segédügynökök gyors módja",
+  "tui.setting_task_fast_mode.desc": "Codex gyors mód (prioritásos szint) a segédügynököknek. Alapértelmezés szerint a fő csevegés modellre vonatkozó beállítását követi; a be vagy ki minden ügynökmodellre érvényes, amely kínálja. Bekapcsolva gyorsabban fogyasztja a csomag kereteit.",
   "phone.title": "Telefonos hozzáférés",
   "phone.description": "Telefon biztonságos csatlakoztatása QR-kóddal",
   "phone.starting": "Telefonos hozzáférés indítása…",

@@ -298,9 +298,10 @@ func runWorkerLoopLocked(ctx context.Context, w *Worker, prompt string, workers 
 	}
 	ctx = context.WithValue(ctx, workerSelfKey{}, w)
 	w.stateMu.RLock()
-	effort := w.reasoningEffort
+	effort, fast := w.reasoningEffort, w.fastMode
 	w.stateMu.RUnlock()
 	ctx = llm.WithIndependentReasoningEffort(ctx, effort)
+	ctx = llm.WithCodexFastMode(ctx, fast)
 	if w.Agent == advisorAgentKind {
 		ctx = llm.WithPurpose(ctx, llm.PurposeAdvisor)
 	} else {

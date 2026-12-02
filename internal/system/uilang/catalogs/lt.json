@@ -54,6 +54,8 @@
   "tui.setting_task_reasoning_effort.label": "Subagentų mąstymas",
   "tui.setting_task_reasoning_effort.desc": "Subagentų mąstymo lygis; tuščias laukas paveldi pagrindinio modelio nustatymą (none, minimal, low, medium, high, xhigh, max).",
   "tui.setting_task_reasoning_effort.inherit": "kaip pagrindinio",
+  "tui.setting_task_fast_mode.label": "Pagalbinių agentų greitasis režimas",
+  "tui.setting_task_fast_mode.desc": "Codex greitasis režimas (prioritetinė klasė) pagalbiniams agentams. Numatytasis atitinka pagrindinio pokalbio nustatymą modeliui; įjungtas arba išjungtas taikomas kiekvienam agento modeliui, kuris jį siūlo. Įjungtas greičiau naudoja plano limitus.",
   "phone.title": "Prieiga telefonu",
   "phone.description": "Saugiai prijunkite telefoną QR kodu",
   "phone.starting": "Paleidžiama prieiga telefonu…",

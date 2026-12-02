@@ -54,6 +54,8 @@
   "tui.setting_task_reasoning_effort.label": "Міркування субагентів",
   "tui.setting_task_reasoning_effort.desc": "Рівень міркувань субагентів; порожнє поле означає рівень основної моделі (none, minimal, low, medium, high, xhigh, max).",
   "tui.setting_task_reasoning_effort.inherit": "як в основної моделі",
+  "tui.setting_task_fast_mode.label": "Швидкий режим допоміжних агентів",
+  "tui.setting_task_fast_mode.desc": "Швидкий режим Codex (пріоритетний клас) для допоміжних агентів. Типово відповідає налаштуванню основного чату для моделі; увімкнений або вимкнений діє для кожної моделі агента, яка його пропонує. Увімкнений швидше витрачає ліміти плану.",
   "phone.title": "Доступ із телефона",
   "phone.description": "Безпечне підключення телефона за QR-кодом",
   "phone.starting": "Запуск доступу із телефона…",

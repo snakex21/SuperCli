@@ -21,7 +21,7 @@ function harness() {
     supercliOrchPicker: (wrap, k, post) => {wrap.post = post;},
   };
   createSandbox(w); runScript(read('js/11b-panel-settings.js'), w);
-  w.rows = Array.from(w.modeKeys, key => ({key, label: key, kind: ['context_policy'].includes(key) ? 'readonly' : ['darwin','orchestrator','darwin_auto_merge','draft_verify','stable_toolset','preflight_repo','noop_gate'].includes(key) ? 'tri' : key === 'navigator' ? 'nav' : key.endsWith('parallel') ? 'tri_auto' : 'text', value: 'off', raw: '', source: 'default', state: 'default', next_session: true}));
+  w.rows = Array.from(w.modeKeys, key => ({key, label: key, kind: ['context_policy'].includes(key) ? 'readonly' : ['darwin','orchestrator','darwin_auto_merge','draft_verify','stable_toolset','preflight_repo','noop_gate','task_fast_mode'].includes(key) ? 'tri' : key === 'navigator' ? 'nav' : key.endsWith('parallel') ? 'tri_auto' : 'text', value: 'off', raw: '', source: 'default', state: 'default', next_session: true}));
   return {w, panel, posts, errors, gets: () => gets};
 }
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
@@ -31,7 +31,7 @@ function rowFor(h, key) {return descendants(h.panel.children.find(n => n.classNa
 test('Modes has the TUI run modes, localized descriptions and cost hints; reloads on every open', async () => {
   const h = harness(); await h.w.sections.modes();
   assert.match(read('index.html'), /data-sec="modes" data-i18n="panel.modes"/);
-  const expected = ['queue_merge','orchestrator','navigator','orchestrator_model','task_model','task_reasoning_effort','task_parallel','task_max_steps','task_max_minutes','task_max_tokens','max_parallel_agents','max_parallel_agents_per_provider','background_wake_delegate','background_wake_max_auto','advisor_model','advisor_reasoning_effort','review_model','review_reasoning_effort','darwin_reasoning_effort','darwin','darwin_parallel','darwin_models','darwin_judge_model','darwin_auto_merge','draft_verify','draft_verify_max_rounds','verify_commands','compact_model','context_policy','context_window','prune_protect_tokens','memory_briefing_tokens','stable_toolset','preflight_repo','fallback_models','fallback_cooldown_seconds','noop_gate'];
+  const expected = ['queue_merge','orchestrator','navigator','orchestrator_model','task_model','task_reasoning_effort','task_fast_mode','task_parallel','task_max_steps','task_max_minutes','task_max_tokens','max_parallel_agents','max_parallel_agents_per_provider','background_wake_delegate','background_wake_max_auto','advisor_model','advisor_reasoning_effort','review_model','review_reasoning_effort','darwin_reasoning_effort','darwin','darwin_parallel','darwin_models','darwin_judge_model','darwin_auto_merge','draft_verify','draft_verify_max_rounds','verify_commands','compact_model','context_policy','context_window','prune_protect_tokens','memory_briefing_tokens','stable_toolset','preflight_repo','fallback_models','fallback_cooldown_seconds','noop_gate'];
   assert.deepEqual(Array.from(h.w.modeKeys), expected);
   for (const key of expected) {
     const row = rowFor(h, key); assert.ok(row, key);
@@ -60,6 +60,23 @@ test('Modes edits use the shared endpoint and stay in Modes; text reset and tri-
   const reset = h.w.knobRow(manual, [], 'modes').children.find(n => n.tag === 'input');
   reset.value = ''; reset.events.blur(); await tick();
   assert.equal(h.posts[2].body.value, '');
+});
+
+test('Worker fast mode: a tri-state whose default reads "same as main", next to worker thinking', async () => {
+  const h = harness(); await h.w.sections.modes();
+  const keys = Array.from(h.w.modeKeys);
+  assert.equal(keys.indexOf('task_fast_mode'), keys.indexOf('task_reasoning_effort') + 1);
+  const row = rowFor(h, 'task_fast_mode');
+  assert.ok(row);
+  const seg = row.children.find(n => n.className === 'seg');
+  assert.deepEqual(seg.children.map(b => b.dataset.state), ['default', 'on', 'off']);
+  assert.equal(seg.children[0].textContent, 'same as main');
+  seg.children[1].events.click(); await tick();
+  assert.equal(h.posts.at(-1).body.key, 'task_fast_mode'); assert.equal(h.posts.at(-1).body.value, 'on');
+  seg.children[0].events.click(); await tick();
+  assert.equal(h.posts.at(-1).body.value, 'default');
+  const groups = read('js/11b-panel-settings.js').match(/\["set\.group\.agent", \[([^\]]+)\]/)[1];
+  assert.match(groups, /"task_reasoning_effort", "task_fast_mode"/);
 });
 
 test('Modes avoids stale asynchronous content after navigation and reports load errors', async () => {

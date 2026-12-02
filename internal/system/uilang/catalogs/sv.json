@@ -54,6 +54,8 @@
   "tui.setting_task_reasoning_effort.label": "Hjälpagenter: tänkenivå",
   "tui.setting_task_reasoning_effort.desc": "Hjälpagenterna använder huvudmodellens tänkenivå om fältet lämnas tomt (none, minimal, low, medium, high, xhigh, max).",
   "tui.setting_task_reasoning_effort.inherit": "som huvudmodellen",
+  "tui.setting_task_fast_mode.label": "Snabbläge för hjälpagenter",
+  "tui.setting_task_fast_mode.desc": "Codex snabbläge (prioritetsnivå) för hjälpagenter. Standard följer huvudchattens inställning för modellen; på eller av gäller för varje agentmodell som erbjuder det. På förbrukar planens gränser snabbare.",
   "phone.title": "Telefonåtkomst",
   "phone.description": "Anslut telefonen säkert med en QR-kod",
   "phone.starting": "Startar telefonåtkomst…",

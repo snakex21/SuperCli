@@ -54,6 +54,8 @@
   "tui.setting_task_reasoning_effort.label": "Razonamiento de los subagentes",
   "tui.setting_task_reasoning_effort.desc": "Nivel de razonamiento de los subagentes; vacío hereda el modelo principal (none, minimal, low, medium, high, xhigh, max).",
   "tui.setting_task_reasoning_effort.inherit": "igual que el principal",
+  "tui.setting_task_fast_mode.label": "Modo rápido de los agentes auxiliares",
+  "tui.setting_task_fast_mode.desc": "Modo rápido de Codex (nivel prioritario) para los agentes auxiliares. Por defecto sigue el ajuste del chat principal para el modelo; activado o desactivado se aplica a cada modelo de agente que lo ofrezca. Activado consume antes los límites del plan.",
   "phone.title": "Acceso por teléfono",
   "phone.description": "Conecta tu teléfono de forma segura con un código QR",
   "phone.starting": "Iniciando acceso por teléfono…",

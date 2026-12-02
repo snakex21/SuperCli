@@ -63,6 +63,8 @@ func settingToggleKey(c *config.TomlConfig, key string) {
 		c.Darwin = cycleTri(c.Darwin)
 	case "task_parallel":
 		c.TaskParallel = cycleTri(c.TaskParallel)
+	case "task_fast_mode":
+		c.TaskFastMode = cycleTri(c.TaskFastMode)
 	case "draft_verify":
 		c.DraftVerify = cycleTri(c.DraftVerify)
 	case "noop_gate":
@@ -136,6 +138,8 @@ func settingResetKey(c *config.TomlConfig, key string) {
 		c.Darwin = nil
 	case "task_parallel":
 		c.TaskParallel = nil
+	case "task_fast_mode":
+		c.TaskFastMode = nil
 	case "cache_prompt":
 		c.CachePrompt = nil
 		llm.SetCachePromptDefault(nil)
@@ -278,6 +282,11 @@ func (m Model) settingValueSource(r settingRow, c *config.TomlConfig) (value, so
 		return m.triDisplay(c.Darwin, "off")
 	case "task_parallel":
 		return m.triAutoDisplay(c.TaskParallel, "parallel", "sequential")
+	case "task_fast_mode":
+		if c.TaskFastMode == nil {
+			return m.tr("tui.setting_task_reasoning_effort.inherit"), "default"
+		}
+		return m.triDisplay(c.TaskFastMode, "off")
 	case "navigator":
 		if strings.TrimSpace(c.Navigator) == "" {
 			return "auto", "default"

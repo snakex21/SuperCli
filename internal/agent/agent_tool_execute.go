@@ -244,11 +244,11 @@ func (a *AgentTool) execute(ctx context.Context, args json.RawMessage) (tools.Re
 	if err != nil {
 		return tools.Result{Err: fmt.Errorf("task: %w", err)}, nil
 	}
-	effort := a.WorkerReasoningEffort
+	effort, fast := a.WorkerReasoningEffort, a.WorkerFastMode
 	if ar.Advise {
-		effort = a.AdvisorReasoningEffort
+		effort, fast = a.AdvisorReasoningEffort, nil
 	}
-	w.setState(func(w *Worker) { w.reasoningEffort = effort })
+	w.setState(func(w *Worker) { w.reasoningEffort, w.fastMode = effort, fast })
 	if a.ParentLoop != nil {
 		w.progress = func(ev WorkerProgressEvent) { a.ParentLoop.Emit(ev) }
 	}

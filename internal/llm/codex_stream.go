@@ -73,13 +73,13 @@ func (p *CodexProvider) Complete(ctx context.Context, msgs []Message, tools []To
 			}
 			// Fast mode (codex_fast.go): the priority tier, only for a
 			// model whose catalog advertises it; omitted when off.
-			if CodexFastActive(reqModel) {
+			if CodexFastActiveContext(ctx, reqModel) {
 				reqBody = withCodexServiceTier(reqBody, CodexFastServiceTier)
 				if len(imageFallback) > 0 {
 					imageFallback = withCodexServiceTier(imageFallback, CodexFastServiceTier)
 				}
 			}
-			fastNote = codexFastUnavailableNote(reqModel)
+			fastNote = codexFastUnavailableNote(ctx, reqModel)
 		}
 	}
 	if p.cfg.StandardResponsesAPI {

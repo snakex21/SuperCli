@@ -94,6 +94,7 @@ func knobDefs() []knobDef {
 		{"max_parallel_agents_per_provider", "optional cap per provider, provider=number separated by ';' (e.g. lmstudio=1; openrouter=4); empty = none", knobText, true},
 		{"task_model", "worker model/host for task delegation (\"model\" or \"provider/model\"; empty = coordinator's model)", knobText, true},
 		{"task_reasoning_effort", "worker thinking level; empty = inherit main model", knobText, true},
+		{"task_fast_mode", "Codex fast mode (priority tier) for workers; default = as the main chat's per-model setting", knobTri, true},
 		{"advisor_reasoning_effort", "advisor thinking level; empty = inherit main model", knobText, true},
 		{"review_reasoning_effort", "review thinking level; empty = inherit main model", knobText, true},
 		{"darwin_reasoning_effort", "Darwin candidate and judge thinking level; empty = inherit main model", knobText, true},
@@ -207,6 +208,9 @@ func knobValue(c *config.TomlConfig, key string) (value, source, raw string) {
 		return v, s, ""
 	case "task_parallel":
 		v, s := triAutoKnob(c.TaskParallel, "parallel", "sequential")
+		return v, s, ""
+	case "task_fast_mode":
+		v, s := triKnob(c.TaskFastMode, "default (main model)")
 		return v, s, ""
 	case "context_policy":
 		return "auto", "default", ""
@@ -432,6 +436,8 @@ func knobState(c *config.TomlConfig, key string) string {
 		return tri(c.Darwin)
 	case "task_parallel":
 		return tri(c.TaskParallel)
+	case "task_fast_mode":
+		return tri(c.TaskFastMode)
 	case "noop_gate":
 		return tri(c.NoopGate)
 	case "retry_unknown_errors":

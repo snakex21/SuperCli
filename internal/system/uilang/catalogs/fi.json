@@ -54,6 +54,8 @@
   "tui.setting_task_reasoning_effort.label": "Aliagenttien ajattelu",
   "tui.setting_task_reasoning_effort.desc": "Aliagenttien ajattelun taso; tyhjä perii päämallin asetuksen (none, minimal, low, medium, high, xhigh, max).",
   "tui.setting_task_reasoning_effort.inherit": "kuten päämalli",
+  "tui.setting_task_fast_mode.label": "Apuagenttien nopea tila",
+  "tui.setting_task_fast_mode.desc": "Codex-nopea tila (prioriteettitaso) apuagenteille. Oletus noudattaa pääkeskustelun asetusta mallille; päällä tai pois koskee jokaista agenttimallia, joka tarjoaa sen. Päällä kuluttaa paketin rajoja nopeammin.",
   "phone.title": "Puhelinyhteys",
   "phone.description": "Yhdistä puhelin turvallisesti QR-koodilla",
   "phone.starting": "Käynnistetään puhelinyhteyttä…",

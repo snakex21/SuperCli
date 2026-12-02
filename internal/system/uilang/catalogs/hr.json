@@ -54,6 +54,8 @@
   "tui.setting_task_reasoning_effort.label": "Razmišljanje pomoćnih agenata",
   "tui.setting_task_reasoning_effort.desc": "Razina razmišljanja pomoćnih agenata; prazno = postavka glavnog modela (none, minimal, low, medium, high, xhigh, max).",
   "tui.setting_task_reasoning_effort.inherit": "kao glavni model",
+  "tui.setting_task_fast_mode.label": "Brzi način pomoćnih agenata",
+  "tui.setting_task_fast_mode.desc": "Codex brzi način (prioritetna razina) za pomoćne agente. Zadano prati postavku glavnog razgovora za model; uključeno ili isključeno vrijedi za svaki model agenta koji ga nudi. Uključeno brže troši ograničenja plana.",
   "phone.title": "Pristup s telefona",
   "phone.description": "Sigurno povežite telefon QR kodom",
   "phone.starting": "Pokretanje pristupa s telefona…",

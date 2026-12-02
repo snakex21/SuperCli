@@ -54,6 +54,8 @@
   "tui.setting_task_reasoning_effort.label": "Raționament subagenți",
   "tui.setting_task_reasoning_effort.desc": "Nivelul de raționament al subagenților; gol = moștenește modelul principal (none, minimal, low, medium, high, xhigh, max).",
   "tui.setting_task_reasoning_effort.inherit": "ca modelul principal",
+  "tui.setting_task_fast_mode.label": "Mod rapid pentru agenții auxiliari",
+  "tui.setting_task_fast_mode.desc": "Modul rapid Codex (nivel prioritar) pentru agenții auxiliari. Implicit urmează setarea chatului principal pentru model; pornit sau oprit se aplică fiecărui model de agent care îl oferă. Pornit consumă mai repede limitele planului.",
   "phone.title": "Acces de pe telefon",
   "phone.description": "Conectează telefonul în siguranță printr-un cod QR",
   "phone.starting": "Se pornește accesul de pe telefon…",

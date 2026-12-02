@@ -54,6 +54,8 @@
   "tui.setting_task_reasoning_effort.label": "Alamagentide mõtlemine",
   "tui.setting_task_reasoning_effort.desc": "Alamagentide mõtlemistase; tühi pärib põhimudeli taseme (none, minimal, low, medium, high, xhigh, max).",
   "tui.setting_task_reasoning_effort.inherit": "nagu põhimudelil",
+  "tui.setting_task_fast_mode.label": "Abiagentide kiirrežiim",
+  "tui.setting_task_fast_mode.desc": "Codex-kiirrežiim (prioriteetne tase) abiagentidele. Vaikimisi järgib põhivestluse seadet selle mudeli jaoks; sees või väljas kehtib iga agendi mudeli kohta, mis seda pakub. Sees kulutab paketi limiite kiiremini.",
   "phone.title": "Telefonipääs",
   "phone.description": "Ühenda telefon turvaliselt QR-koodiga",
   "phone.starting": "Telefonipääsu käivitamine…",

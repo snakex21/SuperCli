@@ -54,6 +54,8 @@
   "tui.setting_task_reasoning_effort.label": "Worker thinking",
   "tui.setting_task_reasoning_effort.desc": "Worker thinking level; empty inherits the main model (none, minimal, low, medium, high, xhigh, max).",
   "tui.setting_task_reasoning_effort.inherit": "same as main",
+  "tui.setting_task_fast_mode.label": "Worker fast mode",
+  "tui.setting_task_fast_mode.desc": "Codex fast mode (priority tier) for workers. Default follows the main chat's setting for the model; on or off applies to every worker model that offers it. On uses your plan's limits faster.",
   "phone.title": "Phone access",
   "phone.description": "Connect your phone securely using a QR code",
   "phone.starting": "Starting phone access…",

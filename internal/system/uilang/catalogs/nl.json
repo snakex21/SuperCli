@@ -54,6 +54,8 @@
   "tui.setting_task_reasoning_effort.label": "Denkniveau subagenten",
   "tui.setting_task_reasoning_effort.desc": "Denkniveau van subagenten; leeg neemt het hoofdmodel over (none, minimal, low, medium, high, xhigh, max).",
   "tui.setting_task_reasoning_effort.inherit": "zoals hoofdmodel",
+  "tui.setting_task_fast_mode.label": "Snelle modus van hulpagenten",
+  "tui.setting_task_fast_mode.desc": "Codex snelle modus (prioriteitsklasse) voor hulpagenten. Standaard volgt de instelling van de hoofdchat voor het model; aan of uit geldt voor elk agentmodel dat het aanbiedt. Aan verbruikt de limieten van het abonnement sneller.",
   "phone.title": "Telefoontoegang",
   "phone.description": "Verbind je telefoon veilig via een QR-code",
   "phone.starting": "Telefoontoegang starten…",

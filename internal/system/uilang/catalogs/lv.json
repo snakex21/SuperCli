@@ -54,6 +54,8 @@
   "tui.setting_task_reasoning_effort.label": "Apakšaģentu domāšana",
   "tui.setting_task_reasoning_effort.desc": "Apakšaģentu domāšanas līmenis; tukšs nozīmē galvenā modeļa iestatījumu (none, minimal, low, medium, high, xhigh, max).",
   "tui.setting_task_reasoning_effort.inherit": "kā galvenajam modelim",
+  "tui.setting_task_fast_mode.label": "Palīgaģentu ātrais režīms",
+  "tui.setting_task_fast_mode.desc": "Codex ātrais režīms (prioritārais līmenis) palīgaģentiem. Noklusējums seko galvenās tērzēšanas iestatījumam modelim; ieslēgts vai izslēgts attiecas uz katru aģenta modeli, kas to piedāvā. Ieslēgts ātrāk patērē plāna limitus.",
   "phone.title": "Piekļuve no tālruņa",
   "phone.description": "Droši savienojiet tālruni ar QR kodu",
   "phone.starting": "Palaiž piekļuvi no tālruņa…",

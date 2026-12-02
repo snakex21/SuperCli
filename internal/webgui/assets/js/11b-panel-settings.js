@@ -77,7 +77,7 @@ function appendKnobGroups(parent, knobs, currencies, section) {
 var settingGroups = [
   ["set.group.display", ["show_generation_speed", "assistant_edit", "assistant_edit_model_sees", "cost_currency", "update_notify"]],
   ["set.group.memory", ["memory"]],
-  ["set.group.agent", ["queue_merge", "orchestrator", "navigator", "orchestrator_model", "task_model", "task_reasoning_effort",
+  ["set.group.agent", ["queue_merge", "orchestrator", "navigator", "orchestrator_model", "task_model", "task_reasoning_effort", "task_fast_mode",
     "task_parallel", "task_max_steps", "task_max_minutes", "task_max_tokens", "max_parallel_agents", "max_parallel_agents_per_provider", "background_wake_delegate", "background_wake_max_auto", "worker_idle_minutes", "worker_max_hours", "auto_resume_workers", "auto_resume_per_day", "bench_slot_max_minutes", "advisor_model", "advisor_reasoning_effort", "review_model", "review_reasoning_effort"]],
   ["set.group.context", ["thinking", "discard_previous_reasoning", "context_policy", "context_window", "prune_protect_tokens",
     "memory_briefing_tokens", "compact_model", "stable_toolset", "cache_prompt", "preflight_repo"]],
@@ -191,7 +191,7 @@ function currencyOptionLabel(code, names) {
 // Modes are run-scoped config knobs; live display/provider preferences stay in Settings.
 var modeKeys = [
   "queue_merge",
-  "orchestrator", "navigator", "orchestrator_model", "task_model", "task_reasoning_effort", "task_parallel",
+  "orchestrator", "navigator", "orchestrator_model", "task_model", "task_reasoning_effort", "task_fast_mode", "task_parallel",
   "task_max_steps", "task_max_minutes", "task_max_tokens", "max_parallel_agents", "max_parallel_agents_per_provider", "background_wake_delegate", "background_wake_max_auto", "advisor_model", "advisor_reasoning_effort", "review_model", "review_reasoning_effort", "darwin_reasoning_effort",
   "darwin", "darwin_parallel", "darwin_models", "darwin_judge_model", "darwin_auto_merge",
   "draft_verify", "draft_verify_max_rounds", "verify_commands", "compact_model",
@@ -276,6 +276,9 @@ function knobRow(k, currencyCodes, section) {
       var label = t("set.state." + st);
       if (k.key === "orchestrator") {
         label = st === "default" ? t("stats.orchAuto") : (st === "on" ? t("stats.orchOn") : t("stats.orchOff"));
+      } else if (k.key === "task_fast_mode" && st === "default") {
+        // Default follows the main chat's per-model fast mode.
+        label = t("setting.task_fast_mode.inherit");
       } else if (st === "default" && k.default) {
         // A state, not an action: "domyślnie (włączone)", not "(włącz)".
         label += " (" + t(k.default === "on" || k.default === "off" ? "set.value." + k.default : "set.state." + k.default) + ")";

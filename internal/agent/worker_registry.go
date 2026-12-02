@@ -80,6 +80,9 @@ type Worker struct {
 	// reasoningEffort follows this worker across background runs and continuations.
 	// It is applied only inside the worker loop, never to coordinator verdicts.
 	reasoningEffort   string
+	// fastMode is the worker's Codex fast-mode choice (task_fast_mode; nil
+	// follows the per-model setting), applied like reasoningEffort.
+	fastMode          *bool
 	uiModel           string
 	uiReasoningEffort string
 	uiFast            bool // Codex fast mode on for uiModel

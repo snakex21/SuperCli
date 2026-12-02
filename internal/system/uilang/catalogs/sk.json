@@ -54,6 +54,8 @@
   "tui.setting_task_reasoning_effort.label": "Uvažovanie pomocných agentov",
   "tui.setting_task_reasoning_effort.desc": "Úroveň uvažovania pomocných agentov; prázdne preberá hlavný model (none, minimal, low, medium, high, xhigh, max).",
   "tui.setting_task_reasoning_effort.inherit": "ako hlavný model",
+  "tui.setting_task_fast_mode.label": "Rýchly režim pomocných agentov",
+  "tui.setting_task_fast_mode.desc": "Rýchly režim Codex (prioritná trieda) pre pomocných agentov. Predvolene sa riadi nastavením hlavného chatu pre daný model; zapnutý alebo vypnutý platí pre každý model agenta, ktorý ho ponúka. Zapnutý rýchlejšie čerpá limity plánu.",
   "phone.title": "Prístup z telefónu",
   "phone.description": "Bezpečné pripojenie telefónu pomocou QR kódu",
   "phone.starting": "Spúšťa sa prístup z telefónu…",

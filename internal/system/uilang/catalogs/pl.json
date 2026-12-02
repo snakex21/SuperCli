@@ -54,6 +54,8 @@
   "tui.setting_task_reasoning_effort.label": "Poziom rozumowania agentów pomocniczych",
   "tui.setting_task_reasoning_effort.desc": "Poziom rozumowania agentów pomocniczych; puste pole oznacza poziom głównego modelu (none, minimal, low, medium, high, xhigh, max).",
   "tui.setting_task_reasoning_effort.inherit": "jak główny",
+  "tui.setting_task_fast_mode.label": "Tryb szybki agentów pomocniczych",
+  "tui.setting_task_fast_mode.desc": "Tryb szybki Codex (priorytetowa klasa obsługi) dla agentów pomocniczych. Domyślnie jak w głównym czacie dla danego modelu; włączony lub wyłączony obowiązuje dla każdego modelu agenta, który go oferuje. Włączony szybciej zużywa limity planu.",
   "phone.title": "Dostęp z telefonu",
   "phone.description": "Połącz telefon bezpiecznie za pomocą kodu QR",
   "phone.starting": "Uruchamianie dostępu z telefonu…",

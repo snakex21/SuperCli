@@ -54,6 +54,8 @@
   "tui.setting_task_reasoning_effort.label": "Underagentenes tenkning",
   "tui.setting_task_reasoning_effort.desc": "Underagentenes tenkenivå; tomt arver hovedmodellen (none, minimal, low, medium, high, xhigh, max).",
   "tui.setting_task_reasoning_effort.inherit": "som hovedmodellen",
+  "tui.setting_task_fast_mode.label": "Hurtigmodus for hjelpeagenter",
+  "tui.setting_task_fast_mode.desc": "Codex hurtigmodus (prioritetsnivå) for hjelpeagenter. Standard følger hovedchattens innstilling for modellen; på eller av gjelder for hver agentmodell som tilbyr den. På bruker abonnementets grenser raskere.",
   "phone.title": "Telefontilgang",
   "phone.description": "Koble til telefonen sikkert med en QR-kode",
   "phone.starting": "Starter telefontilgang…",

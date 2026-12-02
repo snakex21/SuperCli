@@ -51,6 +51,7 @@ func settingsRowsFor(language string) []settingRow {
 		{"task_parallel", textFor(language, "tui.setting_task_parallel.6bb8136641"), textFor(language, "tui.setting_task_parallel.33c09ad488"), setTriState, true},
 		{"task_model", textFor(language, "tui.setting_task_model.7488f3d1c7"), textFor(language, "tui.setting_task_model.993b9e80db"), setText, true},
 		{"task_reasoning_effort", textFor(language, "tui.setting_task_reasoning_effort.label"), textFor(language, "tui.setting_task_reasoning_effort.desc"), setText, true},
+		{"task_fast_mode", textFor(language, "tui.setting_task_fast_mode.label"), textFor(language, "tui.setting_task_fast_mode.desc"), setTriState, true},
 		{"advisor_reasoning_effort", textFor(language, "effort.advisor"), textFor(language, "effort.hint.advisor"), setText, true},
 		{"review_reasoning_effort", textFor(language, "effort.review"), textFor(language, "effort.hint.review"), setText, true},
 		{"darwin_reasoning_effort", textFor(language, "effort.darwin"), textFor(language, "effort.hint.darwin"), setText, true},
@@ -99,7 +100,7 @@ func englishSettingsRows() []settingRow { return settingsRowsFor("en") }
 
 func settingCategory(key string) int {
 	switch key {
-	case "orchestrator", "task_parallel", "task_model", "task_reasoning_effort", "advisor_reasoning_effort", "review_reasoning_effort", "darwin_reasoning_effort", "advisor_model", "review_model", "orchestrator_model", "task_max_steps", "task_max_minutes", "task_max_tokens", "max_parallel_agents", "max_parallel_agents_per_provider":
+	case "orchestrator", "task_parallel", "task_model", "task_reasoning_effort", "task_fast_mode", "advisor_reasoning_effort", "review_reasoning_effort", "darwin_reasoning_effort", "advisor_model", "review_model", "orchestrator_model", "task_max_steps", "task_max_minutes", "task_max_tokens", "max_parallel_agents", "max_parallel_agents_per_provider":
 		return 1
 	case "discard_previous_reasoning", "compact_model", "context_policy", "context_window", "memory", "memory_briefing_tokens", "preflight_repo", "fallback_models", "fallback_cooldown_seconds", "max_retries", "retry_unknown_errors", "requests_per_minute":
 		return 2
@@ -124,7 +125,7 @@ func (m Model) localizedSettingsRows() []settingRow {
 
 func settingSection(key string) string {
 	switch key {
-	case "orchestrator", "navigator", "task_parallel", "task_model", "task_reasoning_effort", "advisor_reasoning_effort", "review_reasoning_effort", "darwin_reasoning_effort", "advisor_model", "review_model", "orchestrator_model", "task_max_steps", "task_max_minutes", "task_max_tokens", "max_parallel_agents", "max_parallel_agents_per_provider", "darwin", "darwin_parallel", "darwin_models", "darwin_judge_model", "darwin_pool_size", "darwin_auto_merge", "draft_verify", "draft_verify_max_rounds", "verify_commands":
+	case "orchestrator", "navigator", "task_parallel", "task_model", "task_reasoning_effort", "task_fast_mode", "advisor_reasoning_effort", "review_reasoning_effort", "darwin_reasoning_effort", "advisor_model", "review_model", "orchestrator_model", "task_max_steps", "task_max_minutes", "task_max_tokens", "max_parallel_agents", "max_parallel_agents_per_provider", "darwin", "darwin_parallel", "darwin_models", "darwin_judge_model", "darwin_pool_size", "darwin_auto_merge", "draft_verify", "draft_verify_max_rounds", "verify_commands":
 		return textFor("pl", "tui.setting_section.86e566d0ea")
 	case "discard_previous_reasoning", "thinking", "stable_toolset", "cache_prompt", "context_policy", "context_window", "prune_protect_tokens", "memory", "memory_briefing_tokens", "preflight_repo", "fallback_models", "fallback_cooldown_seconds", "max_retries", "retry_unknown_errors", "requests_per_minute", "compact_model":
 		return textFor("pl", "tui.setting_section.630226b61c")
@@ -135,7 +136,7 @@ func settingSection(key string) string {
 
 func (m Model) localizedSettingSection(key string) string {
 	switch key {
-	case "orchestrator", "navigator", "task_parallel", "task_model", "task_reasoning_effort", "advisor_reasoning_effort", "review_reasoning_effort", "darwin_reasoning_effort", "advisor_model", "review_model", "orchestrator_model", "task_max_steps", "task_max_minutes", "task_max_tokens", "max_parallel_agents", "max_parallel_agents_per_provider", "darwin", "darwin_parallel", "darwin_models", "darwin_judge_model", "darwin_pool_size", "darwin_auto_merge", "draft_verify", "draft_verify_max_rounds", "verify_commands":
+	case "orchestrator", "navigator", "task_parallel", "task_model", "task_reasoning_effort", "task_fast_mode", "advisor_reasoning_effort", "review_reasoning_effort", "darwin_reasoning_effort", "advisor_model", "review_model", "orchestrator_model", "task_max_steps", "task_max_minutes", "task_max_tokens", "max_parallel_agents", "max_parallel_agents_per_provider", "darwin", "darwin_parallel", "darwin_models", "darwin_judge_model", "darwin_pool_size", "darwin_auto_merge", "draft_verify", "draft_verify_max_rounds", "verify_commands":
 		return m.tr("tui.setting_section.86e566d0ea")
 	case "discard_previous_reasoning", "thinking", "stable_toolset", "cache_prompt", "context_policy", "context_window", "prune_protect_tokens", "memory", "memory_briefing_tokens", "preflight_repo", "fallback_models", "fallback_cooldown_seconds", "max_retries", "retry_unknown_errors", "requests_per_minute", "compact_model":
 		return m.tr("tui.setting_section.630226b61c")
