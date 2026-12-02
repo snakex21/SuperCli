@@ -1,10 +1,12 @@
 package tui
 
 import (
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/charmbracelet/x/ansi"
 	"supercli/internal/agent"
@@ -15,6 +17,38 @@ type workerView struct {
 	run                         int
 	firstCallID, parentCallID   string
 	fast                        bool // Codex fast mode on for the run's model (⚡)
+	// bg lists the worker's commands running in the background (the
+	// bg_commands progress event); runtimes are computed when drawn.
+	bg []workerBgCommand
+}
+
+type workerBgCommand struct {
+	Pattern   string `json:"pattern"`
+	Command   string `json:"command"`
+	StartedMS int64  `json:"started_ms"`
+	UsualMS   int64  `json:"usual_ms"`
+}
+
+// workerBgText is "⧗ check.py gui-build 12:30 (usual ~14 min)" for each
+// background command of a worker.
+func (m Model) workerBgText(bg []workerBgCommand, now time.Time) string {
+	var parts []string
+	for _, c := range bg {
+		name := c.Pattern
+		if name == "" {
+			name = c.Command
+		}
+		elapsed := now.Sub(time.UnixMilli(c.StartedMS))
+		if elapsed < 0 {
+			elapsed = 0
+		}
+		s := fmt.Sprintf("⧗ %s %d:%02d", name, int(elapsed.Minutes()), int(elapsed.Seconds())%60)
+		if c.UsualMS > 0 {
+			s += " (" + fmt.Sprintf(m.tr("tui.worker.bg_usual"), max(1, int((time.Duration(c.UsualMS)*time.Millisecond+30*time.Second)/time.Minute))) + ")"
+		}
+		parts = append(parts, s)
+	}
+	return strings.Join(parts, " · ")
 }
 
 func workerDisplayName(id string, languages ...string) string {
@@ -98,9 +132,13 @@ func (m *Model) updateWorkerView(e agent.WorkerProgressEvent) {
 		w.activity = "send_message · " + m.tr("tui.model_workers.a4c3ed04a9")
 	case "steering_rejected":
 		w.activity = "send_message · " + m.tr("tui.model_workers.5d28a90f44")
+	case "bg_commands":
+		w.bg = nil
+		_ = json.Unmarshal([]byte(e.Output), &w.bg)
 	case "finished":
 		w.status = e.Status
 		w.activity = ""
+		w.bg = nil
 	}
 	m.resizeViewport()
 }
@@ -166,6 +204,9 @@ func (m Model) workerPanelLines() []string {
 		line := fmt.Sprintf("%s %s · %s · %s", icon, name, w.agent, state)
 		if w.activity != "" {
 			line += " · " + w.activity
+		}
+		if len(w.bg) > 0 {
+			line += " · " + m.workerBgText(w.bg, time.Now())
 		}
 		lines = append(lines, style.Render(ansi.Truncate(line, width, "…")))
 	}

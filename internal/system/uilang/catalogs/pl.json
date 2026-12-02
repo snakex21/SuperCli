@@ -944,6 +944,7 @@
   "tui.cost_source.mixed": "Różne źródła",
   "tui.providers.subcommands": "Podpolecenia:",
   "tui.worker.name": "Agent pomocniczy %s",
+  "tui.worker.bg_usual": "zwykle ~%d min",
   "provider.description.openai": "Konto ChatGPT lub klucz API",
   "provider.description.anthropic": "Claude Opus 4.8, Sonnet 4.6, Haiku 4.5",
   "provider.description.google": "Gemini 2.5, Gemini 2.0",

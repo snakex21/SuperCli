@@ -935,6 +935,7 @@
   "tui.status.memoryOff": "Geheugen uit",
   "app.onboarding.login_failed": "Aanmelden bij ChatGPT mislukt: %v\nEr wordt gestart zonder configuratie — voer /login uit in SuperCli om het opnieuw te proberen.\n",
   "tui.worker.name": "Subagent %s",
+  "tui.worker.bg_usual": "meestal ~%d min",
   "tui.cost_source.manual": "Handmatige prijs",
   "tui.cost_source.free": "Gratis dienst",
   "tui.cost_source.local": "Lokale runtime",

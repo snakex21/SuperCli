@@ -87,6 +87,7 @@
   "tui.action_workers.title": "Субагенти",
   "app.onboarding.login_failed": "Не вдалося увійти в ChatGPT: %v\nЗапуск без налаштування — виконайте /login у SuperCli, щоб спробувати ще раз.\n",
   "tui.worker.name": "Субагент %s",
+  "tui.worker.bg_usual": "зазвичай ~%d хв",
   "tui.actions_render.2ac463151e": "Центр дій",
   "tui.actions_render.80e7b49c59": "Ваша розмова й чернетка чекатимуть, коли ви повернетеся.",
   "tui.actions_render.a96cd43c0d": "↑↓ вибрати · ←→ категорія · Enter відкрити",

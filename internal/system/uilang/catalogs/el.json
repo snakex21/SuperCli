@@ -935,6 +935,7 @@
   "tui.status.memoryOff": "Μνήμη ανενεργή",
   "app.onboarding.login_failed": "Η σύνδεση στο ChatGPT απέτυχε: %v\nΣυνεχίζουμε χωρίς ρύθμιση — εκτελέστε /login μέσα στο SuperCli για να δοκιμάσετε ξανά.\n",
   "tui.worker.name": "Υποπράκτορας %s",
+  "tui.worker.bg_usual": "συνήθως ~%d λεπ.",
   "tui.cost_source.manual": "Χειροκίνητη τιμή",
   "tui.cost_source.free": "Δωρεάν υπηρεσία",
   "tui.cost_source.local": "Τοπική εκτέλεση",

@@ -1397,6 +1397,47 @@ function renderWorkerNetworkWait(row, since) {
   paint();
   row._networkTimer = setInterval(paint, 1000);
 }
+// Background commands of a worker (bg_commands progress): one line each,
+// "check.py gui-build · 12:30 (usual ~14 min)". The server sends the set only
+// when it changes; one timer per card updates the clocks in place.
+function renderWorkerBgCommands(row, list) {
+  if (!row || !row._body) return;
+  clearInterval(row._bgTimer);
+  row._bgTimer = null;
+  var box = row._bgNode;
+  if (!list || !list.length) {
+    if (box) box.remove();
+    row._bgNode = null;
+    return;
+  }
+  if (!box || box.parentNode !== row._body) {
+    box = row._bgNode = el("div", "task-bg-commands");
+    var anchor = row._networkNode && row._networkNode.parentNode === row._body ? row._networkNode.nextSibling : row._body.firstChild;
+    row._body.insertBefore(box, anchor);
+  }
+  box.innerHTML = "";
+  var offset = typeof syncClockOffsetMS === "number" ? syncClockOffsetMS : 0;
+  var clocks = [];
+  list.forEach(function (c) {
+    var line = el("div", "task-bg-command");
+    line.title = (c.command || c.pattern || "") + " — " + t("task.bgCommand.title");
+    line.appendChild(el("span", "task-bg-dot"));
+    line.appendChild(el("span", "task-bg-name", c.pattern || c.command || c.id));
+    var clock = el("span", "task-bg-clock", "");
+    line.appendChild(clock);
+    if (c.usual_ms > 0) {
+      line.appendChild(el("span", "task-bg-usual", t("task.bgCommand.usual").replace("{min}", String(Math.max(1, Math.round(c.usual_ms / 60000))))));
+    }
+    box.appendChild(line);
+    clocks.push({node: clock, since: Number(c.started_ms) || Date.now()});
+  });
+  function paint() {
+    if (!box.isConnected && row._bgTimer) { clearInterval(row._bgTimer); row._bgTimer = null; return; }
+    clocks.forEach(function (c) { setNodeText(c.node, activityClock(Math.max(0, Date.now() - (c.since - offset)))); });
+  }
+  paint();
+  row._bgTimer = setInterval(paint, 1000);
+}
 function workerStatusTerminal(status) { return status === "done" || status === "review" || status === "failed" || status === "stopped" || status === "interrupted" || workerPausedStatus(status); }
 // A paused worker (a budget, or a suspected loop the coordinator checks) is
 // not failed: shown neutrally and resumable with its context.
@@ -4281,6 +4322,12 @@ function addWorkerProgress(ev) {
   if (ev.run > 0 && !row._taskRun && ev.parent_call_id && (toolRows[ev.parent_call_id] === row || row._parentCallID === ev.parent_call_id)) row._taskRun = ev.run;
   noteWorkerLiveEvent(row, ev);
   if (ev.kind === "tool_args") return true; // liveness only, not an activity item
+  if (ev.kind === "bg_commands") {
+    var bgList = [];
+    try { bgList = JSON.parse(ev.output || "[]") || []; } catch (e) { bgList = []; }
+    renderWorkerBgCommands(row, bgList);
+    return true;
+  }
   if (ev.kind === "network_wait") {
     // "No connection — waiting for the network (0:42)…" on the card; the
     // worker is not failed while it waits. Cleared when the network is back.
@@ -4310,6 +4357,7 @@ function addWorkerProgress(ev) {
   }
   if (ev.kind === "finished") {
     renderWorkerNetworkWait(row, 0);
+    renderWorkerBgCommands(row, []);
     setTaskStatus(row, ev.status || "done");
     row._workerStatusUnconfirmed = false;
     row._taskActivitySerial = (row._taskActivitySerial || 0) + 1;

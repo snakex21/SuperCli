@@ -935,6 +935,7 @@
   "tui.status.memoryOff": "Minne av",
   "app.onboarding.login_failed": "Innlogging til ChatGPT mislyktes: %v\nFortsetter uten oppsett — kjør /login i SuperCli for å prøve igjen.\n",
   "tui.worker.name": "Underagent %s",
+  "tui.worker.bg_usual": "vanligvis ~%d min",
   "tui.cost_source.manual": "Manuell pris",
   "tui.cost_source.free": "Gratis tjeneste",
   "tui.cost_source.local": "Lokal kjøring",

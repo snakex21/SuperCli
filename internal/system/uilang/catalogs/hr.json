@@ -935,6 +935,7 @@
   "tui.status.memoryOff": "Memorija isključena",
   "app.onboarding.login_failed": "Prijava u ChatGPT nije uspjela: %v\nNastavlja se bez postavljanja — pokrenite /login u aplikaciji SuperCli za ponovni pokušaj.\n",
   "tui.worker.name": "Pomoćni agent %s",
+  "tui.worker.bg_usual": "obično ~%d min",
   "tui.cost_source.manual": "Ručna cijena",
   "tui.cost_source.free": "Besplatna usluga",
   "tui.cost_source.local": "Lokalno izvođenje",

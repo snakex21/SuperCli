@@ -935,6 +935,7 @@
   "tui.status.tokens": "tok",
   "tui.status.memoryOff": "Hukommelse fra",
   "tui.worker.name": "Underagent %s",
+  "tui.worker.bg_usual": "normalt ~%d min",
   "tui.cost_source.manual": "Manuel pris",
   "tui.cost_source.free": "Gratis tjeneste",
   "tui.cost_source.local": "Lokal runtime",

@@ -87,6 +87,7 @@
   "tui.action_workers.title": "Subagenți",
   "app.onboarding.login_failed": "Conectarea la ChatGPT a eșuat: %v\nSe continuă fără configurare — rulează /login în SuperCli pentru a reîncerca.\n",
   "tui.worker.name": "Subagent %s",
+  "tui.worker.bg_usual": "de obicei ~%d min",
   "tui.actions_render.2ac463151e": "Centru de acțiuni",
   "tui.actions_render.80e7b49c59": "Conversația și ciorna rămân pregătite când revii.",
   "tui.actions_render.a96cd43c0d": "↑↓ alege · ←→ categorie · Enter deschide",

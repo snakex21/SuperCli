@@ -935,6 +935,7 @@
   "tui.status.memoryOff": "Atmintis išjungta",
   "app.onboarding.login_failed": "Nepavyko prisijungti prie ChatGPT: %v\nPaleidžiama be sąrankos – norėdami bandyti dar kartą, SuperCli įveskite /login.\n",
   "tui.worker.name": "Subagentas %s",
+  "tui.worker.bg_usual": "įprastai ~%d min.",
   "tui.cost_source.manual": "Rankinis tarifas",
   "tui.cost_source.free": "Nemokama paslauga",
   "tui.cost_source.local": "Vietinis vykdymas",

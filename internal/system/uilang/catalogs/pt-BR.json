@@ -387,6 +387,7 @@
   "tui.action_workers.title": "Subagentes",
   "app.onboarding.login_failed": "Falha ao entrar no ChatGPT: %v\nIniciando sem configuração — execute /login no SuperCli para tentar novamente.\n",
   "tui.worker.name": "Subagente %s",
+  "tui.worker.bg_usual": "geralmente ~%d min",
   "tui.model_view.9f33f06843": "não configurado",
   "tui.model_view.d0b3443b7e": "· agente de programação com IA portátil",
   "tui.model_view.6621249514": "Bem-vindo",

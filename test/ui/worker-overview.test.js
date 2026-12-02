@@ -205,3 +205,19 @@ test('a resumed run on another model shows one Model: old → new line on its ca
   c.addWorkerProgress({...start2, parent_call_id: 'send-2', run: 3});
   assert.equal(third._activity.children.length, 0, 'same model and reasoning: no line');
 });
+
+test('worker card lists background commands with runtime and usual time, in place', () => {
+  const h = harness(), row = h.start('worker-565');
+  h.setLanguage('pl');
+  const started = Date.now() - (12 * 60 + 30) * 1000;
+  const list = [{id: 'bgcmd-1-a', pattern: 'check.py gui-build', command: 'python check.py gui-build', started_ms: started, usual_ms: 14 * 60000, runs: 9}];
+  assert.equal(h.context.addWorkerProgress({id: 'worker-565', name: 'code', parent_call_id: 'task-worker-565', kind: 'bg_commands', output: JSON.stringify(list)}), true);
+  const box = row._body.querySelector('.task-bg-commands');
+  assert.ok(box, 'background commands are shown on the card');
+  const line = box.querySelector('.task-bg-command');
+  assert.equal(line.querySelector('.task-bg-name').textContent, 'check.py gui-build');
+  assert.match(line.querySelector('.task-bg-clock').textContent, /^12:3\d$/);
+  assert.equal(line.querySelector('.task-bg-usual').textContent, 'zwykle ~14 min');
+  h.context.addWorkerProgress({id: 'worker-565', name: 'code', parent_call_id: 'task-worker-565', kind: 'finished', status: 'done'});
+  assert.equal(row._body.querySelector('.task-bg-commands'), null, 'a finished worker shows no background commands');
+});

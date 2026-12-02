@@ -87,6 +87,7 @@
   "tui.action_workers.title": "Alt ajanlar",
   "app.onboarding.login_failed": "ChatGPT oturumu açılamadı: %v\nKurulum olmadan devam ediliyor — yeniden denemek için SuperCli içinde /login çalıştırın.\n",
   "tui.worker.name": "Alt ajan %s",
+  "tui.worker.bg_usual": "genelde ~%d dk",
   "tui.actions_render.2ac463151e": "Eylem merkezi",
   "tui.actions_render.80e7b49c59": "Geri döndüğünüzde konuşmanız ve taslağınız hazır kalır.",
   "tui.actions_render.a96cd43c0d": "↑↓ seç · ←→ kategori · Enter aç",

@@ -87,6 +87,7 @@
   "tui.action_workers.title": "Pomocní agenti",
   "app.onboarding.login_failed": "Prihlásenie do ChatGPT zlyhalo: %v\nSpúšťa sa bez nastavenia — na nový pokus spustite /login v SuperCli.\n",
   "tui.worker.name": "Pomocný agent %s",
+  "tui.worker.bg_usual": "zvyčajne ~%d min",
   "tui.actions_render.2ac463151e": "Centrum akcií",
   "tui.actions_render.80e7b49c59": "Konverzácia aj rozpísaný text na vás po návrate počkajú.",
   "tui.actions_render.a96cd43c0d": "↑↓ vybrať · ←→ kategória · Enter otvoriť",

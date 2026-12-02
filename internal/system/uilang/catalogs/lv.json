@@ -935,6 +935,7 @@
   "tui.status.memoryOff": "Atmiņa izslēgta",
   "app.onboarding.login_failed": "Neizdevās pieteikties ChatGPT: %v\nTurpina bez iestatīšanas — lai mēģinātu vēlreiz, palaidiet /login programmā SuperCli.\n",
   "tui.worker.name": "Apakšaģents %s",
+  "tui.worker.bg_usual": "parasti ~%d min",
   "tui.cost_source.manual": "Manuāla cena",
   "tui.cost_source.free": "Bezmaksas pakalpojums",
   "tui.cost_source.local": "Lokāla izpilde",

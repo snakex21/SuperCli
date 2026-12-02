@@ -935,6 +935,7 @@
   "tui.status.memoryOff": "Mälu väljas",
   "app.onboarding.login_failed": "ChatGPT sisselogimine nurjus: %v\nJätkan seadistuseta käivitusega — uuesti proovimiseks käivita SuperCli-s /login.\n",
   "tui.worker.name": "Alamagent %s",
+  "tui.worker.bg_usual": "tavaliselt ~%d min",
   "tui.cost_source.manual": "Käsitsi hind",
   "tui.cost_source.free": "Tasuta teenus",
   "tui.cost_source.local": "Kohalik käitus",

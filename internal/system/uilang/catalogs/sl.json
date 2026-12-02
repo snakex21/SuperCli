@@ -87,6 +87,7 @@
   "tui.action_workers.title": "Pomožni agenti",
   "app.onboarding.login_failed": "Prijava v ChatGPT ni uspela: %v\nZagon brez nastavitve — za ponovni poskus v SuperCli zaženite /login.\n",
   "tui.worker.name": "Pomožni agent %s",
+  "tui.worker.bg_usual": "običajno ~%d min",
   "tui.actions_render.2ac463151e": "Središče dejanj",
   "tui.actions_render.80e7b49c59": "Vaš pogovor in osnutek ostaneta pripravljena, ko se vrnete.",
   "tui.actions_render.a96cd43c0d": "↑↓ izberi · ←→ kategorija · Enter odpri",

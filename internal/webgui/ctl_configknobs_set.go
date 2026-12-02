@@ -2,6 +2,7 @@ package webgui
 
 import (
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
@@ -177,6 +178,21 @@ func knobSet(c *config.TomlConfig, key, val string) error {
 		return setInt(&c.AutoResumePerDay)
 	case "bench_slot_max_minutes":
 		return setInt(&c.BenchSlotMaxMinutes)
+	case "bg_command_max_hours", "bg_hang_minutes", "bg_hang_min_minutes", "bg_busy_minutes", "bg_anomaly_min_runs":
+		dst, _, _ := bgKnobFields(c, key)
+		return setInt(dst.(*int))
+	case "bg_quiet_factor", "bg_idle_cpu_percent", "bg_busy_cpu_percent", "bg_anomaly_factor":
+		dst, _, _ := bgKnobFields(c, key)
+		if val == "" {
+			*dst.(*float64) = 0
+			return nil
+		}
+		f, err := strconv.ParseFloat(strings.ReplaceAll(val, ",", "."), 64)
+		if err != nil || f < 0 || math.IsNaN(f) || math.IsInf(f, 0) {
+			return fmt.Errorf("bad value %q (want a non-negative number)", val)
+		}
+		*dst.(*float64) = f
+		return nil
 	case "workdir_cleanup":
 		return setTri(&c.Housekeeping.WorkdirCleanup)
 	case "workdir_max_age_days":

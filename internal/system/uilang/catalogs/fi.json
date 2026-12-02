@@ -935,6 +935,7 @@
   "tui.status.memoryOff": "Muisti pois",
   "app.onboarding.login_failed": "ChatGPT-kirjautuminen epäonnistui: %v\nJatketaan ilman asetuksia — yritä uudelleen komennolla /login SuperCli-sovelluksessa.\n",
   "tui.worker.name": "Aliagentti %s",
+  "tui.worker.bg_usual": "yleensä ~%d min",
   "tui.cost_source.manual": "Manuaalinen hinta",
   "tui.cost_source.free": "Ilmainen palvelu",
   "tui.cost_source.local": "Paikallinen ajo",

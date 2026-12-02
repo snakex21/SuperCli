@@ -2905,6 +2905,12 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
 }
 .task-run-meta { margin: 0 0 6px; color: var(--faint); font: var(--fs-xs) var(--sans); }
 .task-network-wait { margin: 0 0 6px; color: var(--muted); font: var(--fs-xs) var(--sans); }
+.task-bg-commands { margin: 0 0 6px; display: grid; gap: 2px; font: var(--fs-xs) var(--sans); color: var(--muted); }
+.task-bg-command { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.task-bg-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; align-self: center; }
+.task-bg-name { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-family: var(--mono); }
+.task-bg-clock { font-variant-numeric: tabular-nums; flex: none; }
+.task-bg-usual { flex: none; }
 .task-run-meta[hidden] { display: none; }
 .worker-overview-item.stalled .worker-overview-live, .worker-overview-item.stalled .worker-overview-status { color: var(--status-pending); }
 /* State changes animate in place; rows are never removed and re-added. */

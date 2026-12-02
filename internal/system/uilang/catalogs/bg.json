@@ -935,6 +935,7 @@
   "tui.status.tokens": "ток.",
   "tui.status.memoryOff": "Памет изкл.",
   "tui.worker.name": "Подагент %s",
+  "tui.worker.bg_usual": "обикновено ~%d мин",
   "tui.cost_source.manual": "Ръчна цена",
   "tui.cost_source.free": "Безплатна услуга",
   "tui.cost_source.local": "Локално изпълнение",

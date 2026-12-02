@@ -935,6 +935,7 @@
   "tui.status.memoryOff": "Gedächtnis aus",
   "app.onboarding.login_failed": "ChatGPT-Anmeldung fehlgeschlagen: %v\nStart ohne Einrichtung – führen Sie /login in SuperCli aus, um es erneut zu versuchen.\n",
   "tui.worker.name": "Worker %s",
+  "tui.worker.bg_usual": "üblich ~%d Min.",
   "tui.cost_source.manual": "Manueller Preis",
   "tui.cost_source.free": "Kostenloser Dienst",
   "tui.cost_source.local": "Lokal ausgeführt",

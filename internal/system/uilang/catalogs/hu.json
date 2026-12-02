@@ -935,6 +935,7 @@
   "tui.status.memoryOff": "Memória kikapcsolva",
   "app.onboarding.login_failed": "A ChatGPT-bejelentkezés sikertelen: %v\nIndítás beállítás nélkül — az újrapróbáláshoz futtasd a /login parancsot a SuperCli alkalmazásban.\n",
   "tui.worker.name": "%s alügynök",
+  "tui.worker.bg_usual": "általában ~%d perc",
   "tui.cost_source.manual": "Kézi ár",
   "tui.cost_source.free": "Ingyenes szolgáltatás",
   "tui.cost_source.local": "Helyi futtatás",

@@ -91,6 +91,15 @@ func knobDefs() []knobDef {
 		{"auto_resume_workers", "let automatic turns resume workers stopped by a usage limit, network error, watchdog, restart or transient provider error, in conversations where you granted it; never workers you stopped", knobTri, false},
 		{"auto_resume_per_day", "automatic resumes per worker per day; 0 = default 3", knobInt, false},
 		{"bench_slot_max_minutes", "longest hold of the exclusive benchmark slot in minutes; other workers' builds wait meanwhile; 0 = default 20", knobInt, false},
+		{"bg_command_max_hours", "safety ceiling of a command running in the background, in hours; its owner is warned before; 0 = default 4", knobInt, false},
+		{"bg_hang_minutes", "background command without history: minutes with no output and almost no CPU before a factual alert to its worker (nothing is stopped); 0 = default 10", knobInt, false},
+		{"bg_hang_min_minutes", "lowest silence threshold learned from a command's history, in minutes; 0 = default 2", knobInt, false},
+		{"bg_busy_minutes", "background command without history: minutes of high CPU with no output before an alert (nothing is stopped); 0 = default 30", knobInt, false},
+		{"bg_quiet_factor", "silence threshold of a command with history = this factor x the p90 of its longest silences; empty = default 3", knobText, false},
+		{"bg_idle_cpu_percent", "below this CPU (% of one core) a background command's processes count as idle; empty = default 2", knobText, false},
+		{"bg_busy_cpu_percent", "at or above this CPU (% of one core) they count as busy; empty = default 50", knobText, false},
+		{"bg_anomaly_factor", "a command running longer than max(factor x median, p90) of its history is reported as unusually long; empty = default 2", knobText, false},
+		{"bg_anomaly_min_runs", "complete past runs needed before a command's history is used; 0 = default 5", knobInt, false},
 		{"max_parallel_agents_per_provider", "optional cap per provider, provider=number separated by ';' (e.g. lmstudio=1; openrouter=4); empty = none", knobText, true},
 		{"task_model", "worker model/host for task delegation (\"model\" or \"provider/model\"; empty = coordinator's model)", knobText, true},
 		{"task_reasoning_effort", "worker thinking level; empty = inherit main model", knobText, true},
@@ -255,6 +264,9 @@ func knobValue(c *config.TomlConfig, key string) (value, source, raw string) {
 		return intKnob(c.AutoResumePerDay, strconv.Itoa(agent.DefaultAutoResumePerDay))
 	case "bench_slot_max_minutes":
 		return intKnob(c.BenchSlotMaxMinutes, strconv.Itoa(int(agent.DefaultBenchSlotMaxHold/time.Minute)))
+	case "bg_command_max_hours", "bg_hang_minutes", "bg_hang_min_minutes", "bg_busy_minutes", "bg_anomaly_min_runs",
+		"bg_quiet_factor", "bg_idle_cpu_percent", "bg_busy_cpu_percent", "bg_anomaly_factor":
+		return bgKnob(c, key)
 	case "max_parallel_agents_per_provider":
 		if len(c.MaxParallelAgentsPerProvider) == 0 {
 			return "default (none)", "default", ""
@@ -492,6 +504,10 @@ func knobDefault(key string) string {
 		return strconv.Itoa(agent.DefaultAutoResumePerDay)
 	case "bench_slot_max_minutes":
 		return strconv.Itoa(int(agent.DefaultBenchSlotMaxHold / time.Minute))
+	case "bg_command_max_hours", "bg_hang_minutes", "bg_hang_min_minutes", "bg_busy_minutes", "bg_anomaly_min_runs",
+		"bg_quiet_factor", "bg_idle_cpu_percent", "bg_busy_cpu_percent", "bg_anomaly_factor":
+		_, _, def := bgKnobFields(&config.TomlConfig{}, key)
+		return def
 	case "workdir_max_age_days":
 		return strconv.Itoa(config.DefaultWorkdirMaxAgeDays)
 	default:

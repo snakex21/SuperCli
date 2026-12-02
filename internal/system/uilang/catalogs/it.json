@@ -935,6 +935,7 @@
   "tui.status.memoryOff": "Memoria disattivata",
   "app.onboarding.login_failed": "Accesso a ChatGPT non riuscito: %v\nSi prosegue senza configurazione — esegui /login in SuperCli per riprovare.\n",
   "tui.worker.name": "Sottoagente %s",
+  "tui.worker.bg_usual": "di solito ~%d min",
   "tui.cost_source.manual": "Prezzo manuale",
   "tui.cost_source.free": "Servizio gratuito",
   "tui.cost_source.local": "Runtime locale",

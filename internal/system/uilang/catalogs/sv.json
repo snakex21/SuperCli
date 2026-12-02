@@ -87,6 +87,7 @@
   "tui.action_workers.title": "Hjälpagenter",
   "app.onboarding.login_failed": "Inloggningen till ChatGPT misslyckades: %v\nFortsätter utan konfiguration — kör /login i SuperCli för att försöka igen.\n",
   "tui.worker.name": "Hjälpagent %s",
+  "tui.worker.bg_usual": "vanligtvis ~%d min",
   "tui.actions_render.2ac463151e": "Åtgärdscenter",
   "tui.actions_render.80e7b49c59": "Din konversation och ditt utkast finns kvar när du kommer tillbaka.",
   "tui.actions_render.a96cd43c0d": "↑↓ välj · ←→ kategori · Enter öppna",
