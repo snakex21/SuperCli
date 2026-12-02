@@ -504,6 +504,15 @@ func (c *Command) cpuShareLocked(window time.Duration, t time.Time) (float64, bo
 	return 100 * float64(last.cpu-base.cpu) / float64(span), true
 }
 
+// coversLocked reports whether the CPU samples span enough of window to
+// judge it: the whole window, or at least five minutes of it.
+func (c *Command) coversLocked(window time.Duration, t time.Time) bool {
+	if !c.cpuKnown || len(c.samples) < 2 {
+		return false
+	}
+	return t.Sub(c.samples[0].at) >= min(window, 5*time.Minute)
+}
+
 // Tick runs one watchdog round (the ticker calls it; tests call it directly).
 func (c *Command) Tick() {
 	c.sample()
@@ -524,14 +533,17 @@ func (c *Command) Tick() {
 		delete(c.alerts, EventHung)
 		delete(c.alerts, EventBusy)
 	}
-	if quiet >= th.HangQuiet && !c.alerts[EventHung] {
+	// CPU is judged only over a window the samples cover (a command just
+	// promoted has seconds of samples); where CPU cannot be measured at all,
+	// silence alone is reported, saying so.
+	if quiet >= th.HangQuiet && !c.alerts[EventHung] && (!c.cpuKnown || c.coversLocked(th.HangQuiet, t)) {
 		share, known := c.cpuShareLocked(th.HangQuiet, t)
 		if !known || share < cfg.IdleCPUPercent {
 			c.alerts[EventHung], c.quietMark = true, c.lastOutput
 			fire = append(fire, Event{Kind: EventHung, Cmd: c, Text: c.alertTextLocked(EventHung, t, cfg)})
 		}
 	}
-	if quiet >= th.BusyQuiet && !c.alerts[EventBusy] && !c.alerts[EventHung] {
+	if quiet >= th.BusyQuiet && !c.alerts[EventBusy] && !c.alerts[EventHung] && c.coversLocked(th.BusyQuiet, t) {
 		if share, known := c.cpuShareLocked(th.BusyQuiet, t); known && share >= cfg.BusyCPUPercent {
 			c.alerts[EventBusy], c.quietMark = true, c.lastOutput
 			fire = append(fire, Event{Kind: EventBusy, Cmd: c, Text: c.alertTextLocked(EventBusy, t, cfg)})

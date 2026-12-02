@@ -370,3 +370,21 @@ func readFile(path string) (string, error) {
 	data, err := os.ReadFile(path)
 	return string(data), err
 }
+
+// A command that was silent in the foreground for a long time is not judged
+// on its first seconds of CPU samples after moving to the background.
+func TestNoHangVerdictOnSecondsOfSamples(t *testing.T) {
+	clk, procs := setup(t, DefaultConfig())
+	c := Begin(Spec{Tool: "ctx_execute", Pattern: "x", Display: "x"})
+	clk.advance(30 * time.Minute) // silent foreground wait
+	rec := &recorder{}
+	c.Promote(rec.notify, rec.kill)
+	step(c, clk, procs, time.Minute, 0)
+	if len(rec.kinds()) != 0 {
+		t.Fatalf("verdict on a minute of samples: %v", rec.kinds())
+	}
+	step(c, clk, procs, 5*time.Minute, 0)
+	if rec.find(EventHung) == nil {
+		t.Fatalf("no hang alert once five minutes were sampled: %v", rec.kinds())
+	}
+}
