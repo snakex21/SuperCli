@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"supercli/internal/system/cmdhistory"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -453,6 +454,7 @@ func (e *Engine) sessionStore() (*session.Store, error) {
 			return nil, fmt.Errorf("billing migration: %w", err)
 		}
 		housekeeping.Start(store)
+		cmdhistory.Attach(store) // tool-call duration history
 		// The opt-in automatic work-folder cleanup skips while this
 		// engine has a running/created worker or an active chat.
 		housekeeping.SetWorkdirBusy(e.workdirBusy)

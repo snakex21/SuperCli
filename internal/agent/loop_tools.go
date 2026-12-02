@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"runtime"
 	"strings"
+	"supercli/internal/system/cmdhistory"
 	"sync"
 	"time"
 
@@ -724,6 +725,10 @@ func (l *Loop) invoke(ctx context.Context, tc llm.ToolCall, out chan<- Event) (r
 		}
 	}
 	l.recordPhase("tool:"+tc.Name, time.Since(execStart))
+	if !reused && !operationReplayed && !backgroundCommand {
+		// Duration history (sessions.db tool_call_timings): pure logging.
+		cmdhistory.Add(l.toolTimingRecord(ctx, tc.Name, tc.Arguments, execStart, time.Now(), res, err))
+	}
 	if invalidatesEvidence && err == nil && res.Err == nil && !operationReplayed && !reused {
 		// An effect (worker started/resumed, file change, command, goal
 		// update) is progress for the automatic wake-up cap.

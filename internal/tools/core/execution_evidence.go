@@ -25,6 +25,8 @@ type ExecutionEvidence struct {
 	OutputComplete  bool
 	Stdout          string
 	Stderr          string
+	// MaxQuiet is the longest stretch without output (duration history).
+	MaxQuiet time.Duration
 }
 
 // VerificationState is the small cached part of a goal that changes completion

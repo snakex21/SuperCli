@@ -171,8 +171,9 @@ func (r *Runner) Run(parent context.Context, req *Request) (*Result, error) {
 	stdout := core.NewHeadTailBuffer(captureStreamBytes/2, captureStreamBytes/2)
 	stderr := core.NewHeadTailBuffer(captureStreamBytes/2, captureStreamBytes/2)
 	activity := &outputActivity{last: time.Now()}
-	outText := processoutput.NewWriter(activityWriter{dst: stdout, act: activity})
-	errText := processoutput.NewWriter(activityWriter{dst: stderr, act: activity})
+	observer := liveObserverFrom(parent)
+	outText := processoutput.NewWriter(activityWriter{dst: stdout, act: activity, obs: observer})
+	errText := processoutput.NewWriter(activityWriter{dst: stderr, act: activity, obs: observer})
 	cmd.Stdout = outText
 	cmd.Stderr = errText
 	// A detached descendant may inherit a pipe after the command exits.
@@ -200,6 +201,9 @@ func (r *Runner) Run(parent context.Context, req *Request) (*Result, error) {
 	scopeMu.Unlock()
 	if runErr == nil {
 		childproc.Track(parent, cmd) // the worker's watchdog sees its own commands' CPU
+		if observer != nil {
+			observer.Started(cmd.Process.Pid)
+		}
 	}
 	var stallMu sync.Mutex
 	stalledLine := ""
@@ -231,6 +235,7 @@ func (r *Runner) Run(parent context.Context, req *Request) (*Result, error) {
 	cancelErr := cancellationCause
 	scopeMu.Unlock()
 	dur := r.Now().Sub(start).Milliseconds()
+	quiet := activity.maxQuiet(time.Now())
 
 	// ErrWaitDelay specifically means a successful process exit followed by
 	// an inherited pipe that never closed. Do not report a failed command or
@@ -280,6 +285,7 @@ func (r *Runner) Run(parent context.Context, req *Request) (*Result, error) {
 		Completed:       cancelErr == nil && stalled == "" && (runErr == nil || errors.As(runErr, &exited)),
 		ExitCode:        result.ExitCode, OutputComplete: !result.OutputIncomplete && !result.TruncatedStdout && !result.TruncatedStderr,
 		Stdout: result.Stdout, Stderr: result.Stderr,
+		MaxQuiet: quiet,
 	}
 	if len(result.Stdout) > maxOut*1024 || len(result.Stderr) > maxErr*1024 {
 		retained := *result

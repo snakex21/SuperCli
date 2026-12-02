@@ -279,6 +279,9 @@ func (s *Store) migrate() error {
 	if err := s.ensureTableColumn("prompt_queue", "attachments_json", "TEXT NOT NULL DEFAULT '[]'"); err != nil {
 		return err
 	}
+	if err := s.migrateToolTimings(); err != nil {
+		return fmt.Errorf("tool timings: %w", err)
+	}
 	if err := s.migrateRawBillingUsage(context.Background()); err != nil {
 		return err
 	}

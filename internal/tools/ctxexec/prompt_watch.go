@@ -25,6 +25,9 @@ type outputActivity struct {
 	mu   sync.Mutex
 	last time.Time
 	tail []byte
+	// maxGap is the longest silence between writes so far (the duration
+	// history learns how quiet a command normally is).
+	maxGap time.Duration
 }
 
 func (a *outputActivity) note(p []byte) {
@@ -32,7 +35,11 @@ func (a *outputActivity) note(p []byte) {
 		return
 	}
 	a.mu.Lock()
-	a.last = time.Now()
+	now := time.Now()
+	if gap := now.Sub(a.last); gap > a.maxGap {
+		a.maxGap = gap
+	}
+	a.last = now
 	a.tail = append(a.tail, p...)
 	if len(a.tail) > promptTailBytes {
 		a.tail = append(a.tail[:0], a.tail[len(a.tail)-promptTailBytes:]...)
@@ -46,13 +53,24 @@ func (a *outputActivity) snapshot() (string, time.Duration) {
 	return string(a.tail), time.Since(a.last)
 }
 
+// maxQuiet is the longest silence of the run, including the one before end.
+func (a *outputActivity) maxQuiet(end time.Time) time.Duration {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return max(a.maxGap, end.Sub(a.last))
+}
+
 type activityWriter struct {
 	dst io.Writer
 	act *outputActivity
+	obs LiveObserver
 }
 
 func (w activityWriter) Write(p []byte) (int, error) {
 	w.act.note(p)
+	if w.obs != nil {
+		w.obs.Output(p)
+	}
 	return w.dst.Write(p)
 }
 

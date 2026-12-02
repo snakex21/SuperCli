@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"supercli/internal/system/cmdhistory"
 	"time"
 
 	"supercli/internal/account/usagecost"
@@ -41,6 +42,7 @@ func openSessionStack(dataDir, sessionID, home, model string, billingConfigs ...
 		}
 	}
 	housekeeping.Start(sessStore)
+	cmdhistory.Attach(sessStore) // tool-call duration history
 	// Record a sessions row for this live session so it carries a
 	// cwd (the Writer only touches the messages table). This is what
 	// lets /resume filter sessions to the current project.
