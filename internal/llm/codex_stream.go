@@ -37,6 +37,7 @@ func (p *CodexProvider) Complete(ctx context.Context, msgs []Message, tools []To
 	var standardPrimary, standardFallback codexRequest
 	var err error
 	hasImageFallback := false
+	fastNote := "" // fast mode on, but the catalog no longer lists the tier
 	if standardResponses {
 		standardPrimary, err = assembleCodexRequestWithEffort(reqModel, msgs, tools, visionAttempt, effort)
 		if err != nil {
@@ -78,6 +79,7 @@ func (p *CodexProvider) Complete(ctx context.Context, msgs []Message, tools []To
 					imageFallback = withCodexServiceTier(imageFallback, CodexFastServiceTier)
 				}
 			}
+			fastNote = codexFastUnavailableNote(reqModel)
 		}
 	}
 	if p.cfg.StandardResponsesAPI {
@@ -156,6 +158,9 @@ func (p *CodexProvider) Complete(ctx context.Context, msgs []Message, tools []To
 			case <-ctx.Done():
 			}
 		}
+		if fastNote != "" {
+			notify(Delta{Notice: fastNote})
+		}
 		var capState *responsesOutputCap
 		if defaultCap {
 			capState = &responsesOutputCap{model: reqModel, sent: outputCap}
@@ -205,6 +210,7 @@ func (p *CodexProvider) doWithAuthCap(ctx context.Context, cancel context.Cancel
 		return nil, err
 	}
 	effortRetried := false
+	tierRetried := false
 	refreshed := false
 	visionRetried := false
 	zenRemapped := false
@@ -237,7 +243,7 @@ func (p *CodexProvider) doWithAuthCap(ctx context.Context, cancel context.Cancel
 			// codex-rs routes a conversation to one cache shard via the
 			// session_id header (same value as body prompt_cache_key).
 			req.Header.Set("session_id", codexPromptCacheKey(ctx))
-			if bytes.Contains(body, []byte(`"service_tier":"`+CodexFastServiceTier+`"`)) {
+			if hasCodexServiceTier(body) {
 				req.Header.Set("x-codex-routing-hint", codexRoutingHint(zenEffectiveModel(p.cfg.BackendURL, p.cfg.Model), CodexFastServiceTier))
 			}
 		}
@@ -273,6 +279,20 @@ func (p *CodexProvider) doWithAuthCap(ctx context.Context, cancel context.Cancel
 			access, err = p.cfg.Tokens.Refresh(ctx)
 			if err != nil {
 				return nil, fmt.Errorf("codex auth expired and refresh failed: %w", err)
+			}
+			continue
+		}
+		// Fast mode refused (the priority tier is not available for the
+		// model): retry once without service_tier and the routing hint,
+		// remember it for this process and tell the user once.
+		if !tierRetried && hasCodexServiceTier(body) && isCodexServiceTierRejection(resp.StatusCode, respBody) {
+			tierRetried = true
+			body = withoutCodexServiceTier(body)
+			if len(imageFallback) > 0 {
+				imageFallback = withoutCodexServiceTier(imageFallback)
+			}
+			if note := codexFastRejected(zenEffectiveModel(p.cfg.BackendURL, p.cfg.Model)); note != "" && notify != nil {
+				notify(Delta{Notice: note})
 			}
 			continue
 		}

@@ -538,6 +538,7 @@
   "app.fast.unsupported": "Hızlı mod %s için kullanılamıyor: yalnızca kataloğu öncelikli katmanı sunan Codex modellerinde vardır.",
   "app.fast.on": "%s için hızlı mod açık: daha hızlı yanıtlar, ancak planınızın kullanım sınırlarını daha hızlı tüketir.",
   "app.fast.off": "%s için hızlı mod kapalı.",
+  "app.fast.unavailable": "Hızlı mod %s için kullanılamıyor; onsuz devam ediliyor.",
   "tui.setting_task_max_minutes.label": "Alt ajan zaman bütçesi (dakika)",
   "tui.setting_task_max_minutes.desc": "Bir alt ajan çalıştırmasının isteğe bağlı zaman bütçesi, dakika olarak. Ulaşıldığında alt ajan duraklatılır (hata değil) ve devam ettirilebilir. Boş = kapalı.",
   "tui.model_workers.paused_budget": "duraklatıldı – bütçe",

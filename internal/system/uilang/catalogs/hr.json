@@ -534,6 +534,7 @@
   "app.fast.unsupported": "Brzi način nije dostupan za %s: imaju ga samo Codex modeli čiji katalog nudi prioritetnu razinu.",
   "app.fast.on": "Brzi način uključen za %s: brži odgovori, ali brže troši ograničenja korištenja vašeg plana.",
   "app.fast.off": "Brzi način isključen za %s.",
+  "app.fast.unavailable": "Brzi način nije dostupan za %s; nastavlja se bez njega.",
   "tui.setting_task_max_minutes.label": "Vremenski budžet podagenta (minute)",
   "tui.setting_task_max_minutes.desc": "Neobavezni vremenski budžet jednog izvođenja podagenta, u minutama. Kad se dosegne, podagent se pauzira (nije pogreška) i može se nastaviti. Prazno = isključeno.",
   "tui.model_workers.paused_budget": "pauzirano – budžet",

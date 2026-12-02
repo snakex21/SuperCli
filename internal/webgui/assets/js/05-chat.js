@@ -989,8 +989,10 @@ function renderWorkers(workers) {
     row._icon.className = "task-center-index worker-state " + state;
     var icon = active ? "●" : "✓";
     if (row._icon.textContent !== icon) row._icon.textContent = icon;
-    var title = workerLabel(worker.id) + (worker.model ? " · " + worker.model : "");
+    var title = workerLabel(worker.id) + (worker.model ? " · " + worker.model : "") + (worker.fast ? " ⚡" : "");
     if (row._title.textContent !== title) row._title.textContent = title;
+    var fastTitle = worker.fast ? t("model.fastOn") : "";
+    if (row._title.title !== fastTitle) row._title.title = fastTitle;
     var meta = workerMetaText(worker, state);
     if (row._meta.textContent !== meta) row._meta.textContent = meta;
     row._copy.title = worker.description || "";

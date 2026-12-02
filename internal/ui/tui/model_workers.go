@@ -14,6 +14,7 @@ type workerView struct {
 	id, agent, status, activity string
 	run                         int
 	firstCallID, parentCallID   string
+	fast                        bool // Codex fast mode on for the run's model (⚡)
 }
 
 func workerDisplayName(id string, languages ...string) string {
@@ -74,6 +75,9 @@ func (m *Model) updateWorkerView(e agent.WorkerProgressEvent) {
 	}
 	if e.Kind == "started" {
 		w.parentCallID = e.ParentCallID
+	}
+	if e.Model != "" {
+		w.fast = e.Fast
 	}
 	if e.Agent != "" {
 		w.agent = e.Agent
@@ -155,7 +159,11 @@ func (m Model) workerPanelLines() []string {
 		case "paused_loop":
 			state, icon, style = m.tr("tui.model_workers.paused_loop"), "⏸", m.palette.InputHint
 		}
-		line := fmt.Sprintf("%s %s · %s · %s", icon, workerDisplayName(w.id, m.language), w.agent, state)
+		name := workerDisplayName(w.id, m.language)
+		if w.fast {
+			name += " ⚡"
+		}
+		line := fmt.Sprintf("%s %s · %s · %s", icon, name, w.agent, state)
 		if w.activity != "" {
 			line += " · " + w.activity
 		}

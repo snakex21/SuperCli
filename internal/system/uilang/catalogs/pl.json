@@ -534,6 +534,7 @@
   "app.fast.unsupported": "Tryb szybki nie jest dostępny dla %s: mają go tylko modele Codex, których katalog oferuje priorytetową klasę obsługi.",
   "app.fast.on": "Tryb szybki włączony dla %s: szybsze odpowiedzi, ale szybciej zużywa limity Twojego planu.",
   "app.fast.off": "Tryb szybki wyłączony dla %s.",
+  "app.fast.unavailable": "Tryb szybki nie jest dostępny dla %s; kontynuuję bez niego.",
   "tui.setting_task_max_minutes.label": "Budżet czasu agenta pomocniczego (minuty)",
   "tui.setting_task_max_minutes.desc": "Opcjonalny budżet czasu jednego przebiegu agenta pomocniczego w minutach. Po jego osiągnięciu agent jest wstrzymany (to nie błąd) i można go kontynuować. Puste = wyłączone.",
   "tui.model_workers.paused_budget": "wstrzymany – budżet",

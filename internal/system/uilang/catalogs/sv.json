@@ -538,6 +538,7 @@
   "app.fast.unsupported": "Snabbläge är inte tillgängligt för %s: bara Codex-modeller vars katalog erbjuder prioritetsnivån har det.",
   "app.fast.on": "Snabbläge på för %s: snabbare svar, men det förbrukar planens användningsgränser snabbare.",
   "app.fast.off": "Snabbläge av för %s.",
+  "app.fast.unavailable": "Snabbläge är inte tillgängligt för %s; fortsätter utan det.",
   "tui.setting_task_max_minutes.label": "Tidsbudget för underagent (minuter)",
   "tui.setting_task_max_minutes.desc": "Valfri tidsbudget för en körning av en underagent, i minuter. När den nås pausas underagenten (inget fel) och kan fortsätta. Tomt = av.",
   "tui.model_workers.paused_budget": "pausad – budget",

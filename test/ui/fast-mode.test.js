@@ -71,3 +71,24 @@ test('clicking the switch posts the new state and re-renders from the reply', as
   assert.equal($('#fast-badge').hidden, false);
   assert.deepEqual(toasts, ['model.fastSavedOn']);
 });
+
+// A worker whose Codex model runs in fast mode shows ⚡ on its card label and
+// names fast mode in the tooltip; a later run without it drops the marker.
+const transcript = readSource(sourcePath(testDir, '../../internal/webgui/assets/js/04-transcript.js'), 'utf8');
+test('worker card shows ⚡ while its model runs in fast mode', () => {
+  function node(tag) { return {tag, children: [], title: '', textContent: '', parentNode: null,
+    appendChild(n) { this.children.push(n); n.parentNode = this; return n; }}; }
+  const w = {t: key => key, el: (tag, cls, text) => Object.assign(node(tag), {className: cls || '', textContent: text || ''})};
+  createSandbox(w);
+  runScript(transcript.slice(transcript.indexOf('function workerModelInfo'), transcript.indexOf('function addWorkerProgress')), w);
+  const row = {_tname: node('span')};
+  w.applyWorkerModelInfo(row, {model: 'gpt-x', reasoning_effort: 'none', fast: true});
+  assert.equal(row._modelLabel.textContent, 'gpt-x ⚡');
+  assert.ok(row.title.includes('model.fastOn'), row.title);
+  // A restored notification without the flag keeps what the run reported.
+  w.applyWorkerModelInfo(row, {model: 'gpt-x', reasoning_effort: 'none'});
+  assert.equal(row._modelLabel.textContent, 'gpt-x ⚡');
+  w.applyWorkerModelInfo(row, {model: 'gpt-x', reasoning_effort: 'none', fast: false});
+  assert.equal(row._modelLabel.textContent, 'gpt-x');
+  assert.equal(row.title, 'gpt-x');
+});

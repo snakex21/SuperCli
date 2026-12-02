@@ -534,6 +534,7 @@
   "app.fast.unsupported": "Kiirrežiim pole mudeli %s jaoks saadaval: see on ainult Codex-mudelitel, mille kataloog pakub prioriteetset taset.",
   "app.fast.on": "Kiirrežiim mudeli %s jaoks sees: kiiremad vastused, kuid kulutab sinu paketi limiite kiiremini.",
   "app.fast.off": "Kiirrežiim mudeli %s jaoks väljas.",
+  "app.fast.unavailable": "Kiirrežiim pole mudeli %s jaoks saadaval; jätkatakse ilma selleta.",
   "tui.setting_task_max_minutes.label": "Abiagendi ajaeelarve (minutid)",
   "tui.setting_task_max_minutes.desc": "Abiagendi ühe käivituse valikuline ajaeelarve minutites. Selle täitumisel peatatakse abiagent ajutiselt (see pole viga) ja seda saab jätkata. Tühi = väljas.",
   "tui.model_workers.paused_budget": "peatatud ajutiselt – eelarve",

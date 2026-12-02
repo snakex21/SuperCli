@@ -534,6 +534,7 @@
   "app.fast.unsupported": "Snelle modus is niet beschikbaar voor %s: alleen Codex-modellen waarvan de catalogus het prioriteitsniveau aanbiedt, hebben hem.",
   "app.fast.on": "Snelle modus aan voor %s: snellere antwoorden, maar verbruikt de gebruikslimieten van je abonnement sneller.",
   "app.fast.off": "Snelle modus uit voor %s.",
+  "app.fast.unavailable": "Snelle modus is niet beschikbaar voor %s; er wordt zonder doorgegaan.",
   "tui.setting_task_max_minutes.label": "Tijdbudget per subagent (minuten)",
   "tui.setting_task_max_minutes.desc": "Optioneel tijdbudget van één run van een subagent, in minuten. Wordt het bereikt, dan wordt de subagent gepauzeerd (geen fout) en kan hij worden voortgezet. Leeg = uit.",
   "tui.model_workers.paused_budget": "gepauzeerd – budget",

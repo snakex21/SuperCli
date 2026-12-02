@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"supercli/internal/llm"
+	"supercli/internal/system/uilang"
 )
 
 // ApplyLLMGlobals installs every process-global LLM setting that
@@ -55,6 +56,10 @@ func ApplyLLMGlobals(t TomlConfig, envTemperature *float64) {
 
 	// Codex fast mode per model (service_tier "priority").
 	llm.SetCodexFastModels(t.CodexFastModels)
+
+	// UI language of user-facing provider notices (e.g. fast mode
+	// unavailable); config.SetLanguage updates it on a switch.
+	llm.SetNoticeLanguage(uilang.Resolve(t.Language))
 
 	// Thinking soft switch (local Qwen /no_think): restore the
 	// persisted state; /think changes it at runtime. Default (nil) is

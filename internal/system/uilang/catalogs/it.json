@@ -534,6 +534,7 @@
   "app.fast.unsupported": "La modalità veloce non è disponibile per %s: ce l'hanno solo i modelli Codex il cui catalogo offre il livello prioritario.",
   "app.fast.on": "Modalità veloce attiva per %s: risposte più rapide, ma consuma più velocemente i limiti di utilizzo del tuo piano.",
   "app.fast.off": "Modalità veloce disattivata per %s.",
+  "app.fast.unavailable": "La modalità veloce non è disponibile per %s; si continua senza.",
   "tui.setting_task_max_minutes.label": "Budget di tempo del sottoagente (minuti)",
   "tui.setting_task_max_minutes.desc": "Budget di tempo facoltativo di un'esecuzione di un sottoagente, in minuti. Raggiunto il budget, il sottoagente va in pausa (non è un errore) e può continuare. Vuoto = disattivato.",
   "tui.model_workers.paused_budget": "in pausa – budget",

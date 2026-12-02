@@ -534,6 +534,7 @@
   "app.fast.unsupported": "Pikatila ei ole käytettävissä mallille %s: se on vain Codex-malleilla, joiden luettelo tarjoaa prioriteettitason.",
   "app.fast.on": "Pikatila päällä mallille %s: nopeammat vastaukset, mutta kuluttaa tilauksesi käyttörajoja nopeammin.",
   "app.fast.off": "Pikatila pois mallilta %s.",
+  "app.fast.unavailable": "Pikatila ei ole käytettävissä mallille %s; jatketaan ilman sitä.",
   "tui.setting_task_max_minutes.label": "Apuagentin aikabudjetti (minuuttia)",
   "tui.setting_task_max_minutes.desc": "Apuagentin yhden ajon valinnainen aikabudjetti minuutteina. Kun se täyttyy, apuagentti asetetaan tauolle (ei virhe) ja sitä voi jatkaa. Tyhjä = pois.",
   "tui.model_workers.paused_budget": "tauolla – budjetti",

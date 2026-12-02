@@ -538,6 +538,7 @@
   "app.fast.unsupported": "Modul rapid nu este disponibil pentru %s: îl au doar modelele Codex al căror catalog oferă nivelul prioritar.",
   "app.fast.on": "Mod rapid activat pentru %s: răspunsuri mai rapide, dar consumă mai repede limitele de utilizare ale planului tău.",
   "app.fast.off": "Mod rapid dezactivat pentru %s.",
+  "app.fast.unavailable": "Modul rapid nu este disponibil pentru %s; se continuă fără el.",
   "tui.setting_task_max_minutes.label": "Buget de timp al subagentului (minute)",
   "tui.setting_task_max_minutes.desc": "Buget de timp opțional al unei rulări a unui subagent, în minute. La atingerea lui, subagentul intră în pauză (nu este o eroare) și poate continua. Gol = dezactivat.",
   "tui.model_workers.paused_budget": "în pauză – buget",

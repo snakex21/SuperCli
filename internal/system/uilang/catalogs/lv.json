@@ -534,6 +534,7 @@
   "app.fast.unsupported": "Ātrais režīms nav pieejams modelim %s: tas ir tikai Codex modeļiem, kuru katalogs piedāvā prioritāro līmeni.",
   "app.fast.on": "Ātrais režīms ieslēgts modelim %s: ātrākas atbildes, bet ātrāk patērē jūsu plāna limitus.",
   "app.fast.off": "Ātrais režīms izslēgts modelim %s.",
+  "app.fast.unavailable": "Ātrais režīms modelim %s nav pieejams; turpina bez tā.",
   "tui.setting_task_max_minutes.label": "Palīgaģenta laika budžets (minūtes)",
   "tui.setting_task_max_minutes.desc": "Neobligāts viena palīgaģenta izpildes laika budžets minūtēs. To sasniedzot, palīgaģents tiek apturēts uz laiku (tā nav kļūda), un to var turpināt. Tukšs = izslēgts.",
   "tui.model_workers.paused_budget": "apturēts uz laiku – budžets",

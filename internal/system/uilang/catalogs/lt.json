@@ -534,6 +534,7 @@
   "app.fast.unsupported": "Greitasis režimas nepasiekiamas modeliui %s: jį turi tik Codex modeliai, kurių kataloge siūlomas prioritetinis lygis.",
   "app.fast.on": "Greitasis režimas įjungtas modeliui %s: greitesni atsakymai, bet greičiau naudoja jūsų plano limitus.",
   "app.fast.off": "Greitasis režimas išjungtas modeliui %s.",
+  "app.fast.unavailable": "Greitasis režimas modeliui %s nepasiekiamas; tęsiama be jo.",
   "tui.setting_task_max_minutes.label": "Pagalbinio agento laiko biudžetas (minutės)",
   "tui.setting_task_max_minutes.desc": "Pasirenkamas vieno pagalbinio agento vykdymo laiko biudžetas minutėmis. Jį pasiekus, agentas pristabdomas (tai ne klaida) ir jį galima tęsti. Tuščia = išjungta.",
   "tui.model_workers.paused_budget": "pristabdyta – biudžetas",

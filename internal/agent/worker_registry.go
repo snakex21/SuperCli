@@ -82,6 +82,7 @@ type Worker struct {
 	reasoningEffort   string
 	uiModel           string
 	uiReasoningEffort string
+	uiFast            bool // Codex fast mode on for uiModel
 
 	// progress is installed by AgentTool before the first run. It is immutable
 	// afterwards and emits best-effort UI events through the parent loop.
@@ -147,6 +148,7 @@ func (w *Worker) Stop() bool {
 type Snapshot struct {
 	WorkerModel     string
 	ReasoningEffort string
+	Fast            bool // the worker's model runs with Codex fast mode
 	ID              string
 	Agent           string
 	Description     string
@@ -194,6 +196,7 @@ func (w *Worker) Snapshot() Snapshot {
 		Model:           w.Model,
 		WorkerModel:     w.uiModel,
 		ReasoningEffort: w.uiReasoningEffort,
+		Fast:            w.uiFast,
 		Status:          w.Status,
 		CreatedAt:       w.CreatedAt,
 		UpdatedAt:       w.UpdatedAt,

@@ -1,6 +1,9 @@
 package config
 
-import "supercli/internal/system/uilang"
+import (
+	"supercli/internal/llm"
+	"supercli/internal/system/uilang"
+)
 
 // EnsureLanguage resolves the shared UI language and persists first-run
 // detection in the global portable config. A project config may override the
@@ -21,6 +24,8 @@ func SetLanguage(dataDir, cwd, language string) error {
 	if language == "" {
 		language = uilang.English
 	}
+	// Provider notices (llm) follow the chosen UI language at once.
+	llm.SetNoticeLanguage(language)
 	path, _ := FindTomlPaths(dataDir, cwd)
 	cfg, err := LoadToml(path)
 	if err != nil {

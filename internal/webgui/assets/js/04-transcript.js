@@ -1421,7 +1421,7 @@ function updateWorkerOverview(id, agentName, status, activity, row) {
   if (item && item.row === nextRow && item.run === nextRun && workerStatusTerminal(item.status) && nextStatus === "running") return;
   // One line: name · task title · current step (or the result) · total time.
   // The worker kind and model stay in the tooltip and the expanded card.
-  var label = workerLabel(id);
+  var label = workerLabel(id) + (nextRow && nextRow._workerFast ? " ⚡" : "");
   var detail = clip(humanTaskText((nextRow && nextRow._taskPrompt) || nextActivity), 140);
   var state = taskStatusLabel(nextStatus);
   var title = clip([id + (nextAgent ? " · " + nextAgent : ""), nextRow && nextRow._workerModelInfo, nextActivity].filter(Boolean).join(" · "), 400);
@@ -3202,6 +3202,10 @@ function applyWorkerRunTiming(row, worker, serverNow) {
   row._runStartMS = worker.run_started_at + offset;
   row._runEndMS = worker.run_ended_at > 0 ? worker.run_ended_at + offset : (workerStatusTerminal(row._taskStatus) ? row._runEndMS : 0);
   if (worker.model && !row._workerModel) row._workerModel = worker.model;
+  if (row._workerModel && "fast" in worker && !!worker.fast !== !!row._workerFast) {
+    row._workerFast = !!worker.fast;
+    applyWorkerModelInfo(row, {model: row._workerModel, reasoning_effort: row._workerEffort, fast: row._workerFast});
+  }
   renderWorkerRunMeta(row);
   var item = row._taskID && workerOverview[row._taskID];
   if (item && item.row === row) renderWorkerTotal(item);
@@ -4218,13 +4222,18 @@ function workerModelInfo(model, effort) {
 }
 function applyWorkerModelInfo(row, ev) {
   if (!ev.model) return;
+  if (ev.model !== row._workerModel || "fast" in ev) row._workerFast = !!ev.fast;
   row._workerModel = ev.model; row._workerEffort = ev.reasoning_effort;
-  row._workerModelInfo = workerModelInfo(ev.model, ev.reasoning_effort);
+  row._workerModelInfo = workerModelInfo(ev.model, ev.reasoning_effort) + workerFastSuffix(row);
   row.title = row._workerModelInfo;
   row._tname.title = row._workerModelInfo;
   if (!row._modelLabel || (row._modelLabel.parentNode && row._modelLabel.parentNode !== row._tname)) { row._modelLabel = el("small", "worker-model-info"); row._tname.appendChild(row._modelLabel); }
-  if (row._modelLabel.textContent !== row._workerModelInfo) row._modelLabel.textContent = row._workerModelInfo;
+  var shown = workerModelInfo(ev.model, ev.reasoning_effort) + (row._workerFast ? " ⚡" : "");
+  if (row._modelLabel.textContent !== shown) row._modelLabel.textContent = shown;
 }
+// Codex fast mode on the worker's model (same priority tier as the main
+// chat): ⚡ on its card and in the workers panel, the label in tooltips.
+function workerFastSuffix(row) { return row && row._workerFast ? " · ⚡ " + t("model.fastOn") : ""; }
 // The model (and reasoning) each worker's latest run used: a resumed run on
 // another model gets one "Model: old → new" line in its activity (the
 // worker takes the current worker settings at every run).
@@ -4293,7 +4302,7 @@ function addWorkerProgress(ev) {
     // Replayed starts must not rebuild the title/model label or task text.
     setTaskRowTitle(row, taskRowTitle(row, row._taskAgent, ev.id));
     row._tname.title = ev.id;
-    applyWorkerModelInfo(row, ev);
+    applyWorkerModelInfo(row, ev.model ? {model: ev.model, reasoning_effort: ev.reasoning_effort, fast: !!ev.fast} : ev);
     noteWorkerModelChange(row, ev);
     updateWorkerOverview(ev.id, row._taskAgent, "running", row._taskPrompt || ev.prompt, row);
     setTaskHint(row, row._taskPrompt || ev.prompt || "");
@@ -4306,7 +4315,7 @@ function addWorkerProgress(ev) {
     row._taskActivitySerial = (row._taskActivitySerial || 0) + 1;
     row.classList.remove("running");
     row.classList.add(row._taskStatus === "failed" ? "failed" : "done");
-    applyWorkerModelInfo(row, ev);
+    applyWorkerModelInfo(row, ev.model ? {model: ev.model, reasoning_effort: ev.reasoning_effort, fast: !!ev.fast} : ev);
     clearInterval(row._clock);
     row._clock = null;
     setRowClock(row, taskStatusLabel(ev.status), row._startedAtMS > 0 ? toolElapsed(row, ev.at) : null);

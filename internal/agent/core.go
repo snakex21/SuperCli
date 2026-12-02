@@ -231,6 +231,7 @@ type WorkerProgressEvent struct {
 	Partial         bool
 	Model           string
 	ReasoningEffort string
+	Fast            bool // Codex fast mode (priority tier) on for Model, as in the main chat
 	TaskID          string
 	Agent           string
 	Kind            string // started, tool_args, tool_call, tool_result, tool_progress, steering_delivered, steering_rejected, finished

@@ -534,6 +534,7 @@
   "app.fast.unsupported": "Fast mode is not available for %s: only Codex models whose catalog offers the priority tier have it.",
   "app.fast.on": "Fast mode on for %s: faster responses, but it uses your plan's usage limits faster.",
   "app.fast.off": "Fast mode off for %s.",
+  "app.fast.unavailable": "Fast mode is not available for %s; continuing without it.",
   "tui.setting_task_max_minutes.label": "Worker time budget (minutes)",
   "tui.setting_task_max_minutes.desc": "Optional time budget of one worker run, in minutes. Reaching it pauses the worker (not a failure); it can be continued. Empty = off.",
   "tui.model_workers.paused_budget": "paused – budget",

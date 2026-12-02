@@ -538,6 +538,7 @@
   "app.fast.unsupported": "Rýchly režim nie je dostupný pre %s: majú ho len modely Codex, ktorých katalóg ponúka prioritnú úroveň.",
   "app.fast.on": "Rýchly režim zapnutý pre %s: rýchlejšie odpovede, ale rýchlejšie čerpá limity vášho plánu.",
   "app.fast.off": "Rýchly režim vypnutý pre %s.",
+  "app.fast.unavailable": "Rýchly režim nie je pre %s dostupný; pokračuje sa bez neho.",
   "tui.setting_task_max_minutes.label": "Časový rozpočet pomocného agenta (minúty)",
   "tui.setting_task_max_minutes.desc": "Voliteľný časový rozpočet jedného behu pomocného agenta v minútach. Po jeho dosiahnutí sa agent pozastaví (nejde o chybu) a dá sa v ňom pokračovať. Prázdne = vypnuté.",
   "tui.model_workers.paused_budget": "pozastavené – rozpočet",

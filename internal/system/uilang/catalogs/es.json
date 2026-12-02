@@ -534,6 +534,7 @@
   "app.fast.unsupported": "El modo rápido no está disponible para %s: solo lo tienen los modelos de Codex cuyo catálogo ofrece el nivel prioritario.",
   "app.fast.on": "Modo rápido activado para %s: respuestas más rápidas, pero consume más rápido los límites de uso de tu plan.",
   "app.fast.off": "Modo rápido desactivado para %s.",
+  "app.fast.unavailable": "El modo rápido no está disponible para %s; se continúa sin él.",
   "tui.setting_task_max_minutes.label": "Presupuesto de tiempo del subagente (minutos)",
   "tui.setting_task_max_minutes.desc": "Presupuesto de tiempo opcional de una ejecución de un subagente, en minutos. Al alcanzarlo, el subagente queda en pausa (no es un fallo) y puede continuar. Vacío = desactivado.",
   "tui.model_workers.paused_budget": "en pausa – presupuesto",

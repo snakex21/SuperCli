@@ -534,6 +534,7 @@
   "app.fast.unsupported": "Der Schnellmodus ist für %s nicht verfügbar: nur Codex-Modelle, deren Katalog die Prioritätsstufe anbietet, haben ihn.",
   "app.fast.on": "Schnellmodus für %s an: schnellere Antworten, verbraucht aber die Nutzungslimits deines Plans schneller.",
   "app.fast.off": "Schnellmodus für %s aus.",
+  "app.fast.unavailable": "Der Schnellmodus ist für %s nicht verfügbar; es geht ohne ihn weiter.",
   "tui.setting_task_max_minutes.label": "Zeitbudget pro Worker (Minuten)",
   "tui.setting_task_max_minutes.desc": "Optionales Zeitbudget eines Worker-Laufs in Minuten. Wird es erreicht, wird der Worker pausiert (kein Fehler) und kann fortgesetzt werden. Leer = aus.",
   "tui.model_workers.paused_budget": "pausiert – Budget",

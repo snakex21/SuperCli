@@ -534,6 +534,7 @@
   "app.fast.unsupported": "Hurtig tilstand er ikke tilgængelig for %s: kun Codex-modeller, hvis katalog tilbyder prioritetsniveauet, har den.",
   "app.fast.on": "Hurtig tilstand slået til for %s: hurtigere svar, men den bruger din plans forbrugsgrænser hurtigere.",
   "app.fast.off": "Hurtig tilstand slået fra for %s.",
+  "app.fast.unavailable": "Hurtig tilstand er ikke tilgængelig for %s; fortsætter uden.",
   "tui.setting_task_max_minutes.label": "Tidsbudget for underagent (minutter)",
   "tui.setting_task_max_minutes.desc": "Valgfrit tidsbudget for én kørsel af en underagent, i minutter. Når det nås, sættes underagenten på pause (ikke en fejl) og kan fortsættes. Tom = slået fra.",
   "tui.model_workers.paused_budget": "sat på pause – budget",

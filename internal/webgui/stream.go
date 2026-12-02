@@ -21,7 +21,8 @@ type wireEvent struct {
 	Type            string          `json:"type"`
 	QueuePaused     bool            `json:"queue_paused,omitempty"`
 	ReasoningEffort string          `json:"reasoning_effort,omitempty"`
-	At              int64           `json:"at,omitempty"` // Server event time in Unix milliseconds; retained on replay.
+	Fast            bool            `json:"fast,omitempty"` // worker_progress: Codex fast mode on for the worker's model
+	At              int64           `json:"at,omitempty"`   // Server event time in Unix milliseconds; retained on replay.
 	// Text carries assistant message chunks (type "message") and
 	// reflection/marker text.
 	Text string `json:"text,omitempty"`
@@ -133,7 +134,7 @@ func toWireEvent(ev agent.Event) (wireEvent, bool) {
 		// the agent kind, Status the outcome, Output the short summary.
 		return wireEvent{Type: "worker", ID: e.TaskID, Name: e.Agent, Status: e.Status, Output: e.Summary, Text: e.Text, Run: e.Run, WorkerActivity: e.WorkerActivity}, true
 	case agent.WorkerProgressEvent:
-		return wireEvent{Type: "worker_progress", ID: e.TaskID, Name: e.Agent, Kind: e.Kind, Model: e.Model, ReasoningEffort: e.ReasoningEffort,
+		return wireEvent{Type: "worker_progress", ID: e.TaskID, Name: e.Agent, Kind: e.Kind, Model: e.Model, ReasoningEffort: e.ReasoningEffort, Fast: e.Fast,
 			DetailHandle: e.DetailHandle, Partial: e.Partial,
 			CallID: e.CallID, Tool: e.Tool, Args: e.Args, Output: e.Output, Err: e.Err,
 			ParentCallID: e.ParentCallID, Run: e.Run, Prompt: e.Prompt, Status: e.Status, Images: e.Images, Bytes: e.Bytes}, true

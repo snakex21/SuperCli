@@ -170,3 +170,163 @@ func TestCodexFastModelsList(t *testing.T) {
 		t.Fatalf("after off = %v", got)
 	}
 }
+
+// fastCompleteNotices runs one turn and returns its notices; the turn must
+// succeed.
+func fastCompleteNotices(t *testing.T, p Provider) []string {
+	t.Helper()
+	ch, err := p.Complete(context.Background(), []Message{{Role: RoleUser, Content: "hi"}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var notices []string
+	for d := range ch {
+		if d.Err != nil {
+			t.Fatalf("stream: %v", d.Err)
+		}
+		if d.Notice != "" {
+			notices = append(notices, d.Notice)
+		}
+	}
+	return notices
+}
+
+// A backend that refuses the priority tier (catalog still lists it): the
+// request is retried once without service_tier and the routing hint, the
+// user gets one localized note, and later requests omit the tier instead of
+// failing again. Mock backend only.
+func TestCodexFastModeRejectedFallsBackOnce(t *testing.T) {
+	var mu sync.Mutex
+	var bodies []string
+	var hints []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/models"):
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = io.WriteString(w, `{"models":[{"slug":"tier-refused","visibility":"list","supported_reasoning_levels":[{"effort":"medium"}],
+				"service_tiers":[{"id":"priority","name":"Fast","description":"2x speed, increased usage"}]}]}`)
+		case strings.HasSuffix(r.URL.Path, "/responses"):
+			body, _ := io.ReadAll(r.Body)
+			mu.Lock()
+			bodies = append(bodies, string(body))
+			hints = append(hints, r.Header.Get("x-codex-routing-hint"))
+			mu.Unlock()
+			if strings.Contains(string(body), `"service_tier"`) {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = io.WriteString(w, `{"error":{"message":"The requested service tier 'priority' is not available for this model.","param":"service_tier","code":"unsupported_value"}}`)
+				return
+			}
+			codexSSE(w,
+				`{"type":"response.output_text.delta","delta":"ok"}`,
+				`{"type":"response.completed","response":{"usage":{"input_tokens":1,"output_tokens":1,"total_tokens":2}}}`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	tokens := &fakeTokens{access: "test-token", accountID: "test-account"}
+	models, err := ListCodexModels(context.Background(), CodexCatalogConfig{BackendURL: srv.URL, Tokens: tokens})
+	if err != nil {
+		t.Fatal(err)
+	}
+	RegisterCodexModels(NewCapabilityRegistry(), "codex", srv.URL, models)
+	oldLang := NoticeLanguage()
+	SetNoticeLanguage("pl")
+	t.Cleanup(func() { SetNoticeLanguage(oldLang) })
+	withFastModels(t)
+	SetCodexFastMode("tier-refused", true)
+	p, err := NewCodex(CodexConfig{BackendURL: srv.URL, Model: "tier-refused", Tokens: tokens})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	notices := fastCompleteNotices(t, p)
+	mu.Lock()
+	if len(bodies) != 2 {
+		t.Fatalf("requests = %d, want the refused one plus one retry", len(bodies))
+	}
+	if !strings.Contains(bodies[0], `"service_tier":"priority"`) || hints[0] == "" {
+		t.Fatalf("first request should carry fast mode: %s / %q", bodies[0], hints[0])
+	}
+	if strings.Contains(bodies[1], "service_tier") || hints[1] != "" {
+		t.Fatalf("retry still carries fast mode: %s / %q", bodies[1], hints[1])
+	}
+	var retry map[string]any
+	if err := json.Unmarshal([]byte(bodies[1]), &retry); err != nil || retry["model"] != "tier-refused" {
+		t.Fatalf("retry body = %s (%v)", bodies[1], err)
+	}
+	mu.Unlock()
+	if len(notices) != 1 || !strings.Contains(notices[0], "Tryb szybki nie jest dostępny dla tier-refused") {
+		t.Fatalf("notices = %q, want one Polish fast-mode note", notices)
+	}
+	if state := ProviderFastModeState(p); state.Supported || state.On {
+		t.Fatalf("after the refusal fast mode must read unavailable: %+v", state)
+	}
+
+	// Next turn: no tier, no second refusal, no repeated note.
+	notices = fastCompleteNotices(t, p)
+	mu.Lock()
+	if len(bodies) != 3 || strings.Contains(bodies[2], "service_tier") || hints[2] != "" {
+		t.Fatalf("later request: %d bodies, last %s / %q", len(bodies), bodies[len(bodies)-1], hints[len(hints)-1])
+	}
+	mu.Unlock()
+	if len(notices) != 0 {
+		t.Fatalf("the note must be shown once, got %q", notices)
+	}
+}
+
+// Fast mode on for a model whose catalog no longer lists the priority tier:
+// the request goes without it and the user is told once.
+func TestCodexFastModeCatalogDroppedTierNotesOnce(t *testing.T) {
+	backend := &mockCodexBackend{}
+	srv := backend.server(t)
+	tokens := &fakeTokens{access: "test-token", accountID: "test-account"}
+	models, err := ListCodexModels(context.Background(), CodexCatalogConfig{BackendURL: srv.URL, Tokens: tokens})
+	if err != nil {
+		t.Fatal(err)
+	}
+	RegisterCodexModels(NewCapabilityRegistry(), "codex", srv.URL, models)
+	oldLang := NoticeLanguage()
+	SetNoticeLanguage("en")
+	t.Cleanup(func() { SetNoticeLanguage(oldLang) })
+	withFastModels(t)
+	SetCodexFastMode("no-tiers", true)
+	p, err := NewCodex(CodexConfig{BackendURL: srv.URL, Model: "no-tiers", Tokens: tokens})
+	if err != nil {
+		t.Fatal(err)
+	}
+	notices := fastCompleteNotices(t, p)
+	_, header, raw := backend.last(t)
+	if strings.Contains(raw, "service_tier") || header.Get("x-codex-routing-hint") != "" {
+		t.Fatalf("a model without the tier sent it: %s", raw)
+	}
+	if len(notices) != 1 || !strings.Contains(notices[0], "Fast mode is not available for no-tiers") {
+		t.Fatalf("notices = %q", notices)
+	}
+	if again := fastCompleteNotices(t, p); len(again) != 0 {
+		t.Fatalf("note repeated: %q", again)
+	}
+}
+
+func TestCodexServiceTierRejectionAndStrip(t *testing.T) {
+	if !isCodexServiceTierRejection(400, []byte(`{"error":{"param":"service_tier"}}`)) {
+		t.Fatal("400 naming service_tier is a tier rejection")
+	}
+	for _, c := range []struct {
+		status int
+		body   string
+	}{{401, `service_tier`}, {429, `service_tier`}, {500, `service_tier`}, {400, `{"error":"bad reasoning effort"}`}} {
+		if isCodexServiceTierRejection(c.status, []byte(c.body)) {
+			t.Fatalf("%d %s is not a tier rejection", c.status, c.body)
+		}
+	}
+	body := withCodexServiceTier([]byte(`{"model":"m","stream":true}`), CodexFastServiceTier)
+	if got := string(withoutCodexServiceTier(body)); got != `{"model":"m","stream":true}` {
+		t.Fatalf("strip = %s", got)
+	}
+	mid := []byte(`{"service_tier":"priority","model":"m"}`)
+	if got := withoutCodexServiceTier(mid); hasCodexServiceTier(got) {
+		t.Fatalf("strip (not last) = %s", got)
+	}
+}

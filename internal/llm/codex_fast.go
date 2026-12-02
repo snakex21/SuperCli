@@ -1,10 +1,15 @@
 package llm
 
 import (
+	"bytes"
 	"encoding/json"
+	"net/http"
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
+
+	"supercli/internal/system/uilang"
 )
 
 // Codex "fast mode" (Tryb szybki). OpenAI's Codex CLI (codex-rs) sends
@@ -38,6 +43,13 @@ var codexFast struct {
 	on      map[string]bool             // model slug -> fast mode wanted
 	support map[string]CodexServiceTier // model slug -> its priority tier
 	known   map[string]bool             // catalog seen for the slug
+	// rejected: the backend refused the priority tier for the slug in this
+	// process; fast mode is treated as unavailable until the user switches
+	// it on again (codexFastRejected).
+	rejected map[string]bool
+	// noted: the "fast mode unavailable" note was already shown for the
+	// slug, so a model that lost the tier says so once, not every step.
+	noted map[string]bool
 }
 
 func codexFastKey(model string) string { return strings.ToLower(strings.TrimSpace(model)) }
@@ -76,6 +88,9 @@ func SetCodexFastMode(model string, on bool) []string {
 	if k != "" {
 		if on {
 			codexFast.on[k] = true
+			// An explicit switch-on tries the tier again.
+			delete(codexFast.rejected, k)
+			delete(codexFast.noted, k)
 		} else {
 			delete(codexFast.on, k)
 		}
@@ -109,8 +124,9 @@ func setCodexServiceTiers(model string, tiers []CodexServiceTier) {
 func CodexFastSupport(model string) (CodexServiceTier, bool) {
 	codexFast.RLock()
 	defer codexFast.RUnlock()
-	t, ok := codexFast.support[codexFastKey(model)]
-	return t, ok
+	k := codexFastKey(model)
+	t, ok := codexFast.support[k]
+	return t, ok && !codexFast.rejected[k]
 }
 
 // CodexFastActive: fast mode is on for model and the model supports it.
@@ -119,7 +135,7 @@ func CodexFastActive(model string) bool {
 	defer codexFast.RUnlock()
 	k := codexFastKey(model)
 	_, supported := codexFast.support[k]
-	return supported && codexFast.on[k]
+	return supported && codexFast.on[k] && !codexFast.rejected[k]
 }
 
 // FastModeState is the fast-mode control of the active model.
@@ -160,4 +176,104 @@ func withCodexServiceTier(body []byte, tier string) []byte {
 // codexRoutingHint is codex-rs's x-codex-routing-hint value for a tier.
 func codexRoutingHint(model, tier string) string {
 	return "model=" + model + ";tier=" + tier
+}
+
+// codexFastUnavailableNote returns the one-time note for a model that has
+// fast mode on but whose catalog no longer lists the priority tier (the
+// request goes out without it); "" otherwise or once already shown.
+func codexFastUnavailableNote(model string) string {
+	k := codexFastKey(model)
+	codexFast.Lock()
+	defer codexFast.Unlock()
+	if k == "" || !codexFast.on[k] || !codexFast.known[k] {
+		return ""
+	}
+	if _, supported := codexFast.support[k]; supported && !codexFast.rejected[k] {
+		return ""
+	}
+	return codexFastNoteLocked(k, model)
+}
+
+// codexFastRejected records that the backend refused the priority tier for
+// model, so later requests omit it, and returns the note to show (once).
+func codexFastRejected(model string) string {
+	k := codexFastKey(model)
+	if k == "" {
+		return ""
+	}
+	codexFast.Lock()
+	defer codexFast.Unlock()
+	if codexFast.rejected == nil {
+		codexFast.rejected = map[string]bool{}
+	}
+	codexFast.rejected[k] = true
+	return codexFastNoteLocked(k, model)
+}
+
+func codexFastNoteLocked(k, model string) string {
+	if codexFast.noted[k] {
+		return ""
+	}
+	if codexFast.noted == nil {
+		codexFast.noted = map[string]bool{}
+	}
+	codexFast.noted[k] = true
+	return uilang.Format(NoticeLanguage(), "app.fast.unavailable", model)
+}
+
+// isCodexServiceTierRejection: a client error (not auth, not rate limit)
+// whose body names the service tier - the backend does not offer the
+// priority tier for this model (any more).
+func isCodexServiceTierRejection(status int, body []byte) bool {
+	if status < 400 || status >= 500 || status == http.StatusUnauthorized || status == http.StatusTooManyRequests {
+		return false
+	}
+	low := bytes.ToLower(body)
+	return bytes.Contains(low, []byte("service_tier")) || bytes.Contains(low, []byte("service tier")) ||
+		(bytes.Contains(low, []byte(CodexFastServiceTier)) && bytes.Contains(low, []byte("tier")))
+}
+
+// hasCodexServiceTier reports whether a request body carries fast mode.
+func hasCodexServiceTier(body []byte) bool {
+	return bytes.Contains(body, []byte(`"service_tier":"`+CodexFastServiceTier+`"`))
+}
+
+// withoutCodexServiceTier removes service_tier from a request body.
+func withoutCodexServiceTier(body []byte) []byte {
+	if !hasCodexServiceTier(body) {
+		return body
+	}
+	if out := bytes.Replace(body, []byte(`,"service_tier":"`+CodexFastServiceTier+`"`), nil, 1); !hasCodexServiceTier(out) {
+		return out
+	}
+	var req map[string]json.RawMessage
+	if err := json.Unmarshal(body, &req); err != nil {
+		return body
+	}
+	delete(req, "service_tier")
+	out, err := json.Marshal(req)
+	if err != nil {
+		return body
+	}
+	return out
+}
+
+// noticeLanguage is the UI language of provider notices meant for the user
+// (config language; config.SetLanguage keeps it current).
+var noticeLanguage atomic.Value
+
+// SetNoticeLanguage sets the UI language of user-facing provider notices.
+func SetNoticeLanguage(language string) {
+	if language = uilang.Normalize(language); language != "" {
+		noticeLanguage.Store(language)
+	}
+}
+
+// NoticeLanguage returns the UI language of provider notices (English when
+// never set).
+func NoticeLanguage() string {
+	if v, ok := noticeLanguage.Load().(string); ok && v != "" {
+		return v
+	}
+	return uilang.English
 }

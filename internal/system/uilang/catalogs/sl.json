@@ -538,6 +538,7 @@
   "app.fast.unsupported": "Hitri način za %s ni na voljo: imajo ga le modeli Codex, katerih katalog ponuja prednostno raven.",
   "app.fast.on": "Hitri način vklopljen za %s: hitrejši odgovori, a hitreje porablja omejitve uporabe vašega paketa.",
   "app.fast.off": "Hitri način izklopljen za %s.",
+  "app.fast.unavailable": "Hitri način za %s ni na voljo; nadaljuje se brez njega.",
   "tui.setting_task_max_minutes.label": "Časovni proračun pomočnika (minute)",
   "tui.setting_task_max_minutes.desc": "Neobvezen časovni proračun enega zagona pomočnika v minutah. Ko je dosežen, se pomočnik začasno ustavi (ni napaka) in ga je mogoče nadaljevati. Prazno = izklopljeno.",
   "tui.model_workers.paused_budget": "zaustavljeno začasno – proračun",

@@ -39,6 +39,8 @@ type webWorker struct {
 	// end 0 while it runs): the GUI's total working time.
 	RunStartedAt int64 `json:"run_started_at,omitempty"`
 	RunEndedAt   int64 `json:"run_ended_at,omitempty"`
+	// Fast: the worker's model runs with Codex fast mode (⚡ on its card).
+	Fast bool `json:"fast"`
 	// Liveness of a running worker (server epoch ms; 0 when idle): its
 	// current phase ("model" or "tool"), since when, the latest observable
 	// progress and the running tool's live progress line.
@@ -61,7 +63,7 @@ func workerDTO(s agent.Snapshot) webWorker {
 		Status: s.Status, LastError: s.LastError, TokensIn: s.TokensIn,
 		TokensOut: s.TokensOut, Steps: s.Steps, ToolNames: s.ToolNames,
 		Run: s.Runs, UpdatedAt: s.UpdatedAt.UnixMilli(), Activity: activity,
-		Session: s.SessionID, Review: s.Review,
+		Session: s.SessionID, Review: s.Review, Fast: s.Fast,
 	}
 	if !s.RunStartedAt.IsZero() {
 		dto.RunStartedAt = s.RunStartedAt.UnixMilli()
