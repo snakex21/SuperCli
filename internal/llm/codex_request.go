@@ -39,9 +39,12 @@ type codexItemEv struct {
 }
 
 type codexRespMeta struct {
-	Usage  *codexUsage   `json:"usage,omitempty"`
-	Error  *codexError   `json:"error,omitempty"`
-	Output []codexItemEv `json:"output,omitempty"`
+	// ServiceTier is the tier the backend reports it served the response
+	// on (Responses API response.service_tier), when it says.
+	ServiceTier string        `json:"service_tier,omitempty"`
+	Usage       *codexUsage   `json:"usage,omitempty"`
+	Error       *codexError   `json:"error,omitempty"`
+	Output      []codexItemEv `json:"output,omitempty"`
 	// IncompleteDetails is set on response.incomplete (e.g. max_output_tokens).
 	IncompleteDetails *struct {
 		Reason string `json:"reason"`

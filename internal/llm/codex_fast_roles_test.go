@@ -2,6 +2,12 @@ package llm
 
 import (
 	"context"
+	"io"
+	"log"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
 	"testing"
 )
 
@@ -97,3 +103,62 @@ func TestCodexFastModePerRoleOnTheWire(t *testing.T) {
 		t.Error("a worker purpose must keep task_fast_mode")
 	}
 }
+
+// A fast request leaves a log line with the sent tier and role and one with
+// the tier the backend reports serving it on (no tokens, no bodies).
+func TestCodexFastModeLogLines(t *testing.T) {
+	var buf strings.Builder
+	var mu sync.Mutex
+	old := log.Writer()
+	log.SetOutput(writerFunc(func(p []byte) (int, error) { mu.Lock(); defer mu.Unlock(); return buf.Write(p) }))
+	t.Cleanup(func() { log.SetOutput(old) })
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/models"):
+			_, _ = io.WriteString(w, `{"models":[{"slug":"log-fast","visibility":"list","supported_reasoning_levels":[{"effort":"medium"}]}]}`)
+		case strings.HasSuffix(r.URL.Path, "/responses"):
+			w.Header().Set("X-Served-Tier", "priority")
+			codexSSE(w, `{"type":"response.output_text.delta","delta":"ok"}`,
+				`{"type":"response.completed","response":{"service_tier":"priority","usage":{"input_tokens":1,"output_tokens":1,"total_tokens":2}}}`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	tokens := &fakeTokens{access: "secret-test-token", accountID: "test-account"}
+	models, err := ListCodexModels(context.Background(), CodexCatalogConfig{BackendURL: srv.URL, Tokens: tokens})
+	if err != nil {
+		t.Fatal(err)
+	}
+	RegisterCodexModels(NewCapabilityRegistry(), "codex", srv.URL, models)
+	on := true
+	withFastRoles(t, map[string]*bool{FastRoleTask: &on})
+	p, err := NewCodex(CodexConfig{BackendURL: srv.URL, Model: "log-fast", Tokens: tokens})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ch, err := p.Complete(WithPurpose(context.Background(), PurposeTask), []Message{{Role: RoleUser, Content: "hi"}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range ch {
+	}
+	mu.Lock()
+	got := buf.String()
+	mu.Unlock()
+	for _, want := range []string{
+		"codex fast mode: sent service_tier=priority model=log-fast role=task; http 200; tier headers: [X-Served-Tier=priority]",
+		"codex fast mode: response service_tier=priority model=log-fast role=task",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("log lacks %q:\n%s", want, got)
+		}
+	}
+	if strings.Contains(got, "secret-test-token") {
+		t.Fatal("token in the log")
+	}
+}
+
+type writerFunc func([]byte) (int, error)
+
+func (f writerFunc) Write(p []byte) (int, error) { return f(p) }

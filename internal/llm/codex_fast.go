@@ -483,3 +483,36 @@ func NoticeLanguage() string {
 	}
 	return uilang.English
 }
+
+// logCodexFastSent records (supercli*.log, no tokens or bodies) that a
+// request went out with service_tier "priority", its role and the response
+// headers that name a tier or priority, if the backend sends any - so the
+// user can check fast mode on a real account.
+func logCodexFastSent(ctx context.Context, model string, status int, header http.Header) {
+	var tierHeaders []string
+	for name, values := range header {
+		low := strings.ToLower(name)
+		if strings.Contains(low, "tier") || strings.Contains(low, "priority") || strings.Contains(low, "processing") {
+			tierHeaders = append(tierHeaders, name+"="+strings.Join(values, ","))
+		}
+	}
+	sort.Strings(tierHeaders)
+	log.Printf("codex fast mode: sent service_tier=%s model=%s role=%s; http %d; tier headers: %v",
+		CodexFastServiceTier, model, codexFastRoleName(ctx), status, tierHeaders)
+}
+
+// logCodexFastServed records the tier the backend reports in the finished
+// response (response.service_tier; "" = not reported) for a fast request.
+func logCodexFastServed(ctx context.Context, model, served string) {
+	if served == "" {
+		served = "(not reported)"
+	}
+	log.Printf("codex fast mode: response service_tier=%s model=%s role=%s", served, model, codexFastRoleName(ctx))
+}
+
+func codexFastRoleName(ctx context.Context) string {
+	if role := CodexFastRole(ctx); role != "" {
+		return role
+	}
+	return "main"
+}

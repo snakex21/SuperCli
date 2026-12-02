@@ -251,6 +251,9 @@ func (p *CodexProvider) doWithAuthCap(ctx context.Context, cancel context.Cancel
 		if err != nil {
 			return nil, wrapStreamError("http", err)
 		}
+		if resp.StatusCode/100 == 2 && hasCodexServiceTier(body) {
+			logCodexFastSent(ctx, p.cfg.Model, resp.StatusCode, resp.Header)
+		}
 		if resp.StatusCode/100 == 2 {
 			// The ChatGPT backend stamps usage limits on the headers
 			// of every 200 — refresh the HUD snapshot here (no extra
@@ -509,6 +512,9 @@ func (p *CodexProvider) streamCodexSSEWithInput(ctx context.Context, r io.Reader
 				return
 			}
 		case "response.completed", "response.incomplete":
+			if ev.Response != nil && !p.cfg.StandardResponsesAPI && CodexFastActiveContext(ctx, p.cfg.Model) {
+				logCodexFastServed(ctx, p.cfg.Model, ev.Response.ServiceTier)
+			}
 			// response.incomplete is a normal terminal event when the output
 			// budget or a content filter cut the answer short. Keep its text,
 			// tool calls and usage and report the truncation, instead of
