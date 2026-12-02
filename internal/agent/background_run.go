@@ -21,6 +21,9 @@ type backgroundRun struct {
 	published uint64
 	accepted  uint64
 	changed   chan struct{}
+	// eager: a background command published a notification (alert,
+	// check-in) that must wake a waiting run before all work ended.
+	eager bool
 }
 
 func backgroundRunFrom(ctx context.Context) *backgroundRun {
@@ -77,6 +80,21 @@ func (r *backgroundRun) publishReport() {
 	r.mu.Unlock()
 }
 
+// nudge wakes a waiting run for a report published while work is still
+// active (a background command's alert or check-in).
+func (r *backgroundRun) nudge() {
+	if r == nil {
+		return
+	}
+	r.mu.Lock()
+	r.eager = true
+	if r.changed != nil {
+		close(r.changed)
+	}
+	r.changed = make(chan struct{})
+	r.mu.Unlock()
+}
+
 // One event-driven wait coalesces the outstanding reports. It never queries a
 // worker, consumes a model call while waiting or races conversation mutation.
 func (r *backgroundRun) wait(ctx context.Context, observed uint64, waiting func()) (bool, error) {
@@ -89,9 +107,10 @@ func (r *backgroundRun) wait(ctx context.Context, observed uint64, waiting func(
 			return false, err
 		}
 		r.mu.Lock()
-		active, published, changed := r.active, r.published, r.changed
+		active, published, changed, eager := r.active, r.published, r.changed, r.eager
+		r.eager = false
 		r.mu.Unlock()
-		if active == 0 {
+		if active == 0 || (eager && published > observed) {
 			return published > observed, nil
 		}
 		if !announced && waiting != nil {

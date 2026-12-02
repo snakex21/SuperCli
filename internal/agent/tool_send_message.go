@@ -386,6 +386,9 @@ func runWorkerLoopLocked(ctx context.Context, w *Worker, prompt string, workers 
 		}
 	}()
 	emit(WorkerProgressEvent{Kind: "started", Prompt: prompt, Status: "running"})
+	// The card lists the worker's background commands (runtime vs usual).
+	stopCommandView := watchWorkerCommands(w.ID, emit)
+	defer stopCommandView()
 
 	if w.Loop == nil {
 		w.setState(func(w *Worker) {
@@ -476,6 +479,8 @@ func runWorkerLoopLocked(ctx context.Context, w *Worker, prompt string, workers 
 			watchdog.toolDone()
 		case NetworkWaitEvent:
 			watchdog.networkWait(e.Waiting)
+		case DelegatedWaitEvent:
+			watchdog.delegatedWait(e.Waiting)
 		default:
 			watchdog.progress()
 		}

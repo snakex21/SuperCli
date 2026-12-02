@@ -495,14 +495,11 @@ func (l *Loop) invoke(ctx context.Context, tc llm.ToolCall, out chan<- Event) (r
 		}
 	}
 	raw := json.RawMessage(tc.Arguments)
-	backgroundCommand := false
-	if capped, ok := l.capCoordinatorCommand(tc.Name, raw); ok {
-		// A long coordinator command continues in the background after the
-		// foreground wait (coordinator_command_cap.go).
-		raw = capped
-		tc.Arguments = string(capped)
-		backgroundCommand = true
-	}
+	// Commands run under the background-command monitor: past their
+	// foreground wait they continue in the background instead of being
+	// killed (background_command.go).
+	commandPlan, monitored := l.planCommand(tc.Name, raw)
+	promoted := false
 	// Announce the call before execution. Long-running tools (most notably a
 	// synchronous task worker) must become visible to TUI/WebGUI while they are
 	// running, not only after Execute returns. ToolResultEvent remains the
@@ -585,12 +582,20 @@ func (l *Loop) invoke(ctx context.Context, tc llm.ToolCall, out chan<- Event) (r
 	}
 	// A heavy command of a worker waits while another worker of the
 	// conversation holds the bench slot (bench_slot.go).
+	var gateDone func()
 	if l.toolGate != nil {
 		done, gateErr := l.toolGate(ctx, tc, out)
 		if gateErr != nil {
 			return l.cancelledToolResult(tc, tools.Result{}, gateErr, false, out)
 		}
-		defer done()
+		// A command that moves to the background keeps its slot until it
+		// really ends.
+		gateDone = done
+		defer func() {
+			if !promoted {
+				done()
+			}
+		}()
 	}
 
 	// Per-tool timing under a "tool:<name>" phase key. Repeated calls
@@ -710,11 +715,12 @@ func (l *Loop) invoke(ctx context.Context, tc llm.ToolCall, out chan<- Event) (r
 		dispatchCtx = core.WithModelWindow(dispatchCtx, l.window())
 		dispatchCtx, stopProgress := withToolProgress(dispatchCtx, tc.ID, out)
 		defer stopProgress()
-		if backgroundCommand {
-			execRaw := raw
-			res, err = l.executeWithBackgroundFallback(dispatchCtx, commandText(tc.Arguments), func(c context.Context) (tools.Result, error) {
-				return l.registry.Execute(c, tc.Name, execRaw)
-			})
+		if monitored {
+			execRaw := commandPlan.args
+			res, err, promoted = l.executeCommand(ctx, dispatchCtx, toolCallInfo{name: tc.Name, args: tc.Arguments, originalArgs: tc.Arguments}, commandPlan,
+				func(c context.Context) (tools.Result, error) { return l.registry.Execute(c, tc.Name, execRaw) }, gateDone)
+		} else if tc.Name == commandMonitorToolName {
+			res, err = l.runCommandMonitor(ctx, raw)
 		} else if havePreparedInvocation {
 			// This invocation already accepted the arguments for its cache key.
 			// Reuse that preparation only; the current callback still performs
@@ -725,7 +731,7 @@ func (l *Loop) invoke(ctx context.Context, tc llm.ToolCall, out chan<- Event) (r
 		}
 	}
 	l.recordPhase("tool:"+tc.Name, time.Since(execStart))
-	if !reused && !operationReplayed && !backgroundCommand {
+	if !reused && !operationReplayed && !monitored {
 		// Duration history (sessions.db tool_call_timings): pure logging.
 		cmdhistory.Add(l.toolTimingRecord(ctx, tc.Name, tc.Arguments, execStart, time.Now(), res, err))
 	}
@@ -761,7 +767,7 @@ func (l *Loop) invoke(ctx context.Context, tc llm.ToolCall, out chan<- Event) (r
 	// the reason instead of the (potentially lying)
 	// tool output. Record identical-failure AFTER this so
 	// a verifier rewrite still counts as a failed attempt.
-	if err == nil && !reused {
+	if err == nil && !reused && !promoted {
 		tool, ok := l.registry.Get(tc.Name)
 		if ok {
 			res = tools.ApplyVerification(tools.Check{
@@ -822,7 +828,8 @@ func (l *Loop) invoke(ctx context.Context, tc llm.ToolCall, out chan<- Event) (r
 	if attributed.Err == nil {
 		attributed.Err = err
 	}
-	if !reused && !operationReplayed {
+	if !reused && !operationReplayed && !promoted {
+		// A handle of a command still running is no check result yet.
 		l.recordCheckResult(tc, attributed)
 		if attributed.Err == nil {
 			l.recordGoalTransition(tc)
@@ -874,7 +881,7 @@ func (l *Loop) invoke(ctx context.Context, tc llm.ToolCall, out chan<- Event) (r
 			}},
 		}
 	}
-	if !reused && !operationReplayed && isConcreteEvidenceTool(tc.Name) {
+	if !reused && !operationReplayed && !promoted && isConcreteEvidenceTool(tc.Name) {
 		l.toolEvidence.Store(true)
 		l.concreteFailure.Store(false)
 	}

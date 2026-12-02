@@ -14,6 +14,9 @@ import (
 type DescendantActivity struct {
 	CPU   time.Duration
 	Count int
+	// Memory is the summed working set in bytes (0 where unmeasured). It
+	// is a fact for load reports only; Count and CPU stay the fingerprint.
+	Memory uint64
 }
 
 // Descendants reads the activity of every descendant of this process.

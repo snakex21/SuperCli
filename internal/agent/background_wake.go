@@ -532,7 +532,7 @@ func (l *Loop) prepareWakeRoute() {
 	if l.autoResumeGranted() {
 		hint += autoResumeWakeHint()
 	}
-	l.implementationHintForRun = hint + l.unseenReportsHint() + reportStatusCheckHint + wakeUserGoal(l.Messages)
+	l.implementationHintForRun = hint + l.unseenReportsHint() + reportStatusCheckHint + wakeUserGoal(l.Messages) + machineLoadHint()
 	l.statusOnlyForRun = false
 	l.wakeTurnForRun = true
 	l.userPromptForRun = ""

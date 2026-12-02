@@ -117,6 +117,19 @@ type TomlConfig struct {
 	// BenchSlotMaxMinutes: hard maximum hold of a conversation's exclusive
 	// benchmark slot (0 = 20).
 	BenchSlotMaxMinutes int `toml:"bench_slot_max_minutes,omitzero"`
+	// Background commands (internal/system/bgcmd): a command past its
+	// foreground wait keeps running in the background. Its watchdog only
+	// reports facts to the model; code stops it only at the safety ceiling.
+	// Zero = built-in default (see bgcmd.DefaultConfig).
+	BgCommandMaxHours int     `toml:"bg_command_max_hours,omitzero"`
+	BgHangMinutes     int     `toml:"bg_hang_minutes,omitzero"`
+	BgHangMinMinutes  int     `toml:"bg_hang_min_minutes,omitzero"`
+	BgBusyMinutes     int     `toml:"bg_busy_minutes,omitzero"`
+	BgQuietFactor     float64 `toml:"bg_quiet_factor,omitzero"`
+	BgIdleCPUPercent  float64 `toml:"bg_idle_cpu_percent,omitzero"`
+	BgBusyCPUPercent  float64 `toml:"bg_busy_cpu_percent,omitzero"`
+	BgAnomalyFactor   float64 `toml:"bg_anomaly_factor,omitzero"`
+	BgAnomalyMinRuns  int     `toml:"bg_anomaly_min_runs,omitzero"`
 	// NetworkWaitMinutes: how long a model call waits for a lost network
 	// connection to return before a resumable network stop. 0 = 10 minutes.
 	NetworkWaitMinutes int `toml:"network_wait_minutes,omitzero"`

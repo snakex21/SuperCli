@@ -83,6 +83,9 @@ type workerWatchdog struct {
 	cancel context.CancelCauseFunc
 	last   atomic.Int64 // unix nanos of the last progress
 	paused atomic.Bool  // waiting for the network: its own limit applies
+	// waiting: the run's answer waits for its background commands; their
+	// own monitor (bgcmd) reports a hang to the model, nothing stops here.
+	waiting atomic.Bool
 	// queued counts tool calls waiting for another worker's bench slot:
 	// waiting there is not a stall.
 	queued atomic.Int32
@@ -164,6 +167,16 @@ func (d *workerWatchdog) networkWait(waiting bool) {
 	d.progress()
 }
 
+// delegatedWait marks the run waiting (no model call) for its background
+// commands or workers.
+func (d *workerWatchdog) delegatedWait(waiting bool) {
+	if d == nil {
+		return
+	}
+	d.waiting.Store(waiting)
+	d.progress()
+}
+
 func (d *workerWatchdog) check(now time.Time) {
 	if d.fired.Load() {
 		return
@@ -176,7 +189,7 @@ func (d *workerWatchdog) check(now time.Time) {
 		}
 		d.child, d.known = cur, true
 	}
-	if d.paused.Load() || d.queued.Load() > 0 {
+	if d.paused.Load() || d.waiting.Load() || d.queued.Load() > 0 {
 		d.progress()
 		return
 	}

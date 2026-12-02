@@ -54,6 +54,7 @@ func treeActivity(roots []uint32) (DescendantActivity, bool) {
 		if windows.GetProcessTimes(h, &creation, &exit, &kernel, &user) == nil {
 			out.CPU += filetimeDuration(kernel) + filetimeDuration(user)
 		}
+		out.Memory += workingSet(h)
 		windows.CloseHandle(h)
 	}
 	return out, true
@@ -61,4 +62,33 @@ func treeActivity(roots []uint32) (DescendantActivity, bool) {
 
 func filetimeDuration(ft windows.Filetime) time.Duration {
 	return time.Duration((int64(ft.HighDateTime)<<32 | int64(ft.LowDateTime)) * 100)
+}
+
+// processMemoryCounters mirrors PROCESS_MEMORY_COUNTERS.
+type processMemoryCounters struct {
+	Cb                         uint32
+	PageFaultCount             uint32
+	PeakWorkingSetSize         uintptr
+	WorkingSetSize             uintptr
+	QuotaPeakPagedPoolUsage    uintptr
+	QuotaPagedPoolUsage        uintptr
+	QuotaPeakNonPagedPoolUsage uintptr
+	QuotaNonPagedPoolUsage     uintptr
+	PagefileUsage              uintptr
+	PeakPagefileUsage          uintptr
+}
+
+var procGetProcessMemoryInfo = windows.NewLazySystemDLL("kernel32.dll").NewProc("K32GetProcessMemoryInfo")
+
+// workingSet is the process's resident memory in bytes (0 when unknown).
+func workingSet(h windows.Handle) uint64 {
+	if procGetProcessMemoryInfo.Find() != nil {
+		return 0
+	}
+	var c processMemoryCounters
+	c.Cb = uint32(unsafe.Sizeof(c))
+	if r, _, _ := procGetProcessMemoryInfo.Call(uintptr(h), uintptr(unsafe.Pointer(&c)), uintptr(c.Cb)); r == 0 {
+		return 0
+	}
+	return uint64(c.WorkingSetSize)
 }

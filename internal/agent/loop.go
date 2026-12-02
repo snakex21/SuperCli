@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"supercli/internal/system/bgcmd"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -1211,6 +1212,12 @@ func (l *Loop) run(ctx context.Context, prompt string, out chan<- Event) {
 	// A1: navigator + one-shot coordinator addons (preflight, verification).
 	// Runs inside the background goroutine so Run() returns immediately.
 	l.restoreDiscoveredTools(ctx)
+	if len(bgcmd.Running()) > 0 {
+		// Other commands run now: load facts and command status become
+		// discoverable (activated when a command of this run goes to the
+		// background).
+		l.ensureCommandMonitorTool()
+	}
 	if wake {
 		l.prepareWakeRoute()
 	} else {

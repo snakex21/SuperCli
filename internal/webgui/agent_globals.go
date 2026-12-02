@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"supercli/internal/agent"
+	"supercli/internal/system/bgcmd"
 	"supercli/internal/system/config"
 )
 
@@ -16,4 +17,6 @@ func ApplyAgentGlobals(tc config.TomlConfig) {
 	agent.SetWorkerTimeBudget(time.Duration(tc.TaskMaxMinutes) * time.Minute)
 	agent.SetAutoResume(tc.AutoResumeWorkersOn(), tc.AutoResumePerDay)
 	agent.SetBenchSlotMaxHold(time.Duration(tc.BenchSlotMaxMinutes) * time.Minute)
+	// Background-command monitor thresholds (bg_* settings).
+	bgcmd.Apply(tc, "")
 }

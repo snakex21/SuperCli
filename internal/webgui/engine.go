@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"supercli/internal/system/bgcmd"
 	"supercli/internal/system/cmdhistory"
 	"sync"
 	"sync/atomic"
@@ -455,6 +456,7 @@ func (e *Engine) sessionStore() (*session.Store, error) {
 		}
 		housekeeping.Start(store)
 		cmdhistory.Attach(store) // tool-call duration history
+		bgcmd.SetOutputDir(filepath.Join(e.dataDir, "bg-commands"))
 		// The opt-in automatic work-folder cleanup skips while this
 		// engine has a running/created worker or an active chat.
 		housekeeping.SetWorkdirBusy(e.workdirBusy)
