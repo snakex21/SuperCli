@@ -47,7 +47,7 @@ func settingsRowsFor(language string) []settingRow {
 		out = append(out, row)
 		for _, k := range config.LimitKnobs() {
 			if after[k.Group] == row.key {
-				out = append(out, settingRow{k.Key, textFor(language, "tui.setting_"+k.Key+".label"), textFor(language, "tui.setting_"+k.Key+".desc"), setInt, false})
+				out = append(out, settingRow{k.Key, textFor(language, k.CatalogKey("label")), textFor(language, k.CatalogKey("desc")), setInt, false})
 			}
 		}
 	}

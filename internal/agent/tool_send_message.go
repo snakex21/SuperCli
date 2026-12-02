@@ -354,6 +354,10 @@ func runWorkerLoopLocked(ctx context.Context, w *Worker, prompt string, workers 
 		if err := workers.startContinuation(w); err != nil {
 			return "", err
 		}
+		// Over the worker limit the follow-up waits for a free slot.
+		if err := workers.waitForSlot(ctx, w, nil); err != nil {
+			return "", err
+		}
 	}
 	w.setState(func(w *Worker) {
 		w.Status = "running"

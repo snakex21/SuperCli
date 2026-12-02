@@ -2,6 +2,7 @@ package webgui
 
 import (
 	"net/http"
+	"strings"
 	"testing"
 )
 
@@ -9,7 +10,7 @@ import (
 // variant are settings; the engine applies them to the worker registry.
 func TestParallelAgentsKnobs(t *testing.T) {
 	srv := newTestServer(t, false)
-	if k := findKnob(t, knobsGET(t, srv), "max_parallel_agents"); k.Value != "default (6)" || k.Source != "default" || k.Default != "6" {
+	if k := findKnob(t, knobsGET(t, srv), "max_parallel_agents"); !strings.HasPrefix(k.Value, "auto (") || k.Source != "default" || k.Default != "auto" {
 		t.Fatalf("default knob = %+v", k)
 	}
 	if rec := knobsPOST(t, srv, `{"key":"max_parallel_agents","value":"bez limitu"}`); rec.Code != http.StatusOK {

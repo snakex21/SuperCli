@@ -334,13 +334,32 @@ func (a *AgentTool) startBackgroundRun(parentCtx context.Context, w *Worker, pro
 		}
 		var handoff workerHandoff
 		var err error
-		if held {
+		// Over the worker limit the run first waits for a free slot; the
+		// card and the conversation's notices say so (worker_queue.go).
+		var waitErr error
+		if w.waitingForSlot() && w.registry != nil {
+			emit := w.progress
+			waitErr = w.registry.waitForSlot(ctx, w, func(running, limit int) {
+				slotProgress(emit, w, running, limit, true)
+				if parent != nil {
+					parent.emitNotice(WorkerQueuedNotice(w.ID, running, limit))
+				}
+			})
+			slotProgress(emit, w, 0, 0, false)
+		}
+		switch {
+		case waitErr != nil:
+			if held {
+				w.runMu.Unlock()
+			}
+			handoff, err = prepareWorkerHandoff(w, fmt.Sprintf("%s did not run: %v", w.ID, waitErr)), waitErr
+		case held:
 			ctx = llm.WithCallReason(ctx, llm.ReasonResume)
 			func() {
 				defer w.runMu.Unlock()
 				handoff, err = runWorkerInvocationHeld(ctx, w, prompt, nil, false)
 			}()
-		} else {
+		default:
 			handoff, err = runWorkerInvocation(ctx, w, prompt, nil)
 		}
 		err = workerRunLimitError(ctx, err, timeout, w.ID)

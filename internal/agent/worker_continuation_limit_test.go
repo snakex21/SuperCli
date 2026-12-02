@@ -14,39 +14,55 @@ import (
 	"supercli/internal/tools"
 )
 
-func TestSendMessageCannotBypassActiveWorkerLimit(t *testing.T) {
+// Over the worker limit a follow-up waits for a free slot instead of being
+// refused ("worker limit reached"); no model work happens while it waits.
+func TestSendMessageOverLimitWaitsForAFreeSlot(t *testing.T) {
+	saved := workerSlotPoll
+	workerSlotPoll = 2 * time.Millisecond
+	t.Cleanup(func() { workerSlotPoll = saved })
 	provider := &stubProvider{name: "fixture", scripts: [][]llm.Delta{{{Content: "continued", FinishReason: "stop"}}}}
 	loop := makeLoop(t, provider, tools.NewRegistry(), "")
 	workers := NewWorkerRegistry()
 	workers.maxActive = 1
 	worker := workers.Add("general", "completed research", loop)
 	markFinished(worker, "done", "retained report", "", time.Now())
-	before := worker.Snapshot()
-	history, _ := json.Marshal(loop.Messages)
 	active, err := workers.TryAdd("general", "active task", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	send := NewSendMessageTool(workers)
 	raw, _ := json.Marshal(map[string]string{"to": worker.ID, "message": "continue"})
-	result, err := send.execute(context.Background(), raw)
-	if err != nil || result.Err == nil || !strings.Contains(result.Err.Error(), "worker limit reached") {
-		t.Errorf("continuation bypassed the active limit: transport=%v result=%v", err, result.Err)
+	done := make(chan tools.Result, 1)
+	go func() {
+		result, err := send.execute(context.Background(), raw)
+		if err != nil {
+			result.Err = err
+		}
+		done <- result
+	}()
+	time.Sleep(30 * time.Millisecond)
+	if !worker.waitingForSlot() || atomic.LoadInt32(&provider.calls) != 0 {
+		t.Fatalf("follow-up over the limit: waiting=%v calls=%d", worker.waitingForSlot(), provider.calls)
 	}
-	currentHistory, _ := json.Marshal(loop.Messages)
-	if provider.calls != 0 || !reflect.DeepEqual(before, worker.Snapshot()) || string(history) != string(currentHistory) {
-		t.Errorf("rejected continuation consumed model work or changed retained state: calls=%d", provider.calls)
-	}
-	if t.Failed() {
-		return
+	select {
+	case r := <-done:
+		t.Fatalf("follow-up returned while the slot was taken: %v", r.Err)
+	default:
 	}
 	markFinished(active, "done", "finished", "", time.Now())
-	result, err = send.execute(context.Background(), raw)
-	if err != nil || result.Err != nil || provider.calls != 1 {
-		t.Fatalf("freed slot did not permit continuation: %v %v calls=%d", err, result.Err, provider.calls)
+	select {
+	case r := <-done:
+		if r.Err != nil || strings.Contains(r.Text, "worker limit reached") {
+			t.Fatalf("follow-up after the slot freed: %v", r.Err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("follow-up did not run when the slot freed")
 	}
-	if workers.Counts().Running != 0 || worker.Runs != 1 {
-		t.Fatal("successful continuation leaked its active slot")
+	if atomic.LoadInt32(&provider.calls) != 1 || worker.Snapshot().Runs != 1 {
+		t.Fatalf("calls=%d runs=%d", provider.calls, worker.Snapshot().Runs)
+	}
+	if workers.Counts().Running != 0 {
+		t.Fatal("a finished follow-up leaked its slot")
 	}
 }
 
@@ -78,6 +94,9 @@ func (p *continuationLimitProvider) Complete(ctx context.Context, _ []llm.Messag
 
 func TestSendMessageConcurrentContinuationsReserveDistinctSlots(t *testing.T) {
 	const total, cap = 16, 2
+	saved := workerSlotPoll
+	workerSlotPoll = 2 * time.Millisecond
+	t.Cleanup(func() { workerSlotPoll = saved })
 	release := make(chan struct{})
 	var once sync.Once
 	finish := func() { once.Do(func() { close(release) }) }
@@ -115,35 +134,30 @@ func TestSendMessageConcurrentContinuationsReserveDistinctSlots(t *testing.T) {
 			t.Fatal("admitted workers did not start")
 		}
 	}
-	for i := 0; i < total-cap; i++ {
-		select {
-		case result := <-outcomes:
-			if result.Err == nil || !strings.Contains(result.Err.Error(), "worker limit reached") {
-				t.Fatalf("expected immediate capacity refusal: %v", result.Err)
-			}
-		case <-ctx.Done():
-			t.Fatal("concurrent continuations bypassed the capacity limit or waited inside it")
-		}
-	}
+	// The others wait for a slot (none is refused, none runs yet).
+	time.Sleep(50 * time.Millisecond)
 	if got := provider.calls.Load(); got != cap {
 		t.Fatalf("model requests=%d want=%d", got, cap)
 	}
 	if got := workers.Counts().Running; got != cap {
 		t.Fatalf("active=%d want=%d", got, cap)
 	}
-	if _, err := workers.TryAdd("general", "new task", nil); err == nil {
-		t.Fatal("new task bypassed slots reserved by continuations")
+	if w, err := workers.TryAdd("general", "new task", nil); err != nil || !w.waitingForSlot() {
+		t.Fatalf("new task over slots reserved by continuations must wait: %v", err)
 	}
 	finish()
-	for i := 0; i < cap; i++ {
+	for i := 0; i < total; i++ {
 		select {
 		case result := <-outcomes:
 			if result.Err != nil {
 				t.Fatal(result.Err)
 			}
 		case <-ctx.Done():
-			t.Fatal("admitted worker did not release its slot")
+			t.Fatal("a waiting continuation never ran")
 		}
+	}
+	if got := provider.calls.Load(); got != total {
+		t.Fatalf("model requests=%d want=%d", got, total)
 	}
 	if got := workers.Counts().Running; got != 0 {
 		t.Fatalf("active slot leaked: %d", got)

@@ -20,8 +20,8 @@ func TestWorkerConcurrencyLimitsConfigurable(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := reg.TryAdd("code", "x", nil); err == nil || !strings.Contains(err.Error(), "max_parallel_agents") {
-		t.Fatalf("third worker over a cap of 2 = %v", err)
+	if w, err := reg.TryAdd("code", "x", nil); err != nil || !w.waitingForSlot() || !strings.Contains(reg.queuedFacts(w), "max_parallel_agents") {
+		t.Fatalf("third worker over a cap of 2 must wait for a slot: %v", err)
 	}
 	zero := 0
 	reg.SetConcurrencyLimits(&zero, nil)
@@ -30,9 +30,12 @@ func TestWorkerConcurrencyLimitsConfigurable(t *testing.T) {
 			t.Fatalf("unlimited refused worker %d: %v", i, err)
 		}
 	}
+	saved := autoMaxActive
+	autoMaxActive = func() int { return 5 }
+	t.Cleanup(func() { autoMaxActive = saved })
 	reg.SetConcurrencyLimits(nil, nil)
-	if max, _ := reg.ConcurrencyLimits(); max != DefaultMaxActiveWorkers {
-		t.Fatalf("reset to default = %d", max)
+	if max, _ := reg.ConcurrencyLimits(); max != 5 {
+		t.Fatalf("reset to auto = %d, want the auto value 5", max)
 	}
 }
 
@@ -43,8 +46,8 @@ func TestWorkerConcurrencyPerProvider(t *testing.T) {
 	if _, err := reg.TryAddFor("lmstudio", "code", "a", nil); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := reg.TryAddFor("LMSTUDIO", "code", "b", nil); err == nil || !strings.Contains(err.Error(), "lmstudio") {
-		t.Fatalf("second lmstudio worker = %v", err)
+	if w, err := reg.TryAddFor("LMSTUDIO", "code", "b", nil); err != nil || !w.waitingForSlot() || !strings.Contains(reg.queuedFacts(w), "lmstudio") {
+		t.Fatalf("second lmstudio worker must wait for a slot: %v", err)
 	}
 	for i := 0; i < 4; i++ {
 		if _, err := reg.TryAddFor("cloud", "code", "c", nil); err != nil {
@@ -57,7 +60,12 @@ func TestWorkerConcurrencyPerProvider(t *testing.T) {
 			w.setState(func(w *Worker) { w.Status = "done" })
 		}
 	}
-	if _, err := reg.TryAddFor("lmstudio", "code", "d", nil); err != nil {
+	for _, w := range reg.List() {
+		if w.Description == "b" {
+			w.setState(func(w *Worker) { w.Status = "stopped" })
+		}
+	}
+	if w, err := reg.TryAddFor("lmstudio", "code", "d", nil); err != nil || w.waitingForSlot() {
 		t.Fatalf("lmstudio slot not freed: %v", err)
 	}
 }

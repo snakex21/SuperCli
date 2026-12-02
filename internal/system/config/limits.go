@@ -17,6 +17,9 @@ type LimitKnob struct {
 	field func(*TomlConfig) *int
 }
 
+// CatalogKey is the TUI catalog key of the setting's label or desc.
+func (k LimitKnob) CatalogKey(part string) string { return "tui.setting_" + k.Key + "." + part }
+
 // Ptr returns the setting's field in c.
 func (k LimitKnob) Ptr(c *TomlConfig) *int { return k.field(c) }
 

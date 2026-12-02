@@ -1375,6 +1375,22 @@ function renderWorkerRunMeta(row) {
   node.hidden = false;
   setNodeText(node, parts.join(" · "));
 }
+function renderWorkerSlotWait(row, counts) {
+  if (!row || !row._body) return;
+  var node = row._slotNode;
+  if (counts === null) {
+    if (node) node.remove();
+    row._slotNode = null;
+    return;
+  }
+  if (!node || node.parentNode !== row._body) {
+    node = row._slotNode = el("div", "task-network-wait");
+    row._body.insertBefore(node, row._body.firstChild);
+  }
+  var fill = function () { setNodeText(node, t("task.waitingSlot") + (counts ? " (" + counts + ")" : "")); };
+  fill();
+  if (typeof registerLanguageRefresh === "function") registerLanguageRefresh(node, fill);
+}
 function renderWorkerNetworkWait(row, since) {
   if (!row || !row._body) return;
   clearInterval(row._networkTimer);
@@ -4327,6 +4343,12 @@ function addWorkerProgress(ev) {
     renderWorkerBgCommands(row, bgList);
     return true;
   }
+  if (ev.kind === "waiting_slot") {
+    // "waiting for a free slot (6/6)" while the worker limit is reached;
+    // cleared when it starts (worker_queue.go). No timer, no rebuild.
+    renderWorkerSlotWait(row, ev.status === "waiting" ? (ev.output || "") : null);
+    return true;
+  }
   if (ev.kind === "network_wait") {
     // "No connection — waiting for the network (0:42)…" on the card; the
     // worker is not failed while it waits. Cleared when the network is back.
@@ -4356,6 +4378,7 @@ function addWorkerProgress(ev) {
   }
   if (ev.kind === "finished") {
     renderWorkerNetworkWait(row, 0);
+    renderWorkerSlotWait(row, null);
     renderWorkerBgCommands(row, []);
     setTaskStatus(row, ev.status || "done");
     row._workerStatusUnconfirmed = false;

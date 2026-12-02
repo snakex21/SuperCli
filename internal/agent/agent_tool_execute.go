@@ -43,12 +43,8 @@ func (a *AgentTool) execute(ctx context.Context, args json.RawMessage) (tools.Re
 		return tools.Result{Err: fmt.Errorf("task: unknown agent %q (known: %s)", ar.Agent, strings.Join(a.Registry.Names(), ", "))}, nil
 	}
 
-	// Avoid repository preflight, backend probes and loop/schema setup for a
-	// task that cannot start. TryAdd still checks atomically after preparation,
-	// since another concurrent delegation may take a slot in the meantime.
-	if err := a.Workers.checkActiveLimit(a.workerProviderName(ar)); err != nil {
-		return tools.Result{Err: fmt.Errorf("task: %w", err)}, nil
-	}
+	// The worker limit never refuses a task: over it, the worker waits for a
+	// free slot (worker_queue.go).
 	if !ar.Advise {
 		// The configured worker model, without probing the backend.
 		configured := a.WorkerProvider
@@ -229,9 +225,8 @@ func (a *AgentTool) execute(ctx context.Context, args json.RawMessage) (tools.Re
 		workers = NewWorkerRegistry()
 		a.Workers = workers
 	}
-	// TryAdd enforces the global active-worker cap (see
-	// DefaultMaxActiveWorkers): failing fast here keeps the coordinator's
-	// turn moving instead of silently queueing behind a full pool.
+	// Over the worker limit TryAdd registers the worker waiting for a free
+	// slot; the coordinator is told so (worker_queue.go).
 	// The duplicate check and the registration are one step: parallel
 	// identical calls in one response must not both start.
 	a.startMu.Lock()
@@ -297,6 +292,15 @@ func (a *AgentTool) execute(ctx context.Context, args json.RawMessage) (tools.Re
 			workers.persist(w)
 			return tools.Result{Err: fmt.Errorf("task: %s did not start (background checkpoint binding): %w", w.ID, err)}, nil
 		}
+		if w.waitingForSlot() {
+			return tools.Result{Text: fmt.Sprintf(`<task-notification>
+<task-id>%s</task-id>
+<agent>%s</agent>
+<status>waiting_slot</status>
+<summary>%s</summary>
+<continuation>Results arrive automatically once it has run. Continue independent work, or end this response to wait. Do not restart this task.</continuation>
+</task-notification>`, w.ID, w.Agent, workers.queuedFacts(w))}, nil
+		}
 		return tools.Result{Text: fmt.Sprintf(`<task-notification>
 <task-id>%s</task-id>
 <agent>%s</agent>
@@ -306,6 +310,14 @@ func (a *AgentTool) execute(ctx context.Context, args json.RawMessage) (tools.Re
 </task-notification>`, w.ID, w.Agent, w.Agent)}, nil
 	}
 
+	if w.waitingForSlot() {
+		// Inline (no background runs here): the call waits for the slot.
+		if err := workers.waitForSlot(childCtx, w, func(running, limit int) {
+			a.ParentLoop.emitNotice(WorkerQueuedNotice(w.ID, running, limit))
+		}); err != nil {
+			return tools.Result{Err: fmt.Errorf("task: %s did not start: %w", w.ID, err)}, nil
+		}
+	}
 	handoff, err := runWorkerInvocation(childCtx, w, workerPrompt, nil)
 	if ctx.Err() == nil {
 		err = workerRunLimitError(childCtx, err, a.workerRunLimit(maxSteps), w.ID)

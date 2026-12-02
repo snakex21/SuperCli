@@ -17,8 +17,8 @@ func TestParseMaxParallelAgents(t *testing.T) {
 			t.Errorf("ParseMaxParallelAgents(%q) accepted", bad)
 		}
 	}
-	if EffectiveMaxParallelAgents(nil) != DefaultMaxParallelAgents || DefaultMaxParallelAgents != 6 {
-		t.Fatal("default must stay 6")
+	if n := EffectiveMaxParallelAgents(nil); n < 1 || n > 16 {
+		t.Fatalf("auto default = %d, want 1-16", n)
 	}
 	zero, nine, four := 0, 9, 4
 	if !ParallelAgentsHigh(&zero) || !ParallelAgentsHigh(&nine) || ParallelAgentsHigh(&four) || ParallelAgentsHigh(nil) {
@@ -53,5 +53,34 @@ func TestMergeKeepsParallelAgentSettings(t *testing.T) {
 	mergeToml(&dst, TomlConfig{MaxParallelAgents: &n, MaxParallelAgentsPerProvider: map[string]int{"lmstudio": 1}})
 	if dst.MaxParallelAgents == nil || *dst.MaxParallelAgents != 0 || dst.MaxParallelAgentsPerProvider["lmstudio"] != 1 {
 		t.Fatalf("merged = %+v", dst)
+	}
+}
+
+// The auto worker limit: half the threads, one worker per 2 GB of RAM,
+// between 2 and 16; halved after a recent 429, quartered after five.
+func TestAutoParallelAgentsFor(t *testing.T) {
+	const gb = 1 << 30
+	for _, tc := range []struct {
+		cores    int
+		mem      uint64
+		recent   int
+		expected int
+	}{
+		{16, 64 * gb, 0, 8},
+		{16, 8 * gb, 0, 4},
+		{4, 0, 0, 2},
+		{64, 512 * gb, 0, 16},
+		{16, 64 * gb, 1, 4},
+		{16, 64 * gb, 5, 2},
+		{2, 2 * gb, 9, 1},
+	} {
+		if got := AutoParallelAgentsFor(tc.cores, tc.mem, tc.recent); got != tc.expected {
+			t.Errorf("AutoParallelAgentsFor(%d, %d GB, %d) = %d, want %d", tc.cores, tc.mem/gb, tc.recent, got, tc.expected)
+		}
+	}
+	for _, v := range []string{"", "auto", "automatycznie", "default"} {
+		if p, err := ParseMaxParallelAgents(v); err != nil || p != nil {
+			t.Errorf("%q = %v %v, want auto (nil)", v, p, err)
+		}
 	}
 }

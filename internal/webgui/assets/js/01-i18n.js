@@ -141,6 +141,12 @@ var SYSTEM_TEXTS = [
   { key: "doctor.claudeSignedOut", re: /^Claude account is not signed in$/, args: [] },
   { key: "doctor.urlReachable", re: /^(\S+) · reachable$/, args: ["url"] },
   { key: "model.none", re: /^no model$/i, args: [] },
+  // Keep in sync with agent.WorkerQueuedNotice.
+  { key: "notice.workerQueued", re: /^(worker-\d+) is waiting for a free slot \((\d+) running, limit (\d+)\)$/, args: ["worker", "running", "max"] },
+  // Keep in sync with llm.FastUnavailableNotice.
+  { key: "notice.fastUnavailable", re: /^fast mode temporarily unavailable for (.+) until (\d\d:\d\d)$/, args: ["model", "time"] },
+  // Keep in sync with darwin's pool notice.
+  { key: "notice.darwinPoolCapped", re: /^darwin: requested pool size (\d+) is above the limit of (\d+); running \d+$/, args: ["n", "max"] },
   // Keep in sync with agent.benchWaitText.
   { key: "bench.waiting", re: /^waiting for the bench slot of (worker-\d+) \((\d+:\d\d)\)$/, args: ["worker", "time"] },
   // Keep in sync with agent.SleepPollNotice.

@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -316,7 +317,7 @@ func (m Model) settingValueSource(r settingRow, c *config.TomlConfig) (value, so
 		return m.intDisplay(c.TaskMaxMinutes, m.tr("tui.setting_value.5b63281580"))
 	case "max_parallel_agents":
 		if c.MaxParallelAgents == nil || *c.MaxParallelAgents < 0 {
-			return m.tr("tui.setting_value.1a9561da73") + strconv.Itoa(config.DefaultMaxParallelAgents) + ")", "default"
+			return fmt.Sprintf(m.tr("tui.setting_value.auto_parallel"), config.AutoParallelAgents()), "default"
 		}
 		if *c.MaxParallelAgents == 0 {
 			return m.tr("tui.setting_value.unlimited"), "manual"

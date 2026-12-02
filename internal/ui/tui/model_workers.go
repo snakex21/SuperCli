@@ -135,6 +135,12 @@ func (m *Model) updateWorkerView(e agent.WorkerProgressEvent) {
 	case "bg_commands":
 		w.bg = nil
 		_ = json.Unmarshal([]byte(e.Output), &w.bg)
+	case "waiting_slot":
+		// Worker limit reached: queued, not refused (agent/worker_queue.go).
+		w.status = "created"
+		if e.Status == "waiting" {
+			w.status = "waiting_slot"
+		}
 	case "finished":
 		w.status = e.Status
 		w.activity = ""
@@ -196,6 +202,8 @@ func (m Model) workerPanelLines() []string {
 			state, icon, style = m.tr("tui.model_workers.paused_budget"), "⏸", m.palette.InputHint
 		case "paused_loop":
 			state, icon, style = m.tr("tui.model_workers.paused_loop"), "⏸", m.palette.InputHint
+		case "waiting_slot":
+			state, icon, style = m.tr("tui.worker.queued"), "…", m.palette.InputHint
 		}
 		name := workerDisplayName(w.id, m.language)
 		if w.fast {

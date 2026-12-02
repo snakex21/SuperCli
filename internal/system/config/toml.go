@@ -354,7 +354,7 @@ type TomlConfig struct {
 	TaskMaxMinutes int `toml:"task_max_minutes,omitzero"`
 
 	// MaxParallelAgents caps how many delegated workers run at the same
-	// time. nil = built-in default (DefaultMaxParallelAgents); 0 = no limit.
+	// time. nil = auto (AutoParallelAgents: CPU, RAM, recent 429s); 0 = no limit.
 	// High values multiply cost and provider rate limits (HTTP 429), and a
 	// local LM Studio server answers one request at a time anyway.
 	MaxParallelAgents *int `toml:"max_parallel_agents,omitempty"`

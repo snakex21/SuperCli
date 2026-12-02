@@ -6,11 +6,12 @@ import (
 )
 
 // 1.0.37: "Max. parallel agents" in /settings: a number, 0 / "bez limitu"
-// = unlimited, empty = default 6; per-provider caps as provider=number.
+// = unlimited, empty = auto (shown with its current value); per-provider caps
+// as provider=number.
 func TestSettings_MaxParallelAgents(t *testing.T) {
 	m := newSettingsModel(t, "")
 	m = cursorForKey(m, "max_parallel_agents")
-	if v, src := m.settingValueSource(m.localizedSettingsRows()[m.menu.cursor], m.menu.settingsCfg); src != "default" || !strings.Contains(v, "6") {
+	if v, src := m.settingValueSource(m.localizedSettingsRows()[m.menu.cursor], m.menu.settingsCfg); src != "default" || !strings.Contains(v, "automatycznie (teraz ") {
 		t.Fatalf("default display = %q %q", v, src)
 	}
 	commit := func(in string) Model {

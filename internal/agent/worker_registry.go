@@ -83,6 +83,10 @@ type Worker struct {
 	uiModel           string
 	uiReasoningEffort string
 	uiFast            bool // Codex fast mode on for uiModel
+	// waitingSlot: the worker's run waits for a free slot (worker limit
+	// reached); it is not counted as active (worker_queue.go).
+	waitingSlot      bool
+	waitingSlotSince time.Time
 	// loopMark is the worker's progress (file changes / distinct results)
 	// at its last loop pause; resumes after loop pauses with the same mark
 	// share one cap (loop_escalation.go).
@@ -187,6 +191,8 @@ type Snapshot struct {
 	DiskFree, DiskUsed int64
 	// LoopMark: progress at the last loop pause ("" = none recorded).
 	LoopMark string
+	// WaitingSlot: queued until a worker slot frees (worker_queue.go).
+	WaitingSlot bool
 }
 
 // Snapshot returns the current reportable state. It takes stateMu (not
@@ -204,6 +210,7 @@ func (w *Worker) Snapshot() Snapshot {
 		ReasoningEffort: w.uiReasoningEffort,
 		Fast:            w.uiFast,
 		LoopMark:        w.loopMark,
+		WaitingSlot:     w.waitingSlot,
 		Status:          w.Status,
 		CreatedAt:       w.CreatedAt,
 		UpdatedAt:       w.UpdatedAt,
@@ -279,14 +286,12 @@ func (w *Worker) status() string {
 //     can say "evicted, here is what it did" instead of "unknown".
 //     Override: SUPERCLI_WORKER_RETENTION.
 //   - DefaultMaxActiveWorkers caps CONCURRENT active (created/running)
-//     workers. Workers write files and spawn processes; an unbounded
-//     fan-out from one over-eager coordinator turn can swamp a local
-//     host. There is no read/write worker distinction in the codebase
-//     (any worker with file tools may write), so this is a single
-//     global cap — a new task over the limit fails fast with a clear
-//     message instead of queueing (blocking inside a tool call would
-//     stall the coordinator's whole turn). Active workers are NEVER
-//     evicted. Override: SUPERCLI_MAX_ACTIVE_WORKERS.
+//     workers of a registry without settings. With settings the cap is
+//     max_parallel_agents, "auto" by default (CPU cores, RAM, recent
+//     429s). A new task or follow-up over the limit is queued, never
+//     refused: it waits for a free slot in the background
+//     (worker_queue.go). Active workers are NEVER evicted. Override:
+//     SUPERCLI_MAX_ACTIVE_WORKERS.
 const (
 	DefaultFinishedWorkerRetention = 20
 	DefaultMaxActiveWorkers        = 6
@@ -364,6 +369,7 @@ type WorkerRegistry struct {
 	// are guarded by mu.
 	retention      int
 	maxActive      int
+	autoMax        bool // max_parallel_agents unset: derived (autoMaxActive)
 	providerLimits map[string]int
 	// store persists resumable workers (worker_persist.go). Guarded by mu.
 	store WorkerStore
