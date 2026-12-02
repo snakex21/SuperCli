@@ -6,7 +6,9 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -14,6 +16,7 @@ import (
 	"time"
 
 	"supercli/internal/llm"
+	"supercli/internal/system/bgcmd"
 )
 
 type silentCommandProgressProvider struct {
@@ -193,12 +196,46 @@ func TestChatSilentCommandDoesNotConsumeModelProgressTimeout(t *testing.T) {
 				srv.handleChat(recorder, request)
 			}()
 			if mode == "explicit-command-deadline" {
-				// Startup is part of the command deadline too. Under load curl
-				// may legitimately time out before reaching the HTTP fixture;
-				// require retained timeout evidence, not a pre-timeout connection.
+				// timeout_ms is the foreground wait, not a kill (background
+				// commands, 2026-12): the turn continues with a handle while
+				// the command keeps running; nothing about it is lost.
 				waitCommandProgress(t, finished, "explicit command deadline")
-				if provider.calls.Load() != 2 || !strings.Contains(provider.toolResult, "deadline exceeded") {
-					t.Fatalf("explicit deadline was not honored: calls=%d result=%q body=%s", provider.calls.Load(), provider.toolResult, recorder.Body.String())
+				if provider.calls.Load() != 2 || !strings.Contains(provider.toolResult, "<background-command>") {
+					t.Fatalf("the command past its timeout_ms did not move to the background: calls=%d result=%q body=%s", provider.calls.Load(), provider.toolResult, recorder.Body.String())
+				}
+				select {
+				case <-canceled:
+					t.Fatal("the command was killed at its timeout_ms")
+				default:
+				}
+				// Let it finish (it holds a checkpoint lease) before the
+				// temporary directories are removed.
+				releaseOnce.Do(func() { close(release) })
+				id := provider.toolResult[strings.Index(provider.toolResult, "<id>")+4 : strings.Index(provider.toolResult, "</id>")]
+				deadline := time.Now().Add(10 * time.Second)
+				for cmd := bgcmd.Get(id); cmd != nil && !cmd.View().Ended; {
+					if time.Now().After(deadline) {
+						t.Fatal("the background command did not finish after its server answered")
+					}
+					time.Sleep(20 * time.Millisecond)
+				}
+				// The checkpoint turn lease is released shortly after the
+				// command's tool call returns; wait for it, not a fixed time.
+				for {
+					locks, _ := filepath.Glob(filepath.Join(srv.eng.dataDir, "checkpoints", "*", "leases", "*.lock"))
+					free := true
+					for _, lock := range locks {
+						if os.Remove(lock) != nil {
+							free = false
+						}
+					}
+					if free {
+						break
+					}
+					if time.Now().After(deadline) {
+						t.Fatal("the checkpoint lease of the background command was not released")
+					}
+					time.Sleep(20 * time.Millisecond)
 				}
 			} else {
 				waitCommandProgress(t, entered, "silent native command")
