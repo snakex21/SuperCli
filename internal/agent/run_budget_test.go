@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"supercli/internal/llm"
+	"supercli/internal/system/config"
 	"supercli/internal/tools"
 )
 
@@ -159,8 +160,8 @@ func TestWorkerSuspectedLoopPausesWithEvidence(t *testing.T) {
 			t.Fatalf("report lacks %q:\n%s", want, result)
 		}
 	}
-	if got := int(p.calls.Load()); got != loopWindowSteps {
-		t.Fatalf("model calls = %d, want the window of %d", got, loopWindowSteps)
+	if got := int(p.calls.Load()); got != config.DefaultLoopWindowSteps {
+		t.Fatalf("model calls = %d, want the window of %d", got, config.DefaultLoopWindowSteps)
 	}
 }
 
