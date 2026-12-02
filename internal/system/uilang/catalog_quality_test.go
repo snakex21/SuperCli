@@ -134,6 +134,7 @@ var countWithoutPluralAllowed = map[string]string{
 	"tui.slash.import_too_large":           "\"limit: %d MiB\": unit symbol, not an inflected noun",
 	"tui.menu_providers_render.ac6d2a2615": "\"models %d/%d on\": label before a fraction",
 	"tui.approval.details":                 "\"Details %d–%d of %d\": a range, no counted noun",
+	"tui.worker.bg_usual":                  "\"usual ~%d min\": unit symbol (minutes), not an inflected noun",
 }
 
 var countedNoun = regexp.MustCompile(`%[-+ 0-9]*d [A-Za-z]|[A-Za-z]\((?:s|es)\)`)
