@@ -2,7 +2,9 @@ package agent
 
 import (
 	"sync/atomic"
+	"time"
 
+	"supercli/internal/llm"
 	"supercli/internal/system/config"
 )
 
@@ -15,6 +17,7 @@ var limits atomic.Pointer[config.TomlConfig]
 func ApplyLimits(tc config.TomlConfig) {
 	c := tc
 	limits.Store(&c)
+	llm.SetFastModeRetry(time.Duration(c.LimitValue("fast_mode_retry_minutes")) * time.Minute)
 }
 
 // limitValue is the effective value of a limit setting.

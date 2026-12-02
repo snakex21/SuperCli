@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 	"regexp"
@@ -12,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"supercli/internal/system/uilang"
 )
@@ -61,10 +63,10 @@ var codexFast struct {
 	// assumed: the catalog entry carried no tier fields at all, so the
 	// tier in support is assumed, not advertised.
 	assumed map[string]bool
-	// rejected: the backend refused the priority tier for the slug in this
-	// process; fast mode is treated as unavailable until the user switches
-	// it on again (codexFastRejected).
-	rejected map[string]bool
+	// rejected: the backend refused the priority tier for the slug; fast
+	// mode is treated as unavailable until this time (fast_mode_retry_minutes
+	// after the refusal), then the tier is tried again (codexFastRejected).
+	rejected map[string]time.Time
 	// noted: the "fast mode unavailable" note was already shown for the
 	// slug, so a model that lost the tier says so once, not every step.
 	noted map[string]bool
@@ -217,7 +219,7 @@ func CodexFastSupport(model string) (CodexServiceTier, bool) {
 	defer codexFast.RUnlock()
 	k := codexFastKey(model)
 	t, ok := codexFast.support[k]
-	return t, ok && !codexFast.rejected[k]
+	return t, ok && !codexFastRejectedLocked(k)
 }
 
 // CodexFastActive: fast mode is on for model and the model supports it.
@@ -226,7 +228,58 @@ func CodexFastActive(model string) bool {
 	defer codexFast.RUnlock()
 	k := codexFastKey(model)
 	_, supported := codexFast.support[k]
-	return supported && codexFast.on[k] && !codexFast.rejected[k]
+	return supported && codexFast.on[k] && !codexFastRejectedLocked(k)
+}
+
+// fastModeRetry is how long a refused priority tier stays off for a model
+// before it is tried again (setting fast_mode_retry_minutes).
+var fastModeRetry atomic.Int64
+
+// DefaultFastModeRetry is the default of fast_mode_retry_minutes.
+const DefaultFastModeRetry = time.Hour
+
+// SetFastModeRetry installs fast_mode_retry_minutes (<= 0: default 1 h).
+func SetFastModeRetry(d time.Duration) {
+	if d <= 0 {
+		d = DefaultFastModeRetry
+	}
+	fastModeRetry.Store(int64(d))
+}
+
+func fastModeRetryAfter() time.Duration {
+	if d := time.Duration(fastModeRetry.Load()); d > 0 {
+		return d
+	}
+	return DefaultFastModeRetry
+}
+
+// fastNow is the clock of the fast-mode refusal window (tests).
+var fastNow = time.Now
+
+// codexFastRejectedLocked: the tier was refused and the retry time has not
+// come. Caller holds codexFast (read or write).
+func codexFastRejectedLocked(k string) bool {
+	until, ok := codexFast.rejected[k]
+	return ok && fastNow().Before(until)
+}
+
+// CodexFastUnavailableUntil reports when a refused priority tier is tried
+// again for model (zero when it is not refused now).
+func CodexFastUnavailableUntil(model string) time.Time {
+	codexFast.RLock()
+	defer codexFast.RUnlock()
+	k := codexFastKey(model)
+	if !codexFastRejectedLocked(k) {
+		return time.Time{}
+	}
+	return codexFast.rejected[k]
+}
+
+// FastUnavailableNotice is the UI line of a refused priority tier (the GUI
+// and TUI translate it by pattern: "tryb szybki tymczasowo niedostępny dla
+// X do HH:MM").
+func FastUnavailableNotice(model string, until time.Time) string {
+	return fmt.Sprintf("fast mode temporarily unavailable for %s until %s", model, until.Local().Format("15:04"))
 }
 
 // Fast-mode roles: every model role SuperCli runs besides the main chat has
@@ -394,14 +447,15 @@ func codexFastUnavailableNote(ctx context.Context, model string) string {
 	if k == "" || !wanted || !codexFast.known[k] {
 		return ""
 	}
-	if _, supported := codexFast.support[k]; supported && !codexFast.rejected[k] {
+	if _, supported := codexFast.support[k]; supported && !codexFastRejectedLocked(k) {
 		return ""
 	}
 	return codexFastNoteLocked(k, model)
 }
 
 // codexFastRejected records that the backend refused the priority tier for
-// model, so later requests omit it, and returns the note to show (once).
+// model: requests omit it for fast_mode_retry_minutes, then try it again (a
+// refusal can be temporary). It returns the line to show with the time.
 func codexFastRejected(model string) string {
 	k := codexFastKey(model)
 	if k == "" {
@@ -410,10 +464,15 @@ func codexFastRejected(model string) string {
 	codexFast.Lock()
 	defer codexFast.Unlock()
 	if codexFast.rejected == nil {
-		codexFast.rejected = map[string]bool{}
+		codexFast.rejected = map[string]time.Time{}
 	}
-	codexFast.rejected[k] = true
-	return codexFastNoteLocked(k, model)
+	until := fastNow().Add(fastModeRetryAfter())
+	codexFast.rejected[k] = until
+	if codexFast.noted == nil {
+		codexFast.noted = map[string]bool{}
+	}
+	codexFast.noted[k] = true // this line already told the user
+	return FastUnavailableNotice(model, until)
 }
 
 func codexFastNoteLocked(k, model string) string {
@@ -428,11 +487,32 @@ func codexFastNoteLocked(k, model string) string {
 }
 
 // isCodexServiceTierRejection: a client error (not auth, not rate limit)
-// whose body names the service tier - the backend does not offer the
-// priority tier for this model (any more).
+// about the service tier - the backend does not offer the priority tier for
+// this model (now). A structured error decides by its fields (param or code
+// naming service_tier); only a body without them is read as text.
 func isCodexServiceTierRejection(status int, body []byte) bool {
 	if status < 400 || status >= 500 || status == http.StatusUnauthorized || status == http.StatusTooManyRequests {
 		return false
+	}
+	var structured struct {
+		Error *struct {
+			Param string `json:"param"`
+			Code  any    `json:"code"`
+		} `json:"error"`
+		Param string `json:"param"`
+		Code  any    `json:"code"`
+	}
+	if json.Unmarshal(body, &structured) == nil {
+		param, code := structured.Param, fmt.Sprint(structured.Code)
+		if structured.Error != nil {
+			param, code = structured.Error.Param, fmt.Sprint(structured.Error.Code)
+		}
+		if code == "<nil>" {
+			code = ""
+		}
+		if param != "" || code != "" {
+			return strings.EqualFold(param, "service_tier") || strings.Contains(strings.ToLower(code), "service_tier")
+		}
 	}
 	low := bytes.ToLower(body)
 	return bytes.Contains(low, []byte("service_tier")) || bytes.Contains(low, []byte("service tier")) ||

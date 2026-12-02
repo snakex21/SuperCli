@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 // mockCodexBackend serves a /models catalog and records /responses bodies
@@ -258,8 +259,8 @@ func TestCodexFastModeRejectedFallsBackOnce(t *testing.T) {
 		t.Fatalf("retry body = %s (%v)", bodies[1], err)
 	}
 	mu.Unlock()
-	if len(notices) != 1 || !strings.Contains(notices[0], "Tryb szybki nie jest dostępny dla tier-refused") {
-		t.Fatalf("notices = %q, want one Polish fast-mode note", notices)
+	if len(notices) != 1 || !strings.HasPrefix(notices[0], "fast mode temporarily unavailable for tier-refused until ") {
+		t.Fatalf("notices = %q, want one fast-mode line with the time", notices)
 	}
 	if state := ProviderFastModeState(p); state.Supported || state.On {
 		t.Fatalf("after the refusal fast mode must read unavailable: %+v", state)
@@ -274,6 +275,43 @@ func TestCodexFastModeRejectedFallsBackOnce(t *testing.T) {
 	mu.Unlock()
 	if len(notices) != 0 {
 		t.Fatalf("the note must be shown once, got %q", notices)
+	}
+
+	// After fast_mode_retry_minutes the tier is tried again (it was off
+	// until restart): the next request carries it, is refused again and
+	// falls back again with a new line.
+	saved := fastNow
+	t.Cleanup(func() { fastNow = saved })
+	fastNow = func() time.Time { return saved().Add(DefaultFastModeRetry + time.Minute) }
+	notices = fastCompleteNotices(t, p)
+	mu.Lock()
+	if len(bodies) != 5 || !strings.Contains(bodies[3], `"service_tier":"priority"`) || strings.Contains(bodies[4], "service_tier") {
+		t.Fatalf("re-probe after the retry time: %d bodies", len(bodies))
+	}
+	mu.Unlock()
+	if len(notices) != 1 {
+		t.Fatalf("re-probe notices = %q", notices)
+	}
+}
+
+// fast_mode_retry_minutes is a setting; the window reports its end.
+func TestFastModeRetryWindow(t *testing.T) {
+	SetFastModeRetry(10 * time.Minute)
+	t.Cleanup(func() { SetFastModeRetry(0) })
+	base := time.Date(2026, 12, 2, 14, 0, 0, 0, time.Local)
+	saved := fastNow
+	t.Cleanup(func() { fastNow = saved })
+	fastNow = func() time.Time { return base }
+	note := codexFastRejected("ttl-model")
+	if note != "fast mode temporarily unavailable for ttl-model until 14:10" {
+		t.Fatalf("note = %q", note)
+	}
+	if until := CodexFastUnavailableUntil("ttl-model"); !until.Equal(base.Add(10 * time.Minute)) {
+		t.Fatalf("until = %v", until)
+	}
+	fastNow = func() time.Time { return base.Add(11 * time.Minute) }
+	if !CodexFastUnavailableUntil("ttl-model").IsZero() {
+		t.Fatal("still unavailable after the retry time")
 	}
 }
 
@@ -313,6 +351,16 @@ func TestCodexFastModeCatalogDroppedTierNotesOnce(t *testing.T) {
 func TestCodexServiceTierRejectionAndStrip(t *testing.T) {
 	if !isCodexServiceTierRejection(400, []byte(`{"error":{"param":"service_tier"}}`)) {
 		t.Fatal("400 naming service_tier is a tier rejection")
+	}
+	// A structured error decides by its fields, not by its free text.
+	if isCodexServiceTierRejection(400, []byte(`{"error":{"message":"service tier note: reasoning effort invalid","param":"reasoning.effort","code":"invalid_value"}}`)) {
+		t.Fatal("a structured error about another field read as a tier rejection from its text")
+	}
+	if !isCodexServiceTierRejection(400, []byte(`{"error":{"message":"no","code":"unsupported_service_tier"}}`)) {
+		t.Fatal("code naming service_tier is a tier rejection")
+	}
+	if !isCodexServiceTierRejection(400, []byte(`service tier priority is not available`)) {
+		t.Fatal("an unstructured body naming the tier is still read")
 	}
 	for _, c := range []struct {
 		status int
