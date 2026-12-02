@@ -14,7 +14,8 @@ type ReasoningState struct {
 	ToggleOnly bool     `json:"toggle_only,omitempty"`
 	SupportKey string   `json:"-"`
 	// Fast is the Codex fast-mode control of the model (codex_fast.go);
-	// nil when the model has none.
+	// nil when the backend has none (not the ChatGPT Codex backend);
+	// Supported=false when the model's catalog lists no priority tier.
 	Fast *FastModeState `json:"fast,omitempty"`
 }
 
@@ -41,7 +42,10 @@ func ProviderReasoningState(provider Provider) ReasoningState {
 			caps, model = p.caps, p.capabilityModel()
 		}
 	case *CodexProvider:
-		if fast := ProviderFastModeState(p); fast.Supported {
+		if !p.cfg.StandardResponsesAPI {
+			// Shown for every ChatGPT Codex model: Supported=false is the
+			// greyed "not available for this model" line, not a silent gap.
+			fast := ProviderFastModeState(p)
 			state.Fast = &fast
 		}
 		state.SupportKey = p.reasoningKey()

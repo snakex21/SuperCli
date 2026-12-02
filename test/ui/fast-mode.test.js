@@ -26,7 +26,7 @@ function harness() {
   $('#reasoning-menu').hidden = true;
   function el(tag, cls, text) { const n = node(tag); n.className = cls || ''; n.textContent = text || ''; return n; }
   let reply = {};
-  const c = {$, $$: () => [], el, i18nEl: el, t: key => key, document: {addEventListener() {}},
+  const c = {$, $$: () => [], el, i18nEl: el, t: key => key, document: {addEventListener() {}}, ui: {lang: 'en'}, normalizeLanguage: x => x || '',
     activeModelID: 'gpt-x', activeProviderID: 'codex', activeSessionID: '', projectEpoch: 0,
     sessionRuntimeReady: Promise.resolve(), sessionByID: {},
     fmtTok: String, selectedModelID: String, modelDisplayName: String, saveBlobKey() {},
@@ -60,6 +60,34 @@ test('a supported model shows the switch with the usage note; on shows the badge
   c.renderReasoning({configured: '', levels: ['low'], fast: {supported: true, on: true}});
   assert.equal(fastButton($).dataset.fast, 'off');
   assert.equal($('#fast-badge').hidden, false);
+});
+
+test('a Codex model without the priority tier shows a greyed "not available" line, no switch', () => {
+  const {c, $} = harness();
+  c.renderReasoning({configured: '', levels: ['low'], fast: {supported: false, on: false}});
+  assert.equal(fastButton($), undefined);
+  const nodes = flat($('#reasoning-options'));
+  assert.ok(nodes.find(n => n.textContent === 'model.fastMode'), 'the section title stays');
+  const line = nodes.find(n => n.textContent === 'model.fastUnavailable');
+  assert.ok(line, 'the unavailable line is shown');
+  assert.match(line.className, /fast-unavailable/);
+  assert.equal(line.attrs['aria-disabled'], 'true');
+  assert.equal($('#fast-badge').hidden, true);
+});
+
+test('the catalog speed multiplier is shown per model, and an unconfirmed tier says so', () => {
+  const {c, $} = harness();
+  c.t = key => key === 'model.fastSpeed' ? 'Szybkość {x}× · większe zużycie' : key;
+  c.ui = {lang: 'pl'};
+  c.renderReasoning({configured: '', levels: ['low'], fast: {supported: true, on: false, multiplier: 1.5, description: '1.5x speed, increased usage'}});
+  let nodes = flat($('#reasoning-options'));
+  assert.ok(nodes.find(n => /^Szybkość 1[,.]5× · większe zużycie$/.test(n.textContent)), nodes.map(n => n.textContent).join('|'));
+  assert.ok(nodes.find(n => n.textContent === 'model.fastNote'));
+  c.renderReasoning({configured: '', levels: ['low'], fast: {supported: true, on: false, unconfirmed: true}});
+  nodes = flat($('#reasoning-options'));
+  assert.ok(fastButton($), 'an unconfirmed tier still offers the switch');
+  assert.ok(nodes.find(n => n.textContent === 'model.fastUnconfirmed'));
+  assert.equal(nodes.find(n => /Szybkość/.test(n.textContent)), undefined, 'no multiplier when the catalog names none');
 });
 
 test('clicking the switch posts the new state and re-renders from the reply', async () => {

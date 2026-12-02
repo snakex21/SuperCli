@@ -265,14 +265,28 @@ function renderReasoning(r) {
 }
 
 // Codex fast mode (service_tier "priority"): a per-model switch in the same
-// menu, shown only for a model whose catalog offers it; the toolbar shows ⚡
-// while it is on. It uses the plan's usage limits faster.
+// menu for a Codex model; a model whose catalog lists no priority tier shows
+// a greyed "not available" line instead of nothing. The toolbar shows ⚡
+// while it is on. It uses the plan's usage limits faster; the catalog's
+// speed multiplier (per model, e.g. 1.5×) is shown when it names one.
+function fastSpeedText(multiplier) {
+  var lang = normalizeLanguage(ui.lang) || "en", x;
+  try { x = Number(multiplier).toLocaleString(lang, {maximumFractionDigits: 2}); } catch (e) { x = String(multiplier); }
+  return t("model.fastSpeed").replace("{x}", x);
+}
 function renderFastMode(fast) {
   var badge = $("#fast-badge");
-  if (badge) badge.hidden = !(fast && fast.on);
-  if (!fast || !fast.supported) return;
+  if (badge) badge.hidden = !(fast && fast.supported && fast.on);
+  if (!fast) return;
   var options = $("#reasoning-options");
   options.appendChild(i18nEl("div", "reasoning-title fast-title", "model.fastMode"));
+  if (!fast.supported) {
+    var off = i18nEl("div", "reasoning-option fast-unavailable", "model.fastUnavailable");
+    off.setAttribute("role", "menuitem");
+    off.setAttribute("aria-disabled", "true");
+    options.appendChild(off);
+    return;
+  }
   var toggle = el("button", "reasoning-option fast-toggle" + (fast.on ? " selected" : ""));
   toggle.type = "button";
   toggle.dataset.fast = fast.on ? "off" : "on";
@@ -282,7 +296,8 @@ function renderFastMode(fast) {
   toggle.appendChild(el("span", "reasoning-check", "◆"));
   toggle.appendChild(el("span", "", t(fast.on ? "model.fastOn" : "model.fastOff")));
   options.appendChild(toggle);
-  var note = i18nEl("div", "reasoning-note fast-note", "model.fastNote");
+  if (fast.multiplier > 0) options.appendChild(el("div", "reasoning-note fast-speed", fastSpeedText(fast.multiplier)));
+  var note = i18nEl("div", "reasoning-note fast-note", fast.unconfirmed ? "model.fastUnconfirmed" : "model.fastNote");
   if (fast.description) note.title = fast.description;
   options.appendChild(note);
 }

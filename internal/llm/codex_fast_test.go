@@ -145,8 +145,8 @@ func TestCodexFastModeServiceTierOnTheWire(t *testing.T) {
 		if strings.Contains(raw, "service_tier") || header.Get("x-codex-routing-hint") != "" {
 			t.Fatalf("unsupported model sent a tier: %s", raw)
 		}
-		if ProviderReasoningState(provider("no-tiers", false)).Fast != nil {
-			t.Fatal("no fast control for a model without the tier")
+		if f := ProviderReasoningState(provider("no-tiers", false)).Fast; f == nil || f.Supported || f.On {
+			t.Fatalf("a model without the tier shows fast mode as unavailable, got %+v", f)
 		}
 	})
 	t.Run("standard responses API", func(t *testing.T) {

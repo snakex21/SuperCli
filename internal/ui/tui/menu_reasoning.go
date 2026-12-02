@@ -2,10 +2,13 @@ package tui
 
 import (
 	"fmt"
+	"strconv"
+	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 
 	"supercli/internal/llm"
+	"supercli/internal/system/uilang"
 )
 
 type reasoningMenuOption struct {
@@ -51,14 +54,40 @@ func (m Model) localizedReasoningMenuOptions() []reasoningMenuOption {
 		options = append(options, opt)
 	}
 	if state.Fast != nil {
-		// Codex fast mode (service_tier "priority"), per model.
-		label := m.tr("tui.fast.option_off")
-		if state.Fast.On {
-			label = m.tr("tui.fast.option_on")
-		}
-		options = append(options, reasoningMenuOption{Label: label, Value: fastMenuValue, Desc: m.tr("tui.fast.desc")})
+		// Codex fast mode (service_tier "priority"), per model; a model
+		// whose catalog lists no priority tier says so instead of hiding it.
+		options = append(options, m.fastMenuOption(*state.Fast))
 	}
 	return options
+}
+
+func (m Model) fastMenuOption(fast llm.FastModeState) reasoningMenuOption {
+	if !fast.Supported {
+		return reasoningMenuOption{Label: m.tr("tui.fast.option_unavailable"), Value: fastMenuValue, Desc: m.tr("tui.fast.unsupported")}
+	}
+	label := m.tr("tui.fast.option_off")
+	if fast.On {
+		label = m.tr("tui.fast.option_on")
+	}
+	desc := m.tr("tui.fast.desc")
+	if fast.Unconfirmed {
+		desc = m.tr("tui.fast.unconfirmed")
+	}
+	if fast.Multiplier > 0 {
+		desc = fmt.Sprintf(m.tr("tui.fast.speed"), fastMultiplierText(m.language, fast.Multiplier)) + "\n" + desc
+	}
+	return reasoningMenuOption{Label: label, Value: fastMenuValue, Desc: desc}
+}
+
+// fastMultiplierText writes the catalog's speed multiplier with the UI
+// language's decimal separator (1.5 -> "1,5" in Polish): every UI language
+// but English writes a decimal comma.
+func fastMultiplierText(language string, x float64) string {
+	text := strconv.FormatFloat(x, 'f', -1, 64)
+	if l := uilang.Normalize(language); l != "" && l != uilang.English {
+		text = strings.Replace(text, ".", ",", 1)
+	}
+	return text
 }
 
 // fastMenuValue marks the fast-mode switch in the reasoning menu.
