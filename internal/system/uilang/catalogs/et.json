@@ -531,7 +531,7 @@
   "tui.fast.status_off": "Kiirrežiim selle mudeli jaoks väljas.",
   "tui.fast.badge": "kiire",
   "app.fast.usage": "kasutus: /fast [on|off]",
-  "app.fast.unsupported": "Kiirrežiim pole mudeli %s jaoks saadaval: see on ainult Codexi mudelitel, mille kataloog pakub prioriteetset taset.",
+  "app.fast.unsupported": "Kiirrežiim pole mudeli %s jaoks saadaval: see on ainult Codex-mudelitel, mille kataloog pakub prioriteetset taset.",
   "app.fast.on": "Kiirrežiim mudeli %s jaoks sees: kiiremad vastused, kuid kulutab sinu paketi limiite kiiremini.",
   "app.fast.off": "Kiirrežiim mudeli %s jaoks väljas.",
   "tui.setting_task_max_minutes.label": "Abiagendi ajaeelarve (minutid)",
