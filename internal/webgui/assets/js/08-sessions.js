@@ -501,6 +501,12 @@ function buildHistoryFragment(messages, pager, prepend) {
     // Each top-level row remembers the message it came from (_historySeq),
     // so a rebuild can keep the reader on the same row.
     var renderHistoryMessage = function (m) {
+      // A worker report is delivered to the model as a user-role turn. With
+      // host provenance it is a worker card whatever else the row carries;
+      // files recorded on it belong to the user's message, not to the report.
+      if (m.role === "user" && m.name === "supercli_worker_notification") {
+        m = Object.assign({}, m, {role: "tool", name: "task", attachments: [], message_id: ""});
+      }
       if (m.role === "user") {
         if (m.tool_image_carrier === true) {
           addHistoryToolImages(m, historyResults, pendingImages);

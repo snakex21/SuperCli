@@ -81,7 +81,7 @@ func (e *Engine) workerObservations(ctx context.Context, sessionID string, seq i
 		return "", fmt.Errorf("message has no saved worker observations")
 	}
 	attachments, err := store.ReadMessageAttachmentsRange(ctx, sessionID, seq, seq)
-	if err != nil || len(attachments[seq]) != 0 {
+	if err != nil || len(attachments[seq]) != 0 && !hostWorkerNotification(msg) {
 		return "", fmt.Errorf("message is not a worker observation receipt")
 	}
 	text := ref.inline

@@ -117,6 +117,7 @@ func (e *Engine) buildTranscript(ctx context.Context, store *session.Store, id s
 		return nil, err
 	}
 	out := make([]transcriptMsg, 0, len(rows))
+	lastSent := -1 // index in out of the latest user-sent message
 	var imageContext []llm.Message
 	loadedImageContext := false
 	for _, m := range rows {
@@ -126,6 +127,16 @@ func (e *Engine) buildTranscript(ctx context.Context, store *session.Store, id s
 		}
 		if agent.IsLegacyCompactionSummary(msg) {
 			continue
+		}
+		if stray := attachments[m.Seq]; len(stray) != 0 && hostWorkerNotification(msg) {
+			// Builds up to 1.0.49 bound a turn's files to its latest user-role
+			// row, which is the worker report when one landed during the turn.
+			// The report stays a worker card; the files go back to the message
+			// they were sent with when it is on this page and has none recorded.
+			delete(attachments, m.Seq)
+			if lastSent >= 0 && len(attachments[out[lastSent].Seq]) == 0 {
+				out[lastSent].Attachments = append([]string(nil), stray...)
+			}
 		}
 		presentation := msg
 		if legacyToolImageName(msg, len(attachments[m.Seq]) != 0) != "" {
@@ -210,6 +221,9 @@ func (e *Engine) buildTranscript(ctx context.Context, store *session.Store, id s
 				ReasoningTok: turn.Reasoning, ToolCalls: turn.ToolCalls,
 				FileChanges: append([]session.FileChange(nil), turn.FileChanges...),
 			}
+		}
+		if item.Role == string(llm.RoleUser) && llm.IsConversationUserTurn(msg) {
+			lastSent = len(out)
 		}
 		out = append(out, item)
 	}

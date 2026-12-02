@@ -80,11 +80,22 @@ func isTranscriptWorkerNotification(msg llm.Message) bool {
 	return suffix == "" || strings.HasPrefix(suffix, "[Attached: worker tool observations (historical snapshots).]")
 }
 
+// hostWorkerNotification reports explicit host provenance: the row was written
+// by worker delivery, so no attachment record can make it the user's message.
+func hostWorkerNotification(msg llm.Message) bool {
+	return msg.Role == llm.RoleUser && (msg.Name == llm.WorkerNotificationName ||
+		msg.Origin != nil && msg.Origin.Source == llm.SourceWorkerNotification)
+}
+
 // Real attachment records are human provenance even when the user pastes a
 // complete legacy report. Match the same exception as history presentation.
+// Rows with explicit host provenance are reports whatever is recorded for them.
 func isStoredWorkerNotification(ctx context.Context, store *session.Store, sessionID string, seq int, msg llm.Message) (bool, error) {
 	if !isTranscriptWorkerNotification(msg) {
 		return false, nil
+	}
+	if hostWorkerNotification(msg) {
+		return true, nil
 	}
 	attachments, err := store.ReadMessageAttachmentsRange(ctx, sessionID, seq, seq)
 	if err != nil {

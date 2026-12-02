@@ -173,6 +173,13 @@ func (m *Model) applyResumedTranscript(h *resumedTranscript) {
 		text := transcriptMessageText(item)
 		switch item.Role {
 		case llm.RoleUser:
+			if id, status, summary, ok := resumedWorkerReport(item, text); ok {
+				// Worker reports reach the model as user-role turns; show them as
+				// the live run did, never as the user's text or with any files.
+				m.appendLine(fmt.Sprintf(m.tr("tui.model_events.0169a72b57"), id, status, summary))
+				m.markTranscriptPresent()
+				continue
+			}
 			// The stored prompt ends with the file names for the model. Show
 			// them once, in the user's language, instead of the raw line.
 			stripped, names := attachments.SplitTranscriptNames(text)
@@ -218,6 +225,36 @@ func (m *Model) applyResumedTranscript(h *resumedTranscript) {
 	m.setStatus(m.tr("tui.model_resume.84f293d7d6")+title, true)
 	m.refreshTranscript()
 	m.viewport.GotoBottom()
+}
+
+// resumedWorkerReport recognises a host-authored worker report: explicit host
+// provenance, or (for rows saved before it existed) a complete envelope at the
+// start of a message that carries no human provenance.
+func resumedWorkerReport(item llm.Message, text string) (id, status, summary string, ok bool) {
+	src := strings.TrimSpace(text)
+	if item.Name != llm.WorkerNotificationName && (llm.IsConversationUserTurn(item) || !strings.HasPrefix(src, "<task-notification>")) {
+		return "", "", "", false
+	}
+	header, _, _ := strings.Cut(src, "<result>")
+	tag := func(name string) string {
+		_, rest, found := strings.Cut(header, "<"+name+">")
+		if !found {
+			return ""
+		}
+		value, _, closed := strings.Cut(rest, "</"+name+">")
+		if !closed {
+			return ""
+		}
+		return strings.Join(strings.Fields(value), " ")
+	}
+	id, status, summary = tag("task-id"), tag("status"), tag("summary")
+	if id == "" && item.Name != llm.WorkerNotificationName {
+		return "", "", "", false
+	}
+	if id == "" {
+		id = "worker"
+	}
+	return id, status, summary, true
 }
 
 // Text parts and provider-native reasoning must not be flattened together.
