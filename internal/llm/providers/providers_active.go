@@ -114,6 +114,28 @@ func (m *Manager) SaveReasoningEffort(level string) error {
 	return nil
 }
 
+// SaveCodexFastModels persists codex_fast_models (the Codex models with
+// fast mode on) to the active and the global config, like the effort.
+func (m *Manager) SaveCodexFastModels(models []string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	write := func(path string) error {
+		tc, err := config.LoadToml(path)
+		if err != nil {
+			return err
+		}
+		tc.CodexFastModels = append([]string(nil), models...)
+		return config.SaveToml(path, tc)
+	}
+	if err := write(m.activePath); err != nil {
+		return err
+	}
+	if m.activePath != m.tomlPath {
+		return write(m.tomlPath)
+	}
+	return nil
+}
+
 func writeReasoningEffort(path, level string) error {
 	tc, err := config.LoadToml(path)
 	if err != nil {

@@ -138,6 +138,12 @@ type TomlConfig struct {
 	// high|xhigh|max). Empty = provider default. Set via /reasoning.
 	ReasoningEffort string `toml:"reasoning_effort"`
 
+	// CodexFastModels lists the Codex (ChatGPT backend) models with fast
+	// mode on: requests carry service_tier "priority" (faster, uses the
+	// plan's usage limits faster). Only models whose catalog advertises the
+	// priority tier send it. Empty = off for every model.
+	CodexFastModels []string `toml:"codex_fast_models,omitempty"`
+
 	// Thinking toggles chain-of-thought for LOCAL models that honour
 	// an in-prompt soft switch (Qwen /no_think). Tri-state: nil =
 	// built-in default (thinking ON), explicit true/false overrides.

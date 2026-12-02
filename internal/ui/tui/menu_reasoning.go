@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"fmt"
+
 	tea "github.com/charmbracelet/bubbletea"
 
 	"supercli/internal/llm"
@@ -48,7 +50,39 @@ func (m Model) localizedReasoningMenuOptions() []reasoningMenuOption {
 		}
 		options = append(options, opt)
 	}
+	if state.Fast != nil {
+		// Codex fast mode (service_tier "priority"), per model.
+		label := m.tr("tui.fast.option_off")
+		if state.Fast.On {
+			label = m.tr("tui.fast.option_on")
+		}
+		options = append(options, reasoningMenuOption{Label: label, Value: fastMenuValue, Desc: m.tr("tui.fast.desc")})
+	}
 	return options
+}
+
+// fastMenuValue marks the fast-mode switch in the reasoning menu.
+const fastMenuValue = "fast-mode"
+
+// toggleFastMode switches Codex fast mode for the current model and saves it.
+func (m *Model) toggleFastMode() {
+	state := llm.ProviderFastModeState(m.llm)
+	if !state.Supported {
+		m.setStatus(m.tr("tui.fast.unsupported"), false)
+		return
+	}
+	models := llm.SetCodexFastMode(m.reasoningModelName(), !state.On)
+	if m.providerMgr != nil {
+		if err := m.providerMgr.SaveCodexFastModels(models); err != nil {
+			m.setStatus(fmt.Sprintf(m.tr("tui.model_input.fc719769ad"), err), false)
+			return
+		}
+	}
+	if state.On {
+		m.setStatus(m.tr("tui.fast.status_off"), true)
+	} else {
+		m.setStatus(m.tr("tui.fast.status_on"), true)
+	}
 }
 
 func (m Model) reasoningOptionIndex(value string) int {
@@ -88,6 +122,11 @@ func (m Model) selectReasoningEffort() (tea.Model, tea.Cmd) {
 		return m.closeMenu()
 	}
 	opt := opts[minInt(m.menu.cursor, len(opts)-1)]
+	if opt.Value == fastMenuValue {
+		m.toggleFastMode()
+		next, _ := m.backMenu()
+		return next, m.statusClearCmd()
+	}
 	if err := llm.SetReasoningEffort(opt.Value); err != nil {
 		m.setStatus(m.tr("tui.menu_reasoning.636c852945")+err.Error(), false)
 	} else {
@@ -121,6 +160,10 @@ func (m Model) renderReasoningMenu() string {
 	options := m.localizedReasoningMenuOptions()
 	for _, opt := range options {
 		badge := ""
+		if opt.Value == fastMenuValue {
+			page.items = append(page.items, menuListItem{label: opt.Label})
+			continue
+		}
 		if opt.Value == state.Configured || (state.Configured != "" && state.Selected != "" && opt.Value == state.Selected) {
 			badge = m.tr("tui.menu_models_render.a1922b55b9")
 		}

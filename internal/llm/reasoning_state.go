@@ -13,6 +13,9 @@ type ReasoningState struct {
 	Levels     []string `json:"levels"`
 	ToggleOnly bool     `json:"toggle_only,omitempty"`
 	SupportKey string   `json:"-"`
+	// Fast is the Codex fast-mode control of the model (codex_fast.go);
+	// nil when the model has none.
+	Fast *FastModeState `json:"fast,omitempty"`
 }
 
 func ProviderReasoningState(provider Provider) ReasoningState {
@@ -38,6 +41,9 @@ func ProviderReasoningState(provider Provider) ReasoningState {
 			caps, model = p.caps, p.capabilityModel()
 		}
 	case *CodexProvider:
+		if fast := ProviderFastModeState(p); fast.Supported {
+			state.Fast = &fast
+		}
 		state.SupportKey = p.reasoningKey()
 		state.Effective = p.reasoningEffort()
 		omitNone = !p.cfg.StandardResponsesAPI || isOpenCodeZenBaseURL(p.cfg.BackendURL)

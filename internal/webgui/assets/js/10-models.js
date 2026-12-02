@@ -261,6 +261,30 @@ function renderReasoning(r) {
     option.appendChild(el("span", "", item.label));
     options.appendChild(option);
   });
+  renderFastMode(r && r.fast);
+}
+
+// Codex fast mode (service_tier "priority"): a per-model switch in the same
+// menu, shown only for a model whose catalog offers it; the toolbar shows ⚡
+// while it is on. It uses the plan's usage limits faster.
+function renderFastMode(fast) {
+  var badge = $("#fast-badge");
+  if (badge) badge.hidden = !(fast && fast.on);
+  if (!fast || !fast.supported) return;
+  var options = $("#reasoning-options");
+  options.appendChild(i18nEl("div", "reasoning-title fast-title", "model.fastMode"));
+  var toggle = el("button", "reasoning-option fast-toggle" + (fast.on ? " selected" : ""));
+  toggle.type = "button";
+  toggle.dataset.fast = fast.on ? "off" : "on";
+  toggle.setAttribute("role", "menuitemcheckbox");
+  toggle.setAttribute("aria-checked", fast.on ? "true" : "false");
+  toggle.tabIndex = -1;
+  toggle.appendChild(el("span", "reasoning-check", "◆"));
+  toggle.appendChild(el("span", "", t(fast.on ? "model.fastOn" : "model.fastOff")));
+  options.appendChild(toggle);
+  var note = i18nEl("div", "reasoning-note fast-note", "model.fastNote");
+  if (fast.description) note.title = fast.description;
+  options.appendChild(note);
 }
 
 async function loadReasoning() {
@@ -295,6 +319,23 @@ $("#reasoning-btn").addEventListener("click", function () {
   if (!reasoningSaving) toggleReasoningMenu();
 });
 $("#reasoning-options").addEventListener("click", async function (e) {
+  var fastToggle = e.target.closest("button[data-fast]");
+  if (fastToggle && !reasoningSaving) {
+    reasoningSaving = true;
+    reasoningRevision++;
+    toggleReasoningMenu(false);
+    try {
+      var got = await jpost("/api/model/fast", { on: fastToggle.dataset.fast === "on" });
+      renderReasoning(got);
+      if (got.warning) toast(localizeSystemText(got.warning));
+      else toast(t(got.fast && got.fast.on ? "model.fastSavedOn" : "model.fastSavedOff"));
+    } catch (err) {
+      toastError(err);
+    } finally {
+      reasoningSaving = false;
+    }
+    return;
+  }
   var option = e.target.closest("button[data-level]");
   if (!option || reasoningSaving) return;
   var btn = $("#reasoning-btn");

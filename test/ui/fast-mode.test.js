@@ -1,0 +1,73 @@
+import {assert, test, readSource, sourcePath, testDir, createSandbox, runScript} from './harness.js';
+const source = readSource(sourcePath(testDir, '../../internal/webgui/assets/js/10-models.js'), 'utf8');
+
+// Codex fast mode: a switch in the reasoning menu only for a model whose
+// catalog offers it, a ⚡ badge in the toolbar while on, and a POST to
+// /api/model/fast when clicked.
+function harness() {
+  function node(tag = 'div') {
+    const n = {tag, children: [], events: {}, hidden: false, value: '', textContent: '', dataset: {}, attrs: {}, title: '',
+      appendChild(child) { this.children.push(child); child.parent = this; return child; },
+      addEventListener(name, fn) { this.events[name] = fn; },
+      setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; }, removeAttribute() {}, focus() {}, contains() { return false; },
+      closest(selector) {
+        const m = /^button\[data-(\w+)\]$/.exec(selector);
+        for (let x = this; x; x = x.parent) if (x.tag === 'button' && m && x.dataset[m[1]] !== undefined) return x;
+        return null;
+      },
+      classList: {toggle() {}},
+    };
+    Object.defineProperty(n, 'innerHTML', {get() { return ''; }, set() { this.children = []; }});
+    return n;
+  }
+  const nodes = new Map(), calls = [], toasts = [];
+  const $ = selector => { if (!nodes.has(selector)) nodes.set(selector, node()); return nodes.get(selector); };
+  $('#palette').hidden = true;
+  $('#reasoning-menu').hidden = true;
+  function el(tag, cls, text) { const n = node(tag); n.className = cls || ''; n.textContent = text || ''; return n; }
+  let reply = {};
+  const c = {$, $$: () => [], el, i18nEl: el, t: key => key, document: {addEventListener() {}},
+    activeModelID: 'gpt-x', activeProviderID: 'codex', activeSessionID: '', projectEpoch: 0,
+    sessionRuntimeReady: Promise.resolve(), sessionByID: {},
+    fmtTok: String, selectedModelID: String, modelDisplayName: String, saveBlobKey() {},
+    toast: text => toasts.push(text), toastError: e => toasts.push(String(e)), localizeSystemText: String, checkHealth() {}, setTimeout() {},
+    jpost: async (url, value) => { calls.push({url, value}); return reply; },
+  };
+  createSandbox(c); runScript(source, c);
+  return {c, $, calls, toasts, setReply: r => { reply = r; }};
+}
+const flat = n => [n, ...n.children.flatMap(flat)];
+const fastButton = $ => flat($('#reasoning-options')).find(n => n.tag === 'button' && n.dataset.fast !== undefined);
+
+test('no fast switch and no badge for a model without the priority tier', () => {
+  const {c, $} = harness();
+  c.renderReasoning({configured: '', levels: ['low', 'high']});
+  assert.equal(fastButton($), undefined);
+  assert.equal($('#fast-badge').hidden, true);
+});
+
+test('a supported model shows the switch with the usage note; on shows the badge', () => {
+  const {c, $} = harness();
+  c.renderReasoning({configured: '', levels: ['low'], fast: {supported: true, on: false, description: '2x speed, increased usage'}});
+  const button = fastButton($);
+  assert.ok(button);
+  assert.equal(button.dataset.fast, 'on');
+  assert.equal(button.attrs['aria-checked'], 'false');
+  const note = flat($('#reasoning-options')).find(n => n.textContent === 'model.fastNote');
+  assert.ok(note, 'the note says it uses limits faster');
+  assert.equal(note.title, '2x speed, increased usage');
+  assert.equal($('#fast-badge').hidden, true);
+  c.renderReasoning({configured: '', levels: ['low'], fast: {supported: true, on: true}});
+  assert.equal(fastButton($).dataset.fast, 'off');
+  assert.equal($('#fast-badge').hidden, false);
+});
+
+test('clicking the switch posts the new state and re-renders from the reply', async () => {
+  const {c, $, calls, toasts, setReply} = harness();
+  c.renderReasoning({configured: '', levels: ['low'], fast: {supported: true, on: false}});
+  setReply({configured: '', levels: ['low'], fast: {supported: true, on: true}});
+  await $('#reasoning-options').events.click({target: fastButton($)});
+  assert.deepEqual(calls.map(x => [x.url, x.value.on]), [['/api/model/fast', true]]);
+  assert.equal($('#fast-badge').hidden, false);
+  assert.deepEqual(toasts, ['model.fastSavedOn']);
+});

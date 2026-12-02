@@ -51,6 +51,9 @@ func mergeToml(dst *TomlConfig, src TomlConfig) {
 	if src.NoColor {
 		dst.NoColor = true
 	}
+	if src.CodexFastModels != nil {
+		dst.CodexFastModels = append([]string(nil), src.CodexFastModels...)
+	}
 	if src.ReasoningEffort != "" {
 		dst.ReasoningEffort = src.ReasoningEffort
 	}

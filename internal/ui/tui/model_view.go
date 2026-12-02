@@ -157,8 +157,13 @@ func (m Model) renderHeader() string {
 		// default → show nothing). Read at render time, so it
 		// refreshes immediately after /reasoning, Ctrl+R, or a
 		// model switch.
-		if state := llm.ProviderReasoningState(m.llm); state.Effective != "" {
+		state := llm.ProviderReasoningState(m.llm)
+		if state.Effective != "" {
 			model += " (" + m.reasoningLabel(state.Effective, state.ToggleOnly) + ")"
+		}
+		if state.Fast != nil && state.Fast.On {
+			// Codex fast mode: faster, uses the usage limits faster.
+			model += " ⚡" + m.tr("tui.fast.badge")
 		}
 	}
 	name := "> SuperCli"

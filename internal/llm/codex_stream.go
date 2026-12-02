@@ -70,6 +70,14 @@ func (p *CodexProvider) Complete(ctx context.Context, msgs []Message, tools []To
 			if len(imageFallback) > 0 {
 				imageFallback = withCodexPromptCacheKey(imageFallback, key)
 			}
+			// Fast mode (codex_fast.go): the priority tier, only for a
+			// model whose catalog advertises it; omitted when off.
+			if CodexFastActive(reqModel) {
+				reqBody = withCodexServiceTier(reqBody, CodexFastServiceTier)
+				if len(imageFallback) > 0 {
+					imageFallback = withCodexServiceTier(imageFallback, CodexFastServiceTier)
+				}
+			}
 		}
 	}
 	if p.cfg.StandardResponsesAPI {
@@ -229,6 +237,9 @@ func (p *CodexProvider) doWithAuthCap(ctx context.Context, cancel context.Cancel
 			// codex-rs routes a conversation to one cache shard via the
 			// session_id header (same value as body prompt_cache_key).
 			req.Header.Set("session_id", codexPromptCacheKey(ctx))
+			if bytes.Contains(body, []byte(`"service_tier":"`+CodexFastServiceTier+`"`)) {
+				req.Header.Set("x-codex-routing-hint", codexRoutingHint(zenEffectiveModel(p.cfg.BackendURL, p.cfg.Model), CodexFastServiceTier))
+			}
 		}
 		resp, err := doWithResponseHeaderTimeout(p.http, req, p.cfg.Timeout, cancel)
 		if err != nil {

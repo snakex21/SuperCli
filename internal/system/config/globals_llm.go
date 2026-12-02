@@ -53,6 +53,9 @@ func ApplyLLMGlobals(t TomlConfig, envTemperature *float64) {
 		}
 	}
 
+	// Codex fast mode per model (service_tier "priority").
+	llm.SetCodexFastModels(t.CodexFastModels)
+
 	// Thinking soft switch (local Qwen /no_think): restore the
 	// persisted state; /think changes it at runtime. Default (nil) is
 	// thinking ON.

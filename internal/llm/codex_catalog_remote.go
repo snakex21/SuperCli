@@ -25,6 +25,9 @@ type CodexModel struct {
 	InputModalities          []string              `json:"input_modalities"`
 	DefaultReasoningLevel    string                `json:"default_reasoning_level,omitempty"`
 	SupportedReasoningLevels []CodexReasoningLevel `json:"supported_reasoning_levels"`
+	// ServiceTiers lists the processing tiers the model accepts; an entry
+	// with id "priority" is fast mode (codex_fast.go).
+	ServiceTiers []CodexServiceTier `json:"service_tiers,omitempty"`
 }
 
 type CodexReasoningLevel struct {
@@ -180,6 +183,7 @@ func RegisterCodexModels(r *CapabilityRegistry, providerName, backendURL string,
 			}
 		}
 		info.ReasoningKnown = model.SupportedReasoningLevels != nil
+		setCodexServiceTiers(model.Slug, model.ServiceTiers)
 		if len(levels) > 0 {
 			SetReasoningEffortSupport(model.Slug, levels)
 			SetReasoningEffortSupport(ReasoningSupportKey(backendURL, model.Slug), levels)

@@ -88,6 +88,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/model/visibility", s.handleModelVisibility)
 	mux.HandleFunc("/api/model/default", s.handleModelDefault)
 	mux.HandleFunc("/api/reasoning", s.handleReasoning)
+	mux.HandleFunc("/api/model/fast", s.handleFastMode)
 	mux.HandleFunc("/api/orchestrator", s.handleOrchestrator)
 	mux.HandleFunc("/api/config", s.handleConfigKnobs)
 	mux.HandleFunc("/api/housekeeping/workdirs", s.handleWorkdirCleanup)

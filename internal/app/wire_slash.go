@@ -292,6 +292,39 @@ func wireSlashEarly(cmds map[string]tui.SlashHandler, d slashWireDeps) {
 		return out, nil
 	}
 
+	// /fast — Codex fast mode (service_tier "priority") for the current
+	// model, like the Codex CLI's /fast: no argument toggles. Saved per
+	// model (codex_fast_models). Faster, uses the usage limits faster.
+	cmds["fast"] = func(ctx context.Context, args string) (string, error) {
+		language := updateLanguage(d.dataDir, d.home)
+		args = strings.ToLower(strings.TrimSpace(args))
+		model := d.loop.Provider().Name()
+		state := llm.ProviderFastModeState(d.loop.Provider())
+		on := !state.On
+		switch args {
+		case "":
+		case "on", "true", "1":
+			on = true
+		case "off", "false", "0":
+			on = false
+		default:
+			return uilang.Text(language, "app.fast.usage"), nil
+		}
+		if !state.Supported {
+			return fmt.Sprintf(uilang.Text(language, "app.fast.unsupported"), model), nil
+		}
+		models := llm.SetCodexFastMode(model, on)
+		if d.provMgr != nil {
+			if err := d.provMgr.SaveCodexFastModels(models); err != nil {
+				log.Printf("fast: save config.toml: %v", err)
+			}
+		}
+		if on {
+			return fmt.Sprintf(uilang.Text(language, "app.fast.on"), model), nil
+		}
+		return fmt.Sprintf(uilang.Text(language, "app.fast.off"), model), nil
+	}
+
 	// /think — toggle chain-of-thought for local models that honour a
 	// prompt soft switch (Qwen /no_think). Orthogonal to /reasoning
 	// (cloud reasoning_effort). Default is on; `/think off` appends

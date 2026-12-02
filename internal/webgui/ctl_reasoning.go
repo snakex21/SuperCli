@@ -81,3 +81,35 @@ func (s *Server) reasoningView(model string) reasoningView {
 	s.eng.mu.RUnlock()
 	return llm.ProviderReasoningState(provider)
 }
+
+// handleFastMode switches Codex fast mode (service_tier "priority") for the
+// active model and saves it in config.toml (codex_fast_models). It is
+// refused for a model whose catalog does not advertise the tier.
+func (s *Server) handleFastMode(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	var req struct {
+		On bool `json:"on"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&req); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	model := s.eng.ModelName()
+	s.eng.mu.RLock()
+	provider := s.eng.prov
+	s.eng.mu.RUnlock()
+	if req.On && !llm.ProviderFastModeState(provider).Supported {
+		http.Error(w, "fast mode is not available for "+model, http.StatusBadRequest)
+		return
+	}
+	var response reasoningResponse
+	models := llm.SetCodexFastMode(model, req.On)
+	if err := s.eng.providerManager().SaveCodexFastModels(models); err != nil {
+		response.Warning = "Fast mode applied, but config.toml could not be saved: " + err.Error()
+	}
+	response.reasoningView = s.reasoningView(model)
+	writeJSON(w, response)
+}

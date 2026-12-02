@@ -279,6 +279,9 @@ a:hover { text-decoration: underline; }
 .reasoning-option .reasoning-check { width: 8px; color: transparent; font-size: 9px; }
 .reasoning-option.selected { color: var(--text); }
 .reasoning-option.selected .reasoning-check { color: var(--accent); }
+.reasoning-title.fast-title { margin-top: 4px; border-top: 1px solid var(--line-soft); padding-top: 6px; }
+.fast-badge { color: var(--accent); font-size: var(--fs-xs); }
+.fast-badge[hidden] { display: none; }
 
 /* ── Side panel (right) ── */
 .sidebar {
