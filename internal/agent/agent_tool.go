@@ -162,66 +162,67 @@ type workerBriefLister interface {
 	ListWorkerBriefs(ctx context.Context, sessionID string) ([]WorkerRecord, error)
 }
 
-// repeatedBrief refuses a task that repeats a worker of this conversation:
-// always when that worker is still running or queued, and in an automatic
-// turn (no user message) whatever its state - a failed, stopped, interrupted
-// or finished worker's task is not started again without the user. Saved
-// workers of an earlier process count too.
-func (a *AgentTool) repeatedBrief(ctx context.Context, agentName, prompt string) string {
+// repeatedBrief decides a task that resembles a worker of this
+// conversation. Only an exact duplicate of a task that is still running (or
+// queued) is refused: it would run the same work twice on the same files.
+// An automatic turn starts new workers only with background_wake_delegate
+// (the user's setting). Similarity to a failed, stopped, interrupted, paused
+// or finished worker is never a refusal: the returned fact (the earlier
+// worker, its outcome and the word overlap) goes with the task result and
+// the coordinator decides. Saved workers of an earlier process count too.
+func (a *AgentTool) repeatedBrief(ctx context.Context, agentName, prompt string) (refusal, fact string) {
 	if id := a.runningDuplicate(agentName, prompt); id != "" {
-		return fmt.Sprintf("refused: %s is already working on this exact task in this conversation; wait for its report (it arrives automatically) or use send_message mode=steer to change it", id)
+		return fmt.Sprintf("refused: %s is already working on this exact task in this conversation; wait for its report (it arrives automatically) or use send_message mode=steer to change it", id), ""
 	}
-	if a.ParentLoop == nil || !a.ParentLoop.wakeTurnForRun {
-		return ""
+	if a.ParentLoop == nil {
+		return "", ""
 	}
-	// An automatic turn starts new workers only when the user allows it
-	// (background_wake_delegate, on by default: the next planned task goes to
-	// a freed slot).
-	if s := a.ParentLoop.WakeScheduler(); s == nil || !s.Config().Delegate {
-		return "refused: this is an automatic turn without a user message; it does not start new workers. " +
-			"Report the outcome and propose the next step; the user decides (or enables background_wake_delegate for unattended refills)."
-	}
-	// Even then it never repeats a worker of this conversation that failed,
-	// was interrupted or stopped - matched by goal and task, not wording (a
-	// rephrased retry is still a retry) - nor starts a worker's exact task
-	// again while it runs or after it finished.
-	check := func(id, agent, desc, status string) string {
-		if agent != agentName {
-			return ""
+	if a.ParentLoop.wakeTurnForRun {
+		// An automatic turn starts new workers only when the user allows it
+		// (background_wake_delegate, on by default: the next planned task
+		// goes to a freed slot).
+		if s := a.ParentLoop.WakeScheduler(); s == nil || !s.Config().Delegate {
+			return "refused: this is an automatic turn without a user message; it does not start new workers. " +
+				"Report the outcome and propose the next step; the user decides (or enables background_wake_delegate for unattended refills).", ""
 		}
-		exact := strings.Join(strings.Fields(desc), " ") == strings.Join(strings.Fields(prompt), " ")
-		switch status {
-		case "failed", "stopped", WorkerStatusInterrupted, WorkerStatusPaused, WorkerStatusPausedLoop:
-			if sameTask(desc, prompt) {
-				return fmt.Sprintf("refused: this automatic turn (no user message) would repeat %s's task (%s). Failed or stopped tasks are not delegated again automatically: report its outcome and let the user decide; the user resumes it with the Resume button or a message naming it.", id, status)
-			}
-		case "running", "created":
-			if exact {
-				return fmt.Sprintf("refused: %s is already working on this task. Do not start it twice; its report will start an automatic turn.", id)
-			}
-		default:
-			if exact {
-				return fmt.Sprintf("refused: this automatic turn (no user message) would redo %s's finished task (%s). Use its report instead of starting it again.", id, status)
-			}
-		}
-		return ""
 	}
+	var facts []string
+	note := func(id, agent, desc, status, lastError string) {
+		if agent != agentName || status == "running" || status == "created" {
+			return
+		}
+		overlap, similar := taskSimilarity(desc, prompt)
+		if !similar {
+			return
+		}
+		line := fmt.Sprintf("%s (%s) had a similar task (word overlap %.0f%%)", id, status, overlap*100)
+		if e := strings.TrimSpace(lastError); e != "" && status != "done" {
+			line += ", last error: " + statusClip(e, 160)
+		}
+		facts = append(facts, line)
+	}
+	seen := map[string]bool{}
 	for _, s := range a.conversationWorkers() {
-		if r := check(s.ID, s.Agent, s.Description, s.Status); r != "" {
-			return r
-		}
+		seen[s.ID] = true
+		note(s.ID, s.Agent, s.Description, s.Status, s.LastError)
 	}
 	sid := sessionIDOf(a.ParentLoop)
 	if lister, ok := a.Workers.Store().(workerBriefLister); ok && sid != "" {
 		if recs, err := lister.ListWorkerBriefs(ctx, sid); err == nil {
 			for _, rec := range recs {
-				if r := check(rec.ID, rec.Agent, rec.Description, rec.Status); r != "" {
-					return r
+				if !seen[rec.ID] {
+					note(rec.ID, rec.Agent, rec.Description, rec.Status, rec.LastError)
 				}
 			}
 		}
 	}
-	return ""
+	if len(facts) == 0 {
+		return "", ""
+	}
+	if len(facts) > 3 {
+		facts = append(facts[:3], fmt.Sprintf("%d more", len(facts)-3))
+	}
+	return "", "Earlier work of this conversation: " + strings.Join(facts, "; ") + ". Its report may already cover part of this task; resuming that worker with send_message keeps its context."
 }
 
 // runningDuplicate returns the id of this conversation's worker that is

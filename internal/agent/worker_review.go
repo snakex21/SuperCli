@@ -140,6 +140,13 @@ func (a *AgentTool) reviewRun(ctx context.Context, w *Worker, before string) str
 // internal/parser" vs "internal/lexer", "de.json" vs "fr.json",
 // "TestLoginHandler" vs "TestLogoutHandler").
 func sameTask(a, b string) bool {
+	_, same := taskSimilarity(a, b)
+	return same
+}
+
+// taskSimilarity is sameTask with the word overlap (shared words over the
+// shorter brief; 1 for the same identifiers).
+func taskSimilarity(a, b string) (float64, bool) {
 	ga, gb := taskGoal(a), taskGoal(b)
 	if ga != "" && gb != "" {
 		a, b = ga, gb
@@ -147,20 +154,20 @@ func sameTask(a, b string) bool {
 	ia, ib := taskIdentifiers(a), taskIdentifiers(b)
 	if len(ia) > 0 && len(ib) > 0 {
 		if len(ia) != len(ib) {
-			return false
+			return 0, false
 		}
 		for id := range ia {
 			if !ib[id] {
-				return false
+				return 0, false
 			}
 		}
 		// The same identifiers as a failed or stopped task: a retry of it
 		// (only failed/interrupted/stopped workers are compared loosely).
-		return true
+		return 1, true
 	}
 	wa, wb := taskWords(a), taskWords(b)
 	if len(wa) == 0 || len(wb) == 0 {
-		return false
+		return 0, false
 	}
 	shared := 0
 	for w := range wa {
@@ -174,7 +181,8 @@ func sameTask(a, b string) bool {
 	}
 	union := len(wa) + len(wb) - shared
 	// Most of the shorter brief is in the other, or the two overlap broadly.
-	return float64(shared)/float64(smaller) >= 0.7 || float64(shared)/float64(union) >= 0.5
+	overlap := float64(shared) / float64(smaller)
+	return overlap, overlap >= 0.7 || float64(shared)/float64(union) >= 0.5
 }
 
 // taskIdentifiers returns the identifier-like words of a brief: paths, file

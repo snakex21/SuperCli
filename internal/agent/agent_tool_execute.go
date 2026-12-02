@@ -230,9 +230,16 @@ func (a *AgentTool) execute(ctx context.Context, args json.RawMessage) (tools.Re
 	// The duplicate check and the registration are one step: parallel
 	// identical calls in one response must not both start.
 	a.startMu.Lock()
-	if refusal := a.repeatedBrief(ctx, ar.Agent, ar.Prompt); refusal != "" {
+	refusal, similarFact := a.repeatedBrief(ctx, ar.Agent, ar.Prompt)
+	if refusal != "" {
 		a.startMu.Unlock()
 		return tools.Result{Err: fmt.Errorf("task: %s", refusal)}, nil
+	}
+	withFact := func(r tools.Result) tools.Result {
+		if similarFact != "" {
+			r.Text = strings.TrimSpace(r.Text) + " <similar-work>" + similarFact + "</similar-work>"
+		}
+		return r
 	}
 	w, err := workers.TryAddFor(a.workerProviderName(ar), ar.Agent, ar.Prompt, loop)
 	a.startMu.Unlock()
@@ -293,21 +300,21 @@ func (a *AgentTool) execute(ctx context.Context, args json.RawMessage) (tools.Re
 			return tools.Result{Err: fmt.Errorf("task: %s did not start (background checkpoint binding): %w", w.ID, err)}, nil
 		}
 		if w.waitingForSlot() {
-			return tools.Result{Text: fmt.Sprintf(`<task-notification>
+			return withFact(tools.Result{Text: fmt.Sprintf(`<task-notification>
 <task-id>%s</task-id>
 <agent>%s</agent>
 <status>waiting_slot</status>
 <summary>%s</summary>
 <continuation>Results arrive automatically once it has run. Continue independent work, or end this response to wait. Do not restart this task.</continuation>
-</task-notification>`, w.ID, w.Agent, workers.queuedFacts(w))}, nil
+</task-notification>`, w.ID, w.Agent, workers.queuedFacts(w))}), nil
 		}
-		return tools.Result{Text: fmt.Sprintf(`<task-notification>
+		return withFact(tools.Result{Text: fmt.Sprintf(`<task-notification>
 <task-id>%s</task-id>
 <agent>%s</agent>
 <status>running</status>
 <summary>%s running in background</summary>
 <continuation>Results arrive automatically. Continue independent work, or end this response to wait. Do not restart this task or use its worker ID with read_output; use send_message only for new instructions.</continuation>
-</task-notification>`, w.ID, w.Agent, w.Agent)}, nil
+</task-notification>`, w.ID, w.Agent, w.Agent)}), nil
 	}
 
 	if w.waitingForSlot() {
@@ -336,7 +343,7 @@ func (a *AgentTool) execute(ctx context.Context, args json.RawMessage) (tools.Re
 		handoff = a.runDraftVerify(childCtx, w, ar, workerPrompt, handoff, maxSteps)
 	}
 	a.emitPreparedWorkerNotification(handoff)
-	return handoff.result(w, nil), nil
+	return withFact(handoff.result(w, nil)), nil
 }
 
 // draftVerifyEnabled reports whether the ladder is switched on. Guards every

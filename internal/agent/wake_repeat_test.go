@@ -22,9 +22,10 @@ func (b briefStore) ListWorkerBriefs(ctx context.Context, sid string) ([]WorkerR
 }
 
 // With background_wake_delegate off an automatic turn starts no new workers at
-// all. On (the default) it may hand a new planned task to a free slot, but a
-// repeat of a failed, interrupted or stopped worker's task is still refused,
-// also when reworded (matched by goal and task, not wording).
+// all (the user's setting). On (the default) a task that resembles a failed,
+// interrupted or stopped worker's task is no longer refused by word overlap:
+// it starts, and its result names the earlier worker, its outcome and the
+// overlap as a fact for the coordinator.
 func TestWakeTurnStartsNoNewWorkers(t *testing.T) {
 	for _, delegate := range []bool{false, true} {
 		t.Run(map[bool]string{false: "off", true: "on"}[delegate], func(t *testing.T) {
@@ -58,7 +59,7 @@ func TestWakeTurnStartsNoNewWorkers(t *testing.T) {
 			}
 			want := 4 // off: nothing starts
 			if delegate {
-				want = 3 // the repeats, reworded one included; only the new README task starts
+				want = 0 // similar tasks start with the fact
 			}
 			if refused != want {
 				t.Fatalf("refused = %d, want %d", refused, want)
@@ -66,8 +67,14 @@ func TestWakeTurnStartsNoNewWorkers(t *testing.T) {
 			if !delegate && (len(f.task.Workers.List()) != 1 || atomic.LoadInt32(&f.child.calls) != childCalls) {
 				t.Fatalf("an automatic turn started work: workers=%d", len(f.task.Workers.List()))
 			}
-			if delegate && len(f.task.Workers.List()) != 2 {
-				t.Fatalf("on: the new planned task should start: workers=%d", len(f.task.Workers.List()))
+			if delegate && len(f.task.Workers.List()) != 5 {
+				t.Fatalf("on: every task should start: workers=%d", len(f.task.Workers.List()))
+			}
+			if delegate {
+				last := f.coordinator.reqs[len(f.coordinator.reqs)-1]
+				if !requestContains(last, w.ID+" (failed) had a similar task") || !requestContains(last, "worker-90 (interrupted) had a similar task") {
+					t.Fatal("the similarity facts are missing from the task results")
+				}
 			}
 		})
 	}

@@ -214,9 +214,9 @@ func statusClip(s string, max int) string {
 // connection, was interrupted or was stopped should run again is the user's
 // call, and so is stopping a running one:
 //
-//   - in an automatic turn (structural: no user message at all) it is always
-//     refused, and so is a new task that repeats a worker of this
-//     conversation (see AgentTool.repeatedBrief);
+//   - in an automatic turn (structural: no user message at all) it is
+//     refused (a task resembling earlier work only carries the fact, see
+//     AgentTool.repeatedBrief);
 //   - stopping in a user turn is the coordinator's call, like
 //     resuming: whatever the wording ("zatrzymaj je wszystkie", "stop them
 //     all", "worker 7 wystarczy"); a wrong stop is resumable;
