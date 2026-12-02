@@ -7,6 +7,8 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -67,8 +69,23 @@ func ListCodexModels(ctx context.Context, cfg CodexCatalogConfig) ([]CodexModel,
 	base.Path = strings.TrimRight(base.Path, "/") + "/models"
 	// Native Codex discovery includes the client version, as the upstream
 	// endpoint does. Custom backends may keep the query omitted.
+	//
+	// openai/codex (main, models-manager client_version_to_whole) sends
+	// exactly MAJOR.MINOR.PATCH of the client build; the backend compares it
+	// with each model's minimal_client_version (0.144.0-0.166.0 in the
+	// bundled catalog) and leaves out models a client is too old for. Ours
+	// is SuperCli's own version in the same form (1.0.49 >= every minimum, so
+	// no model is hidden - the cached catalog lists all of them). A build
+	// version that is not MAJOR.MINOR.PATCH (a dev build, a "-rc1" suffix)
+	// is reduced to that form or left out, never sent malformed. Not sent:
+	// any other client's identity - the originator stays SuperCli's own
+	// (codex-rs treats only its own originators as first party,
+	// login/src/auth/default_client.rs is_first_party_originator), which is
+	// the remaining visible difference to the official app; when the catalog
+	// then carries no tier fields, fast mode is offered as unconfirmed
+	// (codex_fast.go).
 	if cfg.ClientVersion == "" && strings.EqualFold(base.Hostname(), "chatgpt.com") {
-		cfg.ClientVersion = strings.TrimPrefix(buildinfo.Version, "v")
+		cfg.ClientVersion = codexClientVersion(buildinfo.Version)
 	}
 	if cfg.ClientVersion != "" {
 		q := base.Query()
@@ -150,6 +167,27 @@ func ListCodexModels(ctx context.Context, cfg CodexCatalogConfig) ([]CodexModel,
 	}
 	return nil, fmt.Errorf("codex models: credentials rejected")
 }
+
+// codexClientVersion reduces a build version to the MAJOR.MINOR.PATCH form
+// codex-rs sends as client_version ("v1.0.49-rc1+abc" -> "1.0.49"); "" when
+// the version has no such form (e.g. "dev").
+func codexClientVersion(version string) string {
+	m := codexClientVersionRE.FindStringSubmatch(strings.TrimSpace(version))
+	if m == nil {
+		return ""
+	}
+	parts := make([]string, 3)
+	for i, p := range m[1:] {
+		n, err := strconv.Atoi(p)
+		if err != nil {
+			return ""
+		}
+		parts[i] = strconv.Itoa(n)
+	}
+	return strings.Join(parts, ".")
+}
+
+var codexClientVersionRE = regexp.MustCompile(`^v?(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$`)
 
 // RegisterCodexModels registers only the account-advertised visible models.
 // Account availability remains the caller's inventory, not a static ID table.

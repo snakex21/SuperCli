@@ -109,3 +109,24 @@ func TestCodexSpeedMultiplier(t *testing.T) {
 		}
 	}
 }
+
+// client_version has the MAJOR.MINOR.PATCH form codex-rs sends
+// (client_version_to_whole), or is left out when the build has none.
+func TestCodexClientVersionForm(t *testing.T) {
+	for in, want := range map[string]string{
+		"1.0.49":            "1.0.49",
+		"v1.0.49":           "1.0.49",
+		"1.0.49-rc1":        "1.0.49",
+		"v2.10.3+build.7":   "2.10.3",
+		"01.002.0003":       "1.2.3",
+		"dev":               "",
+		"1.0":               "",
+		"":                  "",
+		"1.0.49 extra":      "",
+		"99999999999.0.0.1": "",
+	} {
+		if got := codexClientVersion(in); got != want {
+			t.Errorf("codexClientVersion(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
