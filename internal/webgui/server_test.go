@@ -428,13 +428,13 @@ func TestRecordMessageAttachmentsRequiresNewUserMessage(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(srv.eng.Home(), "new-photo.png")
-	if err := srv.recordMessageAttachments(ctx, sess.ID, 1, []string{path}); err == nil {
+	if err := srv.recordMessageAttachments(ctx, sess.ID, 1, 0, []string{path}); err == nil {
 		t.Fatal("recordMessageAttachments attached a new image to the previous user message")
 	}
 	if err := writer.AppendMessage(ctx, llm.Message{Role: llm.RoleUser, Content: "new"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := srv.recordMessageAttachments(ctx, sess.ID, 1, []string{path}); err != nil {
+	if err := srv.recordMessageAttachments(ctx, sess.ID, 1, 0, []string{path}); err != nil {
 		t.Fatal(err)
 	}
 	attachments, err := store.ReadMessageAttachmentsRange(ctx, sess.ID, 0, 0)

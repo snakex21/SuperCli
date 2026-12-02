@@ -141,7 +141,10 @@ func (m Model) startPrompt(text string) (tea.Model, tea.Cmd) {
 		}
 		warning := ""
 		if len(selected) > 0 && m.sessionStore != nil {
-			seq, e := m.sessionStore.LatestMessageSeq(ctx, m.sessionID, "user")
+			// Run committed the prompt synchronously, but its goroutine may already
+			// have persisted a worker report (also user role) after it. The files
+			// belong to the prompt, never to that report.
+			seq, e := m.sessionStore.SentUserMessageSeq(ctx, m.sessionID, previousSeq)
 			if e == nil && seq > previousSeq {
 				e = m.sessionStore.SaveMessageAttachments(ctx, m.sessionID, seq, selected)
 			} else if e == nil {

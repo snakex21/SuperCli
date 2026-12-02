@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"supercli/internal/llm"
 )
 
 // SaveMessageAttachments durably associates file paths with the user message
@@ -85,4 +87,36 @@ func (s *Store) ReadMessageAttachmentsRange(ctx context.Context, sessionID strin
 		}
 	}
 	return out, rows.Err()
+}
+
+// SentUserMessageSeq returns the first user-role row after afterSeq that a
+// person (or a delegating coordinator) sent, skipping host-injected worker
+// notifications. Worker reports use the user transport role, so "the latest
+// user row" is not the message the attachments arrived with: a report that
+// lands during the same turn would otherwise receive the user's files.
+// Zero means no such row exists yet.
+func (s *Store) SentUserMessageSeq(ctx context.Context, sessionID string, afterSeq int) (int, error) {
+	if s == nil || s.db == nil {
+		return 0, fmt.Errorf("session.Store.SentUserMessageSeq: nil store")
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT seq, role, IFNULL(content,''), IFNULL(parts_json,''), IFNULL(tool_call_id,''), IFNULL(tool_calls_json,''), IFNULL(name,''), IFNULL(origin_json,'')
+		FROM messages WHERE session_id = ? AND role = ? AND seq > ? ORDER BY seq ASC LIMIT 64`, sessionID, string(llm.RoleUser), afterSeq)
+	if err != nil {
+		return 0, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var row Encoded
+		if err := rows.Scan(&row.Seq, &row.Role, &row.Content, &row.PartsJSON, &row.ToolCallID, &row.ToolCallsJSON, &row.Name, &row.OriginJSON); err != nil {
+			return 0, err
+		}
+		msg, err := row.ToMessage()
+		if err != nil {
+			continue
+		}
+		if llm.IsConversationUserTurn(msg) {
+			return row.Seq, nil
+		}
+	}
+	return 0, rows.Err()
 }

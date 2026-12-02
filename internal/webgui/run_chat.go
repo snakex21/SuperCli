@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -167,6 +168,10 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 		lastType := ""
 		terminalSeen := false
 		previousUserSeq := 0
+		// The run reports the exact row of the prompt it committed. Attachments
+		// belong to that row only, never to a worker report that the same turn
+		// persisted later under the user transport role.
+		var promptSeq atomic.Int64
 		if len(req.Attachments) > 0 {
 			if streamSessionID != "" {
 				if store, storeErr := s.eng.sessionStore(); storeErr == nil {
@@ -176,7 +181,7 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 			defer func() {
 				ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 				defer cancel()
-				if err := s.recordMessageAttachments(ctx, streamSessionID, previousUserSeq, req.Attachments); err != nil {
+				if err := s.recordMessageAttachments(ctx, streamSessionID, previousUserSeq, int(promptSeq.Load()), req.Attachments); err != nil {
 					log.Printf("persist chat attachments: %v", err)
 				}
 			}()
@@ -188,6 +193,9 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 				streamSessionID = strings.TrimSpace(ev.SessionID)
 			}
 			if ev.Type == "session_activity" {
+				if ev.UserSeq > 0 && ev.UserMessageID != "" {
+					promptSeq.CompareAndSwap(0, int64(ev.UserSeq))
+				}
 				queueClaim.accept()
 				if completion != nil {
 					s.chatCompletions.Lock()
@@ -286,7 +294,12 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (s *Server) recordMessageAttachments(ctx context.Context, sessionID string, afterUserSeq int, paths []string) error {
+// recordMessageAttachments binds paths to the message the user sent them with:
+// promptSeq when the run reported its committed prompt, otherwise the first
+// user-sent row after afterUserSeq. Worker notifications also use the user
+// role; "the latest user row" would hand them the files (and, with real
+// attachment records, human styling and a rewind button).
+func (s *Server) recordMessageAttachments(ctx context.Context, sessionID string, afterUserSeq, promptSeq int, paths []string) error {
 	if strings.TrimSpace(sessionID) == "" || len(paths) == 0 {
 		return nil
 	}
@@ -294,9 +307,11 @@ func (s *Server) recordMessageAttachments(ctx context.Context, sessionID string,
 	if err != nil {
 		return err
 	}
-	seq, err := store.LatestMessageSeq(ctx, sessionID, "user")
-	if err != nil {
-		return err
+	seq := promptSeq
+	if seq <= afterUserSeq {
+		if seq, err = store.SentUserMessageSeq(ctx, sessionID, afterUserSeq); err != nil {
+			return err
+		}
 	}
 	if seq <= afterUserSeq {
 		return fmt.Errorf("no persisted user message for attachment history")
