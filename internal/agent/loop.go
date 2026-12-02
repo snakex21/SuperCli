@@ -394,6 +394,8 @@ type Loop struct {
 	// Atomic: detached background workers Emit after their run ended while
 	// a host re-points the sink (GUI per-session pump).
 	extOut atomic.Pointer[chan<- Event]
+	// reportHandoff routes late worker reports to the conversation's running loop.
+	reportHandoff reportHandoff
 
 	// routeMap selects a cheap per-run provider view. Chat-only mode removes
 	// tool schemas and the full coordinator prompt for simple conversation.

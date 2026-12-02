@@ -29,7 +29,10 @@ func (l *Loop) backgroundDelivery(ctx context.Context) func(context.Context, str
 		if strings.TrimSpace(content) != "" {
 			run.publishReport()
 			uiActivity, _ := noticeCtx.Value(workerUIActivityKey{}).(json.RawMessage)
-			l.enqueueBackgroundMessage(backgroundMessage{content: content, scoped: true, epoch: epoch, writer: writer, run: run, uiActivity: uiActivity})
+			message := backgroundMessage{content: content, scoped: true, epoch: epoch, writer: writer, run: run, uiActivity: uiActivity}
+			if !l.handOffReport(message) {
+				l.enqueueBackgroundMessage(message)
+			}
 		}
 	}
 }

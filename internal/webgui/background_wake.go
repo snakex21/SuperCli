@@ -46,7 +46,10 @@ type sessionBackground struct {
 
 	mu    sync.Mutex
 	loops map[*agent.Loop]struct{}
-	last  int // last published running-agent count
+	// live is the loop running this conversation now (nil between runs).
+	// Earlier loops hand late worker reports to it (agent.SetReportHandoff).
+	live *agent.Loop
+	last int // last published running-agent count
 	// unread: reports the detached loops saved that no request has carried
 	// yet, kept for the next run (which may load them above its previous
 	// answer: they arrived while that answer was being written).
@@ -103,8 +106,14 @@ func (bg *sessionBackground) attach(loop *agent.Loop, detached bool) {
 	if store, err := bg.e.sessionStore(); err == nil {
 		loop.SetAutoResumeStore(store)
 	}
+	loop.SetReportHandoff(bg.liveLoop)
 	bg.mu.Lock()
 	bg.loops[loop] = struct{}{}
+	if !detached {
+		bg.live = loop
+	} else if bg.live == loop {
+		bg.live = nil
+	}
 	bg.mu.Unlock()
 	if !detached {
 		return
@@ -112,6 +121,13 @@ func (bg *sessionBackground) attach(loop *agent.Loop, detached bool) {
 	loop.SetExternalSink(bg.events)
 	bg.publishCount()
 	bg.sched.Signal()
+}
+
+// liveLoop is the conversation's running loop, if any.
+func (bg *sessionBackground) liveLoop() *agent.Loop {
+	bg.mu.Lock()
+	defer bg.mu.Unlock()
+	return bg.live
 }
 
 // acknowledge: a new run loads the persisted conversation, which contains
