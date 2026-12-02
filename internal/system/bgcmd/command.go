@@ -174,6 +174,10 @@ func SetOutputDir(dir string) {
 	}()
 }
 
+// OutputDir is where background output files go (process_session logs
+// spill under it too).
+func OutputDir() string { return outputDir() }
+
 func outputDir() string {
 	if p := outDir.Load(); p != nil {
 		return *p

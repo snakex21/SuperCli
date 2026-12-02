@@ -57,6 +57,12 @@ func TestProcessSessionHelper(t *testing.T) {
 		}
 	case "sleep":
 		time.Sleep(30 * time.Second)
+	case "flood":
+		fmt.Println("EARLY_MARKER first line")
+		for i := 0; i < 4000; i++ {
+			fmt.Printf("line %05d %s\n", i, strings.Repeat("x", 60))
+		}
+		fmt.Println("LAST_MARKER")
 	default:
 		fmt.Println("hello-out")
 		fmt.Fprintln(os.Stderr, "hello-err")

@@ -6,16 +6,21 @@ package processsession
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"sort"
 	"strings"
 	"time"
 
+	"supercli/internal/system/bgcmd"
 	"supercli/internal/system/childproc"
+	"supercli/internal/system/sysload"
 	"supercli/internal/system/processoutput"
 	"supercli/internal/system/windowautomation"
 	"supercli/internal/tools/core"
@@ -75,15 +80,13 @@ func (m *Manager) start(ctx context.Context, p params) (snapshot, error) {
 		return snapshot{}, errors.New("process_session: manager closed")
 	}
 	m.pruneLocked()
+	// No fixed cap on running sessions: the count (and the machine load) is
+	// a fact in the result, the model decides whether to start more.
 	active := 0
 	for _, item := range m.items {
 		if item.running() {
 			active++
 		}
-	}
-	if active >= maxActive {
-		m.mu.Unlock()
-		return snapshot{}, fmt.Errorf("process_session: active limit reached (%d); stop or reuse a session", maxActive)
 	}
 	id := fmt.Sprintf("proc-%d", m.nextID.Add(1))
 	var procCtx context.Context
@@ -95,7 +98,7 @@ func (m *Manager) start(ctx context.Context, p params) (snapshot, error) {
 	}
 	commandKey := core.VerificationCommandKey(p.Command, workdir, env)
 	effectiveEnv := append(os.Environ(), env...)
-	item := &process{commandKey: &commandKey, id: id, command: append([]string(nil), p.Command...), workdir: workdir, stdout: newStreamBuffer(maxBufferBytes), stderr: newStreamBuffer(maxBufferBytes), done: make(chan struct{}), cancel: cancel, started: time.Now(), exitCode: -1, status: "running", pty: p.PTY}
+	item := &process{commandKey: &commandKey, id: id, command: append([]string(nil), p.Command...), workdir: workdir, stdout: m.newLog(id, "stdout"), stderr: m.newLog(id, "stderr"), done: make(chan struct{}), cancel: cancel, started: time.Now(), exitCode: -1, status: "running", pty: p.PTY}
 	item.environment = core.CommandKey(nil, workdir, effectiveEnv)
 	item.startOrder = core.NextExecutionSequence()
 	if p.PTY {
@@ -229,11 +232,40 @@ func (m *Manager) start(ctx context.Context, p params) (snapshot, error) {
 		case <-ctx.Done():
 			// Waiting and process lifetime are independent. Retain the id and
 			// output so a cancelled caller can later wait or explicitly stop.
-			return item.poll(), ctx.Err()
+			return withLoad(item.poll(), active+1), ctx.Err()
 		case <-timer.C:
 		}
 	}
-	return item.poll(), nil
+	return withLoad(item.poll(), active+1), nil
+}
+
+// withLoad adds the facts a model needs to judge whether to start more: how
+// many sessions of this workspace run (this one included) and the machine
+// load. Nothing is refused by them.
+func withLoad(s snapshot, active int) snapshot {
+	s.ActiveSessions = active
+	s.MachineLoad = sysload.Read().Line()
+	return s
+}
+
+// logDir is where process logs spill once they outgrow the memory window.
+func logDir() string { return filepath.Join(bgcmd.OutputDir(), "process-sessions") }
+
+// newLog is a stream buffer whose full log spills to disk.
+func (m *Manager) newLog(id, stream string) *streamBuffer {
+	var b [4]byte
+	_, _ = rand.Read(b[:])
+	return newSpillBuffer(maxBufferBytes, filepath.Join(logDir(), fmt.Sprintf("%s-%s-%s.log", id, hex.EncodeToString(b[:]), stream)))
+}
+
+// dropLogs removes a forgotten session's log files.
+func (p *process) dropLogs() {
+	if p.stdout != nil {
+		p.stdout.closeSpill()
+	}
+	if p.stderr != nil {
+		p.stderr.closeSpill()
+	}
 }
 
 // A single bounded completion wait catches common immediate startup errors.
@@ -559,6 +591,7 @@ func (m *Manager) pruneLocked() {
 	}
 	sort.Slice(finished, func(i, j int) bool { return finished[i].ended.Before(finished[j].ended) })
 	for len(m.items) > maxHistory && len(finished) > 0 {
+		finished[0].dropLogs()
 		delete(m.items, finished[0].id)
 		finished = finished[1:]
 	}
@@ -596,5 +629,6 @@ func (m *Manager) Close() {
 		case <-time.After(2 * time.Second):
 			_ = item.killFn()
 		}
+		item.dropLogs()
 	}
 }

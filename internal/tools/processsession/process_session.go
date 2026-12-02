@@ -22,7 +22,6 @@ import (
 )
 
 const (
-	maxActive      = 3
 	maxHistory     = 12
 	maxBufferBytes = 64 << 10
 	maxPollBytes   = 12 << 10
@@ -53,7 +52,7 @@ func New(baseDir string, dataDir ...string) *Tool {
 func (t *Tool) Spec() core.Tool {
 	return core.Tool{
 		Name:        "process_session",
-		Description: "Start a persistent server/watcher/command/GUI once; reuse its id across turns until exit, stop or app close. timeout_ms 0/omitted: no runtime limit. Start waits up to 500 ms for early exits; yield_ms:0 skips that wait. Start is not proof of readiness: wait_ready blocks on a ready_pattern log regex, optionally checks a local ready_port once after matching; no polling. ready_at is historical. wait blocks until exit, at most wait_ms (default 15 min), and returns early when the process looks hung (no output, no CPU); poll is for diagnostics. Write input, resize PTY, stop, list or screenshot its owned window. On Windows, inspect_window returns bounded accessibility elements; click/type use element_id without moving the mouse or injecting keys. type replaces the field value. effect_observed verifies the immediate value/expansion; avoid re-inspecting solely to repeat that check. Unsupported controls fail without a physical-input fallback; do not repeat rejected menu expansion blindly. process_id targets an already running external program; never takes the user's mouse or keyboard. Launch the executable directly: detached shell launchers do not prove child liveness. One-shot commands use ctx_execute. pty=true merges streams. Maximum 3 active sessions; bounded output.",
+		Description: "Start a persistent server/watcher/command/GUI once; reuse its id across turns until exit, stop or app close. timeout_ms 0/omitted: no runtime limit. Start waits up to 500 ms for early exits; yield_ms:0 skips that wait. Start is not proof of readiness: wait_ready blocks on a ready_pattern log regex, optionally checks a local ready_port once after matching; no polling. ready_at is historical. wait blocks until exit, at most wait_ms (default 15 min), and returns early when the process looks hung (no output, no CPU); poll is for diagnostics. Write input, resize PTY, stop, list or screenshot its owned window. On Windows, inspect_window returns bounded accessibility elements; click/type use element_id without moving the mouse or injecting keys. type replaces the field value. effect_observed verifies the immediate value/expansion; avoid re-inspecting solely to repeat that check. Unsupported controls fail without a physical-input fallback; do not repeat rejected menu expansion blindly. process_id targets an already running external program; never takes the user's mouse or keyboard. Launch the executable directly: detached shell launchers do not prove child liveness. One-shot commands use ctx_execute. pty=true merges streams. start reports active_sessions and machine_load (no fixed cap: stop sessions you no longer need). Results show the newest output; a longer log is kept in full behind read_output.",
 		Schema:      fmt.Sprintf(`{"type":"object","properties":{"action":{"type":"string","enum":["start","wait","wait_ready","poll","write","resize","stop","list","screenshot","inspect_window","click","type"]},"id":{"type":"string"},"command":{"type":"array","items":{"type":"string"},"minItems":1,"maxItems":32},"workdir":{"type":"string"},"env":{"type":"array","items":{"type":"string"},"maxItems":32,"description":"Optional KEY=VALUE entries"},"timeout_ms":{"type":"integer","minimum":0,"maximum":%d,"default":0,"description":"0/omitted: run until exit or stop; positive: optional lifetime in ms"},"ready_pattern":{"type":"string","maxLength":512,"description":"wait_ready: regex in stdout OR stderr; retained logs count; process must still be running"},"ready_port":{"type":"integer","minimum":1,"maximum":65535,"description":"Optional single TCP check on 127.0.0.1 AFTER log match; no retries"},"ready_timeout_ms":{"type":"integer","minimum":0,"default":0,"description":"Optional wait deadline only; does not kill the process"},"wait_ms":{"type":"integer","minimum":0,"default":0,"description":"wait: longest wait in ms (0: 15 min, max 2 h); returns a still-running snapshot, never kills"},"yield_ms":{"type":"integer","minimum":0,"maximum":1500,"default":500,"description":"Startup completion wait only; default 500 ms, 0 skips early-exit observation"},"input":{"type":"string","maxLength":16384},"newline":{"type":"boolean","default":true},"pty":{"type":"boolean","default":false,"description":"Attach a real pseudo-terminal; stdout and stderr are merged"},"heavy":{"type":"boolean","description":"start: CPU-heavy build/test/bench; waits while another worker holds bench_slot. Default: detected."},"visible":{"type":"boolean","default":false,"description":"start: GUI opens minimized without focus by default; true only when the user wants to see it"},"columns":{"type":"integer","minimum":20,"maximum":500,"default":100},"rows":{"type":"integer","minimum":5,"maximum":200,"default":30},"process_id":{"type":"integer","minimum":1,"description":"External running process, instead of id"},"window_id":{"type":"string","maxLength":32,"description":"Exact top-level window within the selected process; inspect_window returns it"},"element_id":{"type":"string","maxLength":64,"description":"Opaque id returned by inspect_window; stale ids fail"},"text":{"type":"string","maxLength":16384,"description":"type: replace accessible field value; no physical typing or clipboard"},"window_title":{"type":"string","maxLength":512,"description":"Optional title within the owned process for screenshot"},"attach":{"type":"boolean","default":false,"description":"Screenshot preview is automatic; true only for model pixel analysis"},"image_detail":{"type":"string","enum":["auto","original"]}},"required":["action"]}`, ctxexec.MaxTimeoutMS),
 		Fn:          t.Execute,
 		Approval:    t.approval,
@@ -156,6 +155,14 @@ func (t *Tool) Execute(ctx context.Context, raw json.RawMessage) (core.Result, e
 			return core.Result{Err: err}, nil
 		}
 	}
+	if snap, ok := out.(snapshot); ok && snap.ID != "" {
+		if item, getErr := t.Manager.get(snap.ID); getErr == nil {
+			_, outTotal, _ := item.stdout.spilled()
+			_, errTotal, _ := item.stderr.spilled()
+			snap.FullLogBytes = outTotal + errTotal
+			out = snap
+		}
+	}
 	data, marshalErr := json.Marshal(out)
 	if marshalErr != nil {
 		return core.Result{Err: fmt.Errorf("process_session: marshal: %w", marshalErr)}, nil
@@ -170,8 +177,52 @@ func (t *Tool) Execute(ctx context.Context, raw json.RawMessage) (core.Result, e
 		if result.Err == nil && len(data) > core.ModelOutputInlineBytes {
 			result.ModelPreview = snap.modelPreview()
 		}
+		if full := t.Manager.fullLogResult(snap); full != "" {
+			// Early lines left the memory window: the full log from disk goes
+			// behind the read_output handle (output_store.go).
+			result.RetainedText = full
+			if result.ModelPreview == "" && result.Err == nil {
+				result.ModelPreview = snap.modelPreview()
+				if result.ModelPreview == "" {
+					result.ModelPreview = string(data)
+				}
+			}
+		}
 	}
 	return result, nil
+}
+
+// fullLogCap bounds what one result stores from a spilled log (the output
+// store holds 16 MiB in all); the log file itself keeps everything.
+const fullLogCap = 8 << 20
+
+// fullLogResult is the snapshot with the complete stdout and stderr read
+// from the spilled log files, or "" when nothing spilled.
+func (m *Manager) fullLogResult(snap snapshot) string {
+	item, err := m.get(snap.ID)
+	if err != nil {
+		return ""
+	}
+	outPath, outTotal, _ := item.stdout.spilled()
+	errPath, errTotal, _ := item.stderr.spilled()
+	if outPath == "" && errPath == "" {
+		return ""
+	}
+	full := snap
+	full.FullLogBytes = outTotal + errTotal
+	full.ActiveSessions, full.MachineLoad = 0, ""
+	out, lostOut, _ := item.stdout.fullLog(fullLogCap)
+	errOut, lostErr, _ := item.stderr.fullLog(fullLogCap)
+	if item.pty {
+		out = stripTerminalControl(out)
+	}
+	full.Stdout, full.Stderr = strings.ToValidUTF8(string(out), "?"), strings.ToValidUTF8(string(errOut), "?")
+	full.OmittedOut, full.OmittedErr = lostOut, lostErr
+	data, err := json.Marshal(full)
+	if err != nil {
+		return ""
+	}
+	return string(data)
 }
 
 func (t *Tool) Close() {
@@ -262,6 +313,13 @@ type snapshot struct {
 	WaitNote string `json:"wait_note,omitempty"`
 	Hung     bool   `json:"hung,omitempty"`
 	CPUMS    int64  `json:"cpu_ms,omitempty"`
+	// start: running sessions of this workspace (this one included) and the
+	// machine load, as facts; no fixed cap refuses a start.
+	ActiveSessions int    `json:"active_sessions,omitempty"`
+	MachineLoad    string `json:"machine_load,omitempty"`
+	// The output outgrew the memory window: the full log is kept on disk and
+	// the complete text is behind this result's read_output handle.
+	FullLogBytes int64 `json:"full_log_bytes,omitempty"`
 }
 
 // Managing a process successfully is not evidence that its command succeeded.

@@ -6,6 +6,9 @@ package processsession
 
 import (
 	"fmt"
+	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"unicode/utf8"
@@ -88,6 +91,10 @@ func validatedEnv(values []string) ([]string, error) {
 // streamBuffer retains the newest max bytes without reallocating or moving the
 // entire retained tail for every chunk of a noisy long-running command. Storage
 // grows lazily, so quiet sessions do not pay for an empty 64 KiB buffer.
+//
+// With a spill path, nothing is lost: the first write that would drop bytes
+// from memory creates the log file with everything retained so far, and every
+// later write is appended to it. Quiet sessions never touch the disk.
 type streamBuffer struct {
 	mu      sync.Mutex
 	max     int
@@ -95,6 +102,10 @@ type streamBuffer struct {
 	data    []byte
 	head    int
 	changed chan struct{}
+
+	spillPath string   // "" = no spill
+	spill     *os.File // open once spilling started
+	spillErr  error    // the log is incomplete after this error
 }
 
 func newStreamBuffer(max int) *streamBuffer {
@@ -102,6 +113,99 @@ func newStreamBuffer(max int) *streamBuffer {
 		max = 0
 	}
 	return &streamBuffer{max: max}
+}
+
+// newSpillBuffer is newStreamBuffer whose full log goes to path once the
+// memory window overflows.
+func newSpillBuffer(max int, path string) *streamBuffer {
+	b := newStreamBuffer(max)
+	b.spillPath = path
+	return b
+}
+
+// spillLocked keeps the full log on disk: it starts the file with the bytes
+// still in memory (all of them: nothing was dropped yet) before the first
+// drop, then appends p.
+func (b *streamBuffer) spillLocked(p []byte, overflow bool) {
+	if b.spillPath == "" || b.spillErr != nil {
+		return
+	}
+	if b.spill == nil {
+		if !overflow {
+			return
+		}
+		if err := os.MkdirAll(filepath.Dir(b.spillPath), 0o755); err != nil {
+			b.spillErr = err
+			return
+		}
+		f, err := os.OpenFile(b.spillPath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
+		if err != nil {
+			b.spillErr = err
+			return
+		}
+		b.spill = f
+		if len(b.data) > 0 {
+			storage := b.data[:cap(b.data)]
+			if _, err := f.Write(storage[b.head:min(len(storage), b.head+len(b.data))]); err != nil {
+				b.spillErr = err
+				return
+			}
+			if wrapped := b.head + len(b.data) - len(storage); wrapped > 0 {
+				if _, err := f.Write(storage[:wrapped]); err != nil {
+					b.spillErr = err
+					return
+				}
+			}
+		}
+	}
+	if _, err := b.spill.Write(p); err != nil {
+		b.spillErr = err
+	}
+}
+
+// spilled reports whether output left the memory window and the full log is
+// on disk (path, total bytes, whether it is complete).
+func (b *streamBuffer) spilled() (path string, total int64, complete bool) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.spill == nil {
+		return "", 0, false
+	}
+	return b.spillPath, b.base + int64(len(b.data)), b.spillErr == nil
+}
+
+// fullLog reads up to max bytes of the full log from its start (the tail is
+// cut when the log is larger; omitted says how much).
+func (b *streamBuffer) fullLog(max int64) (data []byte, omitted int64, err error) {
+	path, total, _ := b.spilled()
+	if path == "" {
+		out, _, _ := b.readFrom(0, b.max)
+		return out, 0, nil
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer f.Close()
+	data, err = io.ReadAll(io.LimitReader(f, max))
+	if total > int64(len(data)) {
+		omitted = total - int64(len(data))
+	}
+	return data, omitted, err
+}
+
+// closeSpill closes and removes the log file.
+func (b *streamBuffer) closeSpill() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.spill != nil {
+		_ = b.spill.Close()
+		b.spill = nil
+	}
+	if b.spillPath != "" {
+		_ = os.Remove(b.spillPath)
+		b.spillErr = os.ErrClosed
+	}
 }
 
 func (b *streamBuffer) Write(p []byte) (int, error) {
@@ -119,6 +223,7 @@ func (b *streamBuffer) Write(p []byte) (int, error) {
 		b.base += int64(n)
 		return n, nil
 	}
+	b.spillLocked(p, len(b.data)+n > b.max)
 	if n >= b.max {
 		// Do not briefly retain an arbitrarily large incoming write before
 		// trimming it. Only its bounded tail can survive.
