@@ -95,6 +95,8 @@ func (l *Loop) SetNextCoordinatorAddonSource(source func(context.Context) string
 	l.nextCoordinatorAddonSource = source
 }
 
+// maxPendingInterjections is how many steering messages stay separate; more
+// are merged into the last one (never dropped).
 const maxPendingInterjections = 8
 
 // pendingInterjection belongs to exactly one Run. A tracked entry gets a receipt
@@ -102,6 +104,9 @@ const maxPendingInterjections = 8
 type pendingInterjection struct {
 	id   string
 	text string
+	// merged: ids of later tracked messages merged into this one; they get
+	// the same receipt.
+	merged []string
 }
 
 // QueueInterjection accepts a user message only while the current Run's inbox
@@ -128,13 +133,21 @@ func (l *Loop) queueInterjection(s string, tracked bool) (string, error) {
 	if !l.interjectionsOpen || l.interjectionCtx == nil || l.interjectionCtx.Err() != nil {
 		return "", fmt.Errorf("the current run is no longer accepting steering; wait for it to finish, then use send_message without mode=steer")
 	}
-	if len(l.interjections) >= maxPendingInterjections {
-		return "", fmt.Errorf("steering queue is full (%d pending instructions)", maxPendingInterjections)
-	}
 	id := ""
 	if tracked {
 		l.interjectionSeq++
 		id = fmt.Sprintf("steer-%d", l.interjectionSeq)
+	}
+	if len(l.interjections) >= maxPendingInterjections {
+		// Nothing the user sends is dropped: past this many pending
+		// messages the new one joins the last pending one, delivered
+		// together (in order) at the next step boundary.
+		last := &l.interjections[len(l.interjections)-1]
+		last.text += "\n\n" + s
+		if id != "" {
+			last.merged = append(last.merged, id)
+		}
+		return id, nil
 	}
 	l.interjections = append(l.interjections, pendingInterjection{id: id, text: s})
 	return id, nil
@@ -177,6 +190,9 @@ func (l *Loop) drainInterjections(ctx context.Context, out chan<- Event, canCont
 		if item.id != "" {
 			out <- steeringDeliveryEvent{ID: item.id, Text: item.text}
 		}
+		for _, id := range item.merged {
+			out <- steeringDeliveryEvent{ID: id, Text: item.text}
+		}
 	}
 	if len(pending) > 0 {
 		l.nextCallReason = llm.ReasonResume
@@ -217,6 +233,9 @@ func (l *Loop) closeInterjections(ctx, saveCtx context.Context, out chan<- Event
 			out <- steeringDeliveryEvent{ID: item.id, Text: item.text, Err: fmt.Errorf("%s", reason)}
 		} else {
 			out <- NoticeEvent{Text: notice}
+		}
+		for _, id := range item.merged {
+			out <- steeringDeliveryEvent{ID: id, Text: item.text, Err: fmt.Errorf("%s", reason)}
 		}
 	}
 }

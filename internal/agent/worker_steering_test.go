@@ -432,7 +432,10 @@ func TestSendMessageSteerRequiresAlreadyStartedWorker(t *testing.T) {
 	}
 }
 
-func TestSendMessageSteerQueueLimitAndCancelledSender(t *testing.T) {
+// Past maxPendingInterjections steering messages are merged into the last
+// pending one instead of being refused ("steering queue is full"): nothing
+// the user or the coordinator sends is dropped, each gets its receipt.
+func TestSendMessageSteerQueueMergesAndCancelledSender(t *testing.T) {
 	entered, release := make(chan struct{}), make(chan struct{})
 	var releaseOnce sync.Once
 	unblock := func() { releaseOnce.Do(func() { close(release) }) }
@@ -463,11 +466,11 @@ func TestSendMessageSteerQueueLimitAndCancelledSender(t *testing.T) {
 			t.Fatal(r.Err)
 		}
 	}
-	if r := steerWorker(t, context.Background(), workers, w, "overflow", "steer"); r.Err == nil || !strings.Contains(r.Err.Error(), "queue is full") {
-		t.Fatalf("queue cap bypassed: %+v", r)
+	if r := steerWorker(t, context.Background(), workers, w, "overflow", "steer"); r.Err != nil {
+		t.Fatalf("a steer past the separate-message limit was refused: %+v", r)
 	}
-	if loop.QueueInterjection("TUI shares cap") {
-		t.Fatal("TUI bypassed shared queue cap")
+	if !loop.QueueInterjection("TUI past the limit") {
+		t.Fatal("a TUI message past the limit was refused")
 	}
 	unblock()
 	result := awaitSteeringRun(t, done)
@@ -480,7 +483,7 @@ func TestSendMessageSteerQueueLimitAndCancelledSender(t *testing.T) {
 			receipts[e.CallID]++
 		}
 	}
-	if len(receipts) != maxPendingInterjections {
+	if len(receipts) != maxPendingInterjections+1 {
 		t.Fatalf("receipts=%+v", receipts)
 	}
 	for id, n := range receipts {
@@ -488,13 +491,17 @@ func TestSendMessageSteerQueueLimitAndCancelledSender(t *testing.T) {
 			t.Fatalf("receipt %s emitted %d times", id, n)
 		}
 	}
-	for i := 0; i < maxPendingInterjections; i++ {
+	merged := "correction-" + string(rune('a'+maxPendingInterjections-1)) + "\n\noverflow\n\nTUI past the limit"
+	if countSteeringUser(loop.Messages, merged) != 1 || countSteeringUser(p.reqs[1], merged) != 1 {
+		t.Fatal("the messages past the limit were not delivered merged into the last one")
+	}
+	for i := 0; i < maxPendingInterjections-1; i++ {
 		text := "correction-" + string(rune('a'+i))
 		if countSteeringUser(loop.Messages, text) != 1 || countSteeringUser(writer.saved(), text) != 1 || countSteeringUser(p.reqs[1], text) != 1 {
 			t.Fatalf("instruction %q was not delivered exactly once", text)
 		}
 	}
-	if countSteeringUser(loop.Messages, "overflow") != 0 || countSteeringUser(loop.Messages, "cancelled sender") != 0 {
+	if countSteeringUser(loop.Messages, "cancelled sender") != 0 {
 		t.Fatal("rejected queue input leaked")
 	}
 }
