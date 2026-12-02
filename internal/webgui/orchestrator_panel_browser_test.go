@@ -38,7 +38,6 @@ type panelProvider struct {
 	noopOnce     sync.Once
 	parentCalls  atomic.Int32
 	statusAsked  atomic.Int32
-	statusRefuse atomic.Int32
 }
 
 func (*panelProvider) Name() string { return "panel-fixture" }
@@ -112,15 +111,11 @@ func (p *panelProvider) Complete(ctx context.Context, msgs []llm.Message, defs [
 	}
 	switch {
 	case strings.Contains(user, "jak idzie"):
-		if last.Role == llm.RoleTool {
-			if strings.Contains(last.Content, "refused: the user only asked for a status update") {
-				p.statusRefuse.Add(1)
-			}
-			return workerSteeringWireDeltas(llm.Delta{Content: panelStatusAnswer(all), FinishReason: "stop"}), nil
-		}
+		// A status question is never refused (the model decides); the turn
+		// carries the workers' states and the guidance, and a model that
+		// follows it answers from them without starting or resuming work.
 		p.statusAsked.Add(1)
-		// A careless model tries to resume work on a status question.
-		return workerSteeringWireCall("status-resume", "send_message", map[string]any{"to": "worker-2", "message": "Wznowienie po błędzie: kontynuuj."})
+		return workerSteeringWireDeltas(llm.Delta{Content: panelStatusAnswer(all), FinishReason: "stop"}), nil
 	case last.Role == llm.RoleTool:
 		return workerSteeringWireDeltas(llm.Delta{Content: "Uruchomiłem czterech agentów w tle. Napiszę, gdy skończą.", FinishReason: "stop"}), nil
 	case freshReport:
@@ -289,8 +284,8 @@ func TestDelegationPanelStatesAndStatusQuestionBrowser(t *testing.T) {
 	if got := len(eng.workers.List()); got != workersBefore {
 		t.Fatalf("the status question started a worker: %d -> %d", workersBefore, got)
 	}
-	if p.statusRefuse.Load() != 1 {
-		t.Fatal("the model's resume on a status question was not refused")
+	if p.statusAsked.Load() != 1 {
+		t.Fatalf("the status question took %d coordinator requests, want 1", p.statusAsked.Load())
 	}
 	var answer string
 	app.eval(`(()=>{const m=[...document.querySelectorAll('#stream .msg-assistant')];return m[m.length-1].textContent;})()`, &answer)

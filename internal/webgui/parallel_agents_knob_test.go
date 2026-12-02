@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+
+	"supercli/internal/system/config"
 )
 
 // 1.0.37: "Max. parallel agents" (max_parallel_agents) and its per-provider
@@ -42,7 +44,8 @@ func TestParallelAgentsKnobs(t *testing.T) {
 	if _, err := srv.eng.newLoop(); err != nil {
 		t.Fatal(err)
 	}
-	if max, _ := srv.eng.workers.ConcurrencyLimits(); max != 6 {
-		t.Fatalf("reset cap = %d", max)
+	// Reset is the "auto" default: the machine-derived limit, not a fixed 6.
+	if max, _ := srv.eng.workers.ConcurrencyLimits(); max != config.AutoParallelAgents() {
+		t.Fatalf("reset cap = %d, want auto %d", max, config.AutoParallelAgents())
 	}
 }
