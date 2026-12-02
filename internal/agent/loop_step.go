@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"supercli/internal/llm"
@@ -616,10 +617,19 @@ func (l *Loop) runStep(
 			return stepAbort
 		}
 	}
-	// A worker whose file changes keep failing the same way (the environment
-	// refuses them) stops with one clear report instead of retrying to the
-	// step limit.
-	if count, tool, sample, due := l.deadEnd.due(); due && inWorkerRun(ctx) {
+	// A worker whose file changes keep failing the same way: when the
+	// environment refuses them (typed permission/sandbox errors) it stops
+	// with one clear report; any other repeated failure pauses it for the
+	// coordinator with the evidence, tools and context kept.
+	if count, tool, sample, refused, due := l.deadEnd.due(); due && inWorkerRun(ctx) && !refused {
+		l.statsEndStep(stepStart)
+		out <- ErrorEvent{
+			Err:   &LoopError{What: fmt.Sprintf("%d file changes in a row failed with the same kind of error (last: %s: %s)", count, tool, headRunes(strings.Join(strings.Fields(sample), " "), 200))},
+			Usage: *totalUsage,
+			Steps: step + 1,
+		}
+		return stepAbort
+	} else if due && inWorkerRun(ctx) {
 		stopText := fmt.Sprintf(deadEndStopText, count)
 		sys := llm.Message{
 			Role: llm.RoleSystem,
@@ -635,9 +645,19 @@ func (l *Loop) runStep(
 		l.statsEndStep(stepStart)
 		return stepContinue
 	}
-	// Edits keep returning to versions that already failed the same check:
-	// stop the tool loop and have the model report where it stands.
-	if repeats, due := l.checkCycles.stopDue(); due {
+	// Edits keep returning to versions that already failed the same check.
+	// A worker is paused for the coordinator with the evidence (tools and
+	// context kept); a run with the user present asks the user.
+	if repeats, due := l.checkCycles.stopDue(); due && inWorkerRun(ctx) {
+		l.checkCycles.takeStopRepeats()
+		l.statsEndStep(stepStart)
+		out <- ErrorEvent{
+			Err:   &LoopError{What: fmt.Sprintf("the edited files went back %d times to a version that had already failed the same check with the same output", repeats)},
+			Usage: *totalUsage,
+			Steps: step + 1,
+		}
+		return stepAbort
+	} else if due {
 		stopText := fmt.Sprintf(checkCycleStopText, repeats)
 		sys := llm.Message{
 			Role: llm.RoleSystem,

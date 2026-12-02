@@ -1,16 +1,26 @@
 package agent
 
 import (
+	"errors"
+	"io/fs"
 	"regexp"
 	"strings"
 	"sync"
+
+	"supercli/internal/checkpoint"
+	"supercli/internal/tools/core"
+	"supercli/internal/tools/sandbox"
 )
 
 // deadEndLimit is how many failures of file-changing tools with the same
-// kind of error, in one worker run, mean the environment refuses the work:
+// kind of error, in one worker run, are reported. Only a refusal by the
+// environment (a typed permission, sandbox, approval or sealed-checkpoint
+// error) is a dead end that ends the worker with one clear report:
 // retrying with other arguments only burns steps (Worker 312 spent 300 steps
-// on 214 refused writes). It is a backstop that ends a hopeless run with one
-// clear report, not a gate on ordinary failures.
+// on 214 refused writes). Any other repeated failure (a patch that does not
+// apply, a compile error) is not a dead end: the worker is paused and the
+// coordinator decides on the evidence (loop_escalation.go), with its tools
+// and context kept.
 const deadEndLimit = 5
 
 // deadEndStopText is the worker's stop reason (the GUI translates it).
@@ -25,6 +35,16 @@ type deadEndTracker struct {
 	sample string
 	tool   string
 	count  int
+	// refused: every failure of the run was a typed refusal by the
+	// environment (permissions, sandbox, approval, sealed checkpoint).
+	refused bool
+}
+
+// environmentRefusal reports a typed error of the environment refusing the
+// change (decided by error identity, never by message text).
+func environmentRefusal(err error) bool {
+	return err != nil && (errors.Is(err, fs.ErrPermission) || errors.Is(err, sandbox.ErrDenied) || errors.Is(err, sandbox.ErrEscape) ||
+		errors.Is(err, core.ErrApprovalRequired) || errors.Is(err, checkpoint.ErrTurnSealed))
 }
 
 var (
@@ -51,7 +71,11 @@ func deadEndClass(text string) string {
 	return s
 }
 
-func (d *deadEndTracker) failure(tool, errText string) {
+func (d *deadEndTracker) failure(tool string, err error) {
+	if err == nil {
+		return
+	}
+	errText := err.Error()
 	class := deadEndClass(errText)
 	if class == "" {
 		return
@@ -59,8 +83,9 @@ func (d *deadEndTracker) failure(tool, errText string) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if class != d.class {
-		d.class, d.count = class, 0
+		d.class, d.count, d.refused = class, 0, true
 	}
+	d.refused = d.refused && environmentRefusal(err)
 	d.count++
 	d.sample, d.tool = strings.TrimSpace(errText), tool
 }
@@ -71,14 +96,16 @@ func (d *deadEndTracker) success() {
 	d.mu.Unlock()
 }
 
-// due reports a dead end once: the count, the last tool and its error.
-func (d *deadEndTracker) due() (count int, tool, sample string, ok bool) {
+// due reports, once, deadEndLimit same-class failures: the count, the
+// last tool and its error, and whether they were all refusals by the
+// environment (a real dead end) or ordinary failures (escalated).
+func (d *deadEndTracker) due() (count int, tool, sample string, refused, ok bool) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	if d.count < deadEndLimit {
-		return 0, "", "", false
+		return 0, "", "", false, false
 	}
-	count, tool, sample = d.count, d.tool, d.sample
-	d.class, d.sample, d.tool, d.count = "", "", "", 0
-	return count, tool, sample, true
+	count, tool, sample, refused = d.count, d.tool, d.sample, d.refused
+	d.class, d.sample, d.tool, d.count, d.refused = "", "", "", 0, false
+	return count, tool, sample, refused, true
 }

@@ -788,9 +788,9 @@ func (l *Loop) invoke(ctx context.Context, tc llm.ToolCall, out chan<- Event) (r
 	if toolCallKind(tc.Name, tc.Arguments) == "mutation" {
 		switch {
 		case err != nil:
-			l.deadEnd.failure(tc.Name, err.Error())
+			l.deadEnd.failure(tc.Name, err)
 		case res.Err != nil:
-			l.deadEnd.failure(tc.Name, res.Err.Error())
+			l.deadEnd.failure(tc.Name, res.Err)
 		default:
 			l.deadEnd.success()
 		}

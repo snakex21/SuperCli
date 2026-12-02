@@ -5,11 +5,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"strings"
 	"testing"
 
+	"supercli/internal/checkpoint"
 	"supercli/internal/llm"
 	"supercli/internal/tools"
+	"supercli/internal/tools/sandbox"
 )
 
 func TestDeadEndClassIgnoresNamesPathsAndNumbers(t *testing.T) {
@@ -42,7 +45,7 @@ func TestWorkerStopsAtFileChangeDeadEnd(t *testing.T) {
 	reg := tools.NewRegistry()
 	reg.MustRegister(tools.Tool{Name: "create_file", Description: "create", Schema: `{"type":"object"}`, Fn: func(context.Context, json.RawMessage) (tools.Result, error) {
 		writes++
-		return tools.Result{Err: errors.New("checkpoint before create_file (tool did not run): checkpoint turn no longer accepts mutations")}, nil
+		return tools.Result{Err: fmt.Errorf("checkpoint before create_file (tool did not run): %w", checkpoint.ErrTurnSealed)}, nil
 	}})
 	reg.MustRegister(tools.Tool{Name: "read_lines", Description: "read", Schema: `{"type":"object"}`, ReadOnly: true, Fn: func(context.Context, json.RawMessage) (tools.Result, error) {
 		reads++
@@ -79,11 +82,73 @@ func TestWorkerStopsAtFileChangeDeadEnd(t *testing.T) {
 	// A successful file change resets the count.
 	var d deadEndTracker
 	for i := 0; i < deadEndLimit-1; i++ {
-		d.failure("create_file", "access denied")
+		d.failure("create_file", fs.ErrPermission)
 	}
 	d.success()
-	d.failure("create_file", "access denied")
-	if _, _, _, due := d.due(); due {
+	d.failure("create_file", fs.ErrPermission)
+	if _, _, _, _, due := d.due(); due {
 		t.Fatal("a successful change did not reset the count")
+	}
+}
+
+// Only typed refusals by the environment are a dead end; the same
+// ordinary failure five times (a patch that does not apply) is reported as
+// not refused, whatever its words ("access denied" in a message is text,
+// not a refusal).
+func TestDeadEndCountsOnlyTypedRefusals(t *testing.T) {
+	var d deadEndTracker
+	for i := 0; i < deadEndLimit; i++ {
+		d.failure("edit_file", fmt.Errorf("write a%d.go: %w", i, sandbox.ErrDenied))
+	}
+	if _, _, _, refused, due := d.due(); !due || !refused {
+		t.Fatalf("sandbox refusals: due=%v refused=%v", due, refused)
+	}
+	for i := 0; i < deadEndLimit; i++ {
+		d.failure("edit_file", errors.New("old_string not found: access denied by the patch rules"))
+	}
+	if _, _, _, refused, due := d.due(); !due || refused {
+		t.Fatalf("ordinary failures: due=%v refused=%v", due, refused)
+	}
+}
+
+// An ordinary repeated failure no longer takes the worker's tools away with a
+// forced final reply: the worker is paused for the coordinator with the
+// evidence (a loop pause), its context kept.
+func TestWorkerOrdinaryFailuresEscalateInsteadOfStopping(t *testing.T) {
+	var scripts [][]llm.Delta
+	for i := 0; i < 8; i++ {
+		raw, _ := json.Marshal(map[string]any{"path": fmt.Sprintf("f%d.go", i), "content": fmt.Sprintf("v%d", i)})
+		scripts = append(scripts, []llm.Delta{{ToolCall: &llm.ToolCall{ID: fmt.Sprintf("e%d", i), Name: "create_file", Arguments: string(raw)}}, {FinishReason: "tool_calls"}})
+	}
+	provider := &stubProvider{name: "flaky-edits", scripts: scripts}
+	reg := tools.NewRegistry()
+	edits := 0
+	reg.MustRegister(tools.Tool{Name: "create_file", Description: "edit", Schema: `{"type":"object"}`, Fn: func(context.Context, json.RawMessage) (tools.Result, error) {
+		edits++
+		return tools.Result{Err: errors.New("parent folder is being renamed, try again")}, nil
+	}})
+	l, err := NewLoop(LoopConfig{Provider: provider, Registry: reg, BaseDir: t.TempDir(), MaxSteps: 300})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.WithValue(context.Background(), workerRunKey{}, true)
+	ch, err := l.Run(ctx, "Popraw pliki")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var loopErr *LoopError
+	for ev := range ch {
+		if n, ok := ev.(NoticeEvent); ok && strings.Contains(n.Text, "stopped this worker") {
+			t.Fatalf("ordinary failures stopped the worker: %q", n.Text)
+		}
+		if e, ok := ev.(ErrorEvent); ok {
+			loopErr, _ = AsLoop(e.Err)
+		}
+	}
+	if loopErr == nil || !strings.Contains(loopErr.Error(), "file changes in a row failed with the same kind of error") {
+		t.Fatalf("no escalation after %d failed edits: %v", edits, loopErr)
+	}
+	if l.finalReplyOnly {
+		t.Fatal("the worker's tools were taken away")
 	}
 }

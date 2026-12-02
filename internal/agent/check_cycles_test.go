@@ -107,6 +107,66 @@ func TestFlipFloppingEditsAreNamedAndStopped(t *testing.T) {
 	}
 }
 
+// In a worker run the same edit loop no longer forces a final reply: the
+// worker is paused for the coordinator with the evidence (a loop pause).
+func TestWorkerFlipFloppingEditsEscalate(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "pick.go")
+	if err := os.WriteFile(path, []byte("func Pick() { return first }\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	reg := tools.NewRegistry()
+	reg.MustRegister(tools.NewPatchFile(root).Spec())
+	reg.MarkAlwaysOn("patch_file")
+	reg.MustRegister(tools.Tool{Name: "ctx_execute", Description: "fixture", Schema: `{"type":"object","properties":{"command":{"type":"array","items":{"type":"string"}}},"required":["command"]}`, Fn: func(context.Context, json.RawMessage) (tools.Result, error) {
+		data, _ := os.ReadFile(path)
+		if strings.Contains(string(data), "largest") {
+			return tools.Result{Err: errors.New("--- FAIL: TestPickFirst (0.00s)\n    want first\nFAIL\tpick\t0.012s")}, nil
+		}
+		return tools.Result{Err: errors.New("--- FAIL: TestPickLargest (0.01s)\n    want largest\nFAIL\tpick\t0.034s")}, nil
+	}})
+	reg.MarkAlwaysOn("ctx_execute")
+
+	flip := func(id, from, to string) []llm.Delta {
+		args, _ := json.Marshal(map[string]string{"path": "pick.go", "old": "return " + from, "new": "return " + to})
+		return []llm.Delta{{ToolCall: &llm.ToolCall{ID: id, Name: "patch_file", Arguments: string(args)}}}
+	}
+	test := func(id string) []llm.Delta {
+		return []llm.Delta{{ToolCall: &llm.ToolCall{ID: id, Name: "ctx_execute", Arguments: `{"command":["go","test","./..."]}`}}}
+	}
+	var scripts [][]llm.Delta
+	for i := 0; i < 5; i++ {
+		from, to := "first", "largest"
+		if i%2 == 1 {
+			from, to = to, from
+		}
+		scripts = append(scripts, flip(fmt.Sprintf("p%d", i), from, to), test(fmt.Sprintf("t%d", i)))
+	}
+	scripts = append(scripts, []llm.Delta{{Content: "The tests contradict each other: TestPickFirst wants the first element, TestPickLargest the largest.", FinishReason: "stop"}})
+	provider := &stubProvider{name: "flip-flop", scripts: scripts}
+	loop, err := NewLoop(LoopConfig{Provider: provider, Registry: reg, BaseDir: root, MaxSteps: 20})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.WithValue(context.Background(), workerRunKey{}, true)
+	ch, err := loop.Run(ctx, "Make the tests pass.")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var loopErr *LoopError
+	for event := range ch {
+		if e, ok := event.(ErrorEvent); ok {
+			loopErr, _ = AsLoop(e.Err)
+		}
+	}
+	if loopErr == nil || !strings.Contains(loopErr.Error(), "went back 3 times to a version that had already failed") {
+		t.Fatalf("no escalation: %v", loopErr)
+	}
+	if loop.finalReplyOnly {
+		t.Fatal("the worker's tools were taken away")
+	}
+}
+
 // (p4 repeats p0/p2 verbatim, so the identical-write gate blocks it and t4
 // retests the version from t1/t3: still a repeat.)
 
