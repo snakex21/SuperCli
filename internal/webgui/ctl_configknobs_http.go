@@ -47,6 +47,7 @@ func (s *Server) handleConfigKnobs(w http.ResponseWriter, r *http.Request) {
 		llm.SetDiscardPreviousReasoning(tc.DiscardPreviousReasoning != nil && *tc.DiscardPreviousReasoning)
 		// Retry policy and request limiter apply to the next request.
 		config.ApplyRetryGlobals(tc)
+		config.ApplyCodexFastRoles(tc)
 		ApplyAgentGlobals(tc)
 		if strings.TrimSpace(req.Key) == "cost_currency" && config.EffectiveCostCurrency(tc) != "USD" {
 			ctx, cancel := context.WithTimeout(r.Context(), 12*time.Second)

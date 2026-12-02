@@ -63,8 +63,9 @@ func settingToggleKey(c *config.TomlConfig, key string) {
 		c.Darwin = cycleTri(c.Darwin)
 	case "task_parallel":
 		c.TaskParallel = cycleTri(c.TaskParallel)
-	case "task_fast_mode":
-		c.TaskFastMode = cycleTri(c.TaskFastMode)
+	case "task_fast_mode", "advisor_fast_mode", "review_fast_mode", "darwin_fast_mode", "consult_fast_mode", "compact_fast_mode":
+		field := config.FastModeRoleFields(c)[strings.TrimSuffix(key, "_fast_mode")]
+		*field = cycleTri(*field)
 	case "draft_verify":
 		c.DraftVerify = cycleTri(c.DraftVerify)
 	case "noop_gate":
@@ -138,8 +139,8 @@ func settingResetKey(c *config.TomlConfig, key string) {
 		c.Darwin = nil
 	case "task_parallel":
 		c.TaskParallel = nil
-	case "task_fast_mode":
-		c.TaskFastMode = nil
+	case "task_fast_mode", "advisor_fast_mode", "review_fast_mode", "darwin_fast_mode", "consult_fast_mode", "compact_fast_mode":
+		*config.FastModeRoleFields(c)[strings.TrimSuffix(key, "_fast_mode")] = nil
 	case "cache_prompt":
 		c.CachePrompt = nil
 		llm.SetCachePromptDefault(nil)
@@ -282,11 +283,13 @@ func (m Model) settingValueSource(r settingRow, c *config.TomlConfig) (value, so
 		return m.triDisplay(c.Darwin, "off")
 	case "task_parallel":
 		return m.triAutoDisplay(c.TaskParallel, "parallel", "sequential")
-	case "task_fast_mode":
-		if c.TaskFastMode == nil {
+	case "task_fast_mode", "advisor_fast_mode", "review_fast_mode", "darwin_fast_mode", "consult_fast_mode", "compact_fast_mode":
+		// Unset follows the main chat's per-model fast mode.
+		field := *config.FastModeRoleFields(c)[strings.TrimSuffix(r.key, "_fast_mode")]
+		if field == nil {
 			return m.tr("tui.setting_task_reasoning_effort.inherit"), "default"
 		}
-		return m.triDisplay(c.TaskFastMode, "off")
+		return m.triDisplay(field, "off")
 	case "navigator":
 		if strings.TrimSpace(c.Navigator) == "" {
 			return "auto", "default"

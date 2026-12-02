@@ -102,8 +102,17 @@ func mergeToml(dst *TomlConfig, src TomlConfig) {
 	if src.TaskReasoningEffort != "" {
 		dst.TaskReasoningEffort = src.TaskReasoningEffort
 	}
-	if src.TaskFastMode != nil {
-		dst.TaskFastMode = src.TaskFastMode
+	for _, f := range []struct {
+		dst **bool
+		src *bool
+	}{
+		{&dst.TaskFastMode, src.TaskFastMode}, {&dst.AdvisorFastMode, src.AdvisorFastMode},
+		{&dst.ReviewFastMode, src.ReviewFastMode}, {&dst.DarwinFastMode, src.DarwinFastMode},
+		{&dst.ConsultFastMode, src.ConsultFastMode}, {&dst.CompactFastMode, src.CompactFastMode},
+	} {
+		if f.src != nil {
+			*f.dst = f.src
+		}
 	}
 	if src.AdvisorReasoningEffort != "" {
 		dst.AdvisorReasoningEffort = src.AdvisorReasoningEffort

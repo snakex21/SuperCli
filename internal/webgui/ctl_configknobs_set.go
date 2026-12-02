@@ -136,8 +136,8 @@ func knobSet(c *config.TomlConfig, key, val string) error {
 		return setTri(&c.Darwin)
 	case "task_parallel":
 		return setTri(&c.TaskParallel)
-	case "task_fast_mode":
-		return setTri(&c.TaskFastMode)
+	case "task_fast_mode", "advisor_fast_mode", "review_fast_mode", "darwin_fast_mode", "consult_fast_mode", "compact_fast_mode":
+		return setTri(config.FastModeRoleFields(c)[strings.TrimSuffix(key, "_fast_mode")])
 	case "context_window":
 		return setInt(&c.ContextWindow)
 	case "prune_protect_tokens":

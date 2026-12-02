@@ -16,7 +16,8 @@ import (
 
 // task_fast_mode (Settings -> Orchestrator): nil follows the main chat's
 // per-model fast mode, true/false force it on/off for the worker's requests
-// only - the main chat's per-model setting is untouched. Mock backend only.
+// only (the worker run carries PurposeTask) - the main chat's per-model
+// setting is untouched. Mock backend only.
 func TestWorkerTaskFastModeOverride(t *testing.T) {
 	var mu sync.Mutex
 	var bodies []string
@@ -79,7 +80,8 @@ func TestWorkerTaskFastModeOverride(t *testing.T) {
 			var got []llm.Provider
 			at := newModelTestTool(t, &got)
 			at.WorkerProvider = worker
-			at.WorkerFastMode = tc.override
+			llm.SetCodexFastRoles(map[string]*bool{llm.FastRoleTask: tc.override})
+			t.Cleanup(func() { llm.SetCodexFastRoles(nil) })
 			res, err := at.execute(context.Background(), json.RawMessage(`{"prompt":"do it"}`))
 			if err != nil || res.Err != nil {
 				t.Fatalf("execute: err=%v resErr=%v", err, res.Err)

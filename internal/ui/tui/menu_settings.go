@@ -53,12 +53,17 @@ func settingsRowsFor(language string) []settingRow {
 		{"task_reasoning_effort", textFor(language, "tui.setting_task_reasoning_effort.label"), textFor(language, "tui.setting_task_reasoning_effort.desc"), setText, true},
 		{"task_fast_mode", textFor(language, "tui.setting_task_fast_mode.label"), textFor(language, "tui.setting_task_fast_mode.desc"), setTriState, true},
 		{"advisor_reasoning_effort", textFor(language, "effort.advisor"), textFor(language, "effort.hint.advisor"), setText, true},
+		{"advisor_fast_mode", textFor(language, "tui.setting_advisor_fast_mode.label"), textFor(language, "tui.setting_advisor_fast_mode.desc"), setTriState, true},
 		{"review_reasoning_effort", textFor(language, "effort.review"), textFor(language, "effort.hint.review"), setText, true},
+		{"review_fast_mode", textFor(language, "tui.setting_review_fast_mode.label"), textFor(language, "tui.setting_review_fast_mode.desc"), setTriState, true},
 		{"darwin_reasoning_effort", textFor(language, "effort.darwin"), textFor(language, "effort.hint.darwin"), setText, true},
+		{"darwin_fast_mode", textFor(language, "tui.setting_darwin_fast_mode.label"), textFor(language, "tui.setting_darwin_fast_mode.desc"), setTriState, true},
+		{"consult_fast_mode", textFor(language, "tui.setting_consult_fast_mode.label"), textFor(language, "tui.setting_consult_fast_mode.desc"), setTriState, true},
 		{"advisor_model", textFor(language, "tui.setting_advisor_model.label"), textFor(language, "tui.setting_advisor_model.desc"), setText, true},
 		{"review_model", textFor(language, "tui.setting_review_model.label"), textFor(language, "tui.setting_review_model.desc"), setText, true},
 		{"orchestrator_model", textFor(language, "tui.setting_orchestrator_model.99a9adf37c"), textFor(language, "tui.setting_orchestrator_model.976aa9f04e"), setText, true},
 		{"compact_model", textFor(language, "tui.setting_compact_model.a97ce991de"), textFor(language, "tui.setting_compact_model.6f3046be32"), setText, true},
+		{"compact_fast_mode", textFor(language, "tui.setting_compact_fast_mode.label"), textFor(language, "tui.setting_compact_fast_mode.desc"), setTriState, true},
 		{"task_max_steps", textFor(language, "tui.setting_task_max_steps.8214ac6f43"), textFor(language, "tui.setting_task_max_steps.6bacd7f7a5"), setInt, true},
 		{"task_max_minutes", textFor(language, "tui.setting_task_max_minutes.label"), textFor(language, "tui.setting_task_max_minutes.desc"), setInt, true},
 		{"task_max_tokens", textFor(language, "tui.setting_task_max_tokens.9b54812a40"), textFor(language, "tui.setting_task_max_tokens.83fd4c61c6"), setInt, true},
@@ -100,9 +105,9 @@ func englishSettingsRows() []settingRow { return settingsRowsFor("en") }
 
 func settingCategory(key string) int {
 	switch key {
-	case "orchestrator", "task_parallel", "task_model", "task_reasoning_effort", "task_fast_mode", "advisor_reasoning_effort", "review_reasoning_effort", "darwin_reasoning_effort", "advisor_model", "review_model", "orchestrator_model", "task_max_steps", "task_max_minutes", "task_max_tokens", "max_parallel_agents", "max_parallel_agents_per_provider":
+	case "orchestrator", "task_parallel", "task_model", "task_reasoning_effort", "task_fast_mode", "advisor_reasoning_effort", "review_reasoning_effort", "darwin_reasoning_effort", "advisor_fast_mode", "review_fast_mode", "darwin_fast_mode", "consult_fast_mode", "advisor_model", "review_model", "orchestrator_model", "task_max_steps", "task_max_minutes", "task_max_tokens", "max_parallel_agents", "max_parallel_agents_per_provider":
 		return 1
-	case "discard_previous_reasoning", "compact_model", "context_policy", "context_window", "memory", "memory_briefing_tokens", "preflight_repo", "fallback_models", "fallback_cooldown_seconds", "max_retries", "retry_unknown_errors", "requests_per_minute":
+	case "discard_previous_reasoning", "compact_model", "context_policy", "context_window", "memory", "memory_briefing_tokens", "preflight_repo", "fallback_models", "fallback_cooldown_seconds", "max_retries", "retry_unknown_errors", "requests_per_minute", "compact_fast_mode":
 		return 2
 	case "show_generation_speed", "update_notify", "assistant_edit", "assistant_edit_model_sees", "cost_currency", "language", "default_model", "default_provider", "allow_all", "":
 		return 0
@@ -125,9 +130,9 @@ func (m Model) localizedSettingsRows() []settingRow {
 
 func settingSection(key string) string {
 	switch key {
-	case "orchestrator", "navigator", "task_parallel", "task_model", "task_reasoning_effort", "task_fast_mode", "advisor_reasoning_effort", "review_reasoning_effort", "darwin_reasoning_effort", "advisor_model", "review_model", "orchestrator_model", "task_max_steps", "task_max_minutes", "task_max_tokens", "max_parallel_agents", "max_parallel_agents_per_provider", "darwin", "darwin_parallel", "darwin_models", "darwin_judge_model", "darwin_pool_size", "darwin_auto_merge", "draft_verify", "draft_verify_max_rounds", "verify_commands":
+	case "orchestrator", "navigator", "task_parallel", "task_model", "task_reasoning_effort", "task_fast_mode", "advisor_reasoning_effort", "review_reasoning_effort", "darwin_reasoning_effort", "advisor_fast_mode", "review_fast_mode", "darwin_fast_mode", "consult_fast_mode", "advisor_model", "review_model", "orchestrator_model", "task_max_steps", "task_max_minutes", "task_max_tokens", "max_parallel_agents", "max_parallel_agents_per_provider", "darwin", "darwin_parallel", "darwin_models", "darwin_judge_model", "darwin_pool_size", "darwin_auto_merge", "draft_verify", "draft_verify_max_rounds", "verify_commands":
 		return textFor("pl", "tui.setting_section.86e566d0ea")
-	case "discard_previous_reasoning", "thinking", "stable_toolset", "cache_prompt", "context_policy", "context_window", "prune_protect_tokens", "memory", "memory_briefing_tokens", "preflight_repo", "fallback_models", "fallback_cooldown_seconds", "max_retries", "retry_unknown_errors", "requests_per_minute", "compact_model":
+	case "discard_previous_reasoning", "thinking", "stable_toolset", "cache_prompt", "context_policy", "context_window", "prune_protect_tokens", "memory", "memory_briefing_tokens", "preflight_repo", "fallback_models", "fallback_cooldown_seconds", "max_retries", "retry_unknown_errors", "requests_per_minute", "compact_model", "compact_fast_mode":
 		return textFor("pl", "tui.setting_section.630226b61c")
 	default:
 		return textFor("pl", "tui.action_cost.6725e7bbcd")
@@ -136,9 +141,9 @@ func settingSection(key string) string {
 
 func (m Model) localizedSettingSection(key string) string {
 	switch key {
-	case "orchestrator", "navigator", "task_parallel", "task_model", "task_reasoning_effort", "task_fast_mode", "advisor_reasoning_effort", "review_reasoning_effort", "darwin_reasoning_effort", "advisor_model", "review_model", "orchestrator_model", "task_max_steps", "task_max_minutes", "task_max_tokens", "max_parallel_agents", "max_parallel_agents_per_provider", "darwin", "darwin_parallel", "darwin_models", "darwin_judge_model", "darwin_pool_size", "darwin_auto_merge", "draft_verify", "draft_verify_max_rounds", "verify_commands":
+	case "orchestrator", "navigator", "task_parallel", "task_model", "task_reasoning_effort", "task_fast_mode", "advisor_reasoning_effort", "review_reasoning_effort", "darwin_reasoning_effort", "advisor_fast_mode", "review_fast_mode", "darwin_fast_mode", "consult_fast_mode", "advisor_model", "review_model", "orchestrator_model", "task_max_steps", "task_max_minutes", "task_max_tokens", "max_parallel_agents", "max_parallel_agents_per_provider", "darwin", "darwin_parallel", "darwin_models", "darwin_judge_model", "darwin_pool_size", "darwin_auto_merge", "draft_verify", "draft_verify_max_rounds", "verify_commands":
 		return m.tr("tui.setting_section.86e566d0ea")
-	case "discard_previous_reasoning", "thinking", "stable_toolset", "cache_prompt", "context_policy", "context_window", "prune_protect_tokens", "memory", "memory_briefing_tokens", "preflight_repo", "fallback_models", "fallback_cooldown_seconds", "max_retries", "retry_unknown_errors", "requests_per_minute", "compact_model":
+	case "discard_previous_reasoning", "thinking", "stable_toolset", "cache_prompt", "context_policy", "context_window", "prune_protect_tokens", "memory", "memory_briefing_tokens", "preflight_repo", "fallback_models", "fallback_cooldown_seconds", "max_retries", "retry_unknown_errors", "requests_per_minute", "compact_model", "compact_fast_mode":
 		return m.tr("tui.setting_section.630226b61c")
 	default:
 		return m.tr("tui.action_cost.6725e7bbcd")

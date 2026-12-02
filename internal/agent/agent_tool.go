@@ -53,10 +53,6 @@ type AgentTool struct {
 	WorkerProvider llm.Provider
 	// WorkerReasoningEffort is scoped to delegated requests, even on a shared provider.
 	WorkerReasoningEffort string
-	// WorkerFastMode is Codex fast mode for delegated workers (config
-	// task_fast_mode): nil follows the main chat's per-model setting.
-	// Scoped to the worker's requests like WorkerReasoningEffort.
-	WorkerFastMode *bool
 	// AdvisorReasoningEffort is independent of the delegated worker preference.
 	AdvisorReasoningEffort string
 	// WorkerProfile is resolved for WorkerProvider, not the coordinator. Only

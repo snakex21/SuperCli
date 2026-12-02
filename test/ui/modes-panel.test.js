@@ -21,7 +21,7 @@ function harness() {
     supercliOrchPicker: (wrap, k, post) => {wrap.post = post;},
   };
   createSandbox(w); runScript(read('js/11b-panel-settings.js'), w);
-  w.rows = Array.from(w.modeKeys, key => ({key, label: key, kind: ['context_policy'].includes(key) ? 'readonly' : ['darwin','orchestrator','darwin_auto_merge','draft_verify','stable_toolset','preflight_repo','noop_gate','task_fast_mode'].includes(key) ? 'tri' : key === 'navigator' ? 'nav' : key.endsWith('parallel') ? 'tri_auto' : 'text', value: 'off', raw: '', source: 'default', state: 'default', next_session: true}));
+  w.rows = Array.from(w.modeKeys, key => ({key, label: key, kind: ['context_policy'].includes(key) ? 'readonly' : ['darwin','orchestrator','darwin_auto_merge','draft_verify','stable_toolset','preflight_repo','noop_gate'].includes(key) || key.endsWith('_fast_mode') ? 'tri' : key === 'navigator' ? 'nav' : key.endsWith('parallel') ? 'tri_auto' : 'text', value: 'off', raw: '', source: 'default', state: 'default', next_session: true}));
   return {w, panel, posts, errors, gets: () => gets};
 }
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
@@ -31,7 +31,7 @@ function rowFor(h, key) {return descendants(h.panel.children.find(n => n.classNa
 test('Modes has the TUI run modes, localized descriptions and cost hints; reloads on every open', async () => {
   const h = harness(); await h.w.sections.modes();
   assert.match(read('index.html'), /data-sec="modes" data-i18n="panel.modes"/);
-  const expected = ['queue_merge','orchestrator','navigator','orchestrator_model','task_model','task_reasoning_effort','task_fast_mode','task_parallel','task_max_steps','task_max_minutes','task_max_tokens','max_parallel_agents','max_parallel_agents_per_provider','background_wake_delegate','background_wake_max_auto','advisor_model','advisor_reasoning_effort','review_model','review_reasoning_effort','darwin_reasoning_effort','darwin','darwin_parallel','darwin_models','darwin_judge_model','darwin_auto_merge','draft_verify','draft_verify_max_rounds','verify_commands','compact_model','context_policy','context_window','prune_protect_tokens','memory_briefing_tokens','stable_toolset','preflight_repo','fallback_models','fallback_cooldown_seconds','noop_gate'];
+  const expected = ['queue_merge','orchestrator','navigator','orchestrator_model','task_model','task_reasoning_effort','task_fast_mode','task_parallel','task_max_steps','task_max_minutes','task_max_tokens','max_parallel_agents','max_parallel_agents_per_provider','background_wake_delegate','background_wake_max_auto','advisor_model','advisor_reasoning_effort','advisor_fast_mode','review_model','review_reasoning_effort','review_fast_mode','darwin_reasoning_effort','darwin_fast_mode','consult_fast_mode','darwin','darwin_parallel','darwin_models','darwin_judge_model','darwin_auto_merge','draft_verify','draft_verify_max_rounds','verify_commands','compact_model','compact_fast_mode','context_policy','context_window','prune_protect_tokens','memory_briefing_tokens','stable_toolset','preflight_repo','fallback_models','fallback_cooldown_seconds','noop_gate'];
   assert.deepEqual(Array.from(h.w.modeKeys), expected);
   for (const key of expected) {
     const row = rowFor(h, key); assert.ok(row, key);

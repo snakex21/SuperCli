@@ -59,7 +59,7 @@ func TestConfigKnobs_DefaultsMirrorTUI(t *testing.T) {
 		"context_policy", "context_window", "prune_protect_tokens", "memory", "memory_briefing_tokens", "task_max_steps", "task_max_minutes", "task_max_tokens", // task_max_minutes: GUI and TUI (budgets, off by default)
 		"max_parallel_agents", "background_wake_delegate", "background_wake_max_auto", // background_wake_*: GUI-only (1.0.38)
 		"worker_idle_minutes", "worker_max_hours", "auto_resume_workers", "auto_resume_per_day", "bench_slot_max_minutes", "max_parallel_agents_per_provider", // worker limits, auto resume: GUI-only
-		"task_model", "task_reasoning_effort", "task_fast_mode", "advisor_reasoning_effort", "review_reasoning_effort", "darwin_reasoning_effort", "advisor_model", "review_model", "orchestrator_model", "compact_model", "fallback_models", "fallback_cooldown_seconds",
+		"task_model", "task_reasoning_effort", "task_fast_mode", "advisor_reasoning_effort", "advisor_fast_mode", "review_reasoning_effort", "review_fast_mode", "darwin_reasoning_effort", "darwin_fast_mode", "consult_fast_mode", "advisor_model", "review_model", "orchestrator_model", "compact_model", "compact_fast_mode", "fallback_models", "fallback_cooldown_seconds",
 		"max_retries", "retry_unknown_errors", "requests_per_minute", "auto_reset_credits", "auto_reset_threshold", // auto_reset_*: GUI-only
 		"noop_gate", "preflight_repo", "draft_verify",
 		"draft_verify_max_rounds", "verify_commands",
@@ -76,8 +76,10 @@ func TestConfigKnobs_DefaultsMirrorTUI(t *testing.T) {
 	}
 
 	// Worker fast mode: unset follows the main chat's per-model setting.
-	if k := findKnob(t, knobs, "task_fast_mode"); k.Kind != knobTri || k.Source != "default" || k.State != "default" || k.Value != "default (main model)" {
-		t.Errorf("task_fast_mode default: %+v", k)
+	for _, key := range []string{"task_fast_mode", "advisor_fast_mode", "review_fast_mode", "darwin_fast_mode", "consult_fast_mode", "compact_fast_mode"} {
+		if k := findKnob(t, knobs, key); k.Kind != knobTri || k.Source != "default" || k.State != "default" || k.Value != "default (main model)" {
+			t.Errorf("%s default: %+v", key, k)
+		}
 	}
 	if k := findKnob(t, knobs, "orchestrator"); k.Value != "auto" || k.Source != "default" || k.Default != "auto" {
 		t.Errorf("orchestrator default: %+v", k)

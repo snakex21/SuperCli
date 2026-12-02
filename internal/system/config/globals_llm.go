@@ -54,8 +54,9 @@ func ApplyLLMGlobals(t TomlConfig, envTemperature *float64) {
 		}
 	}
 
-	// Codex fast mode per model (service_tier "priority").
+	// Codex fast mode per model (service_tier "priority") and per role.
 	llm.SetCodexFastModels(t.CodexFastModels)
+	ApplyCodexFastRoles(t)
 
 	// UI language of user-facing provider notices (e.g. fast mode
 	// unavailable); config.SetLanguage updates it on a switch.
@@ -77,4 +78,27 @@ func ApplyLLMGlobals(t TomlConfig, envTemperature *float64) {
 	// (SUPERCLI_LLM_TOOL_STREAM_TIMEOUT seconds; default 600, 0 or negative
 	// disables). Progress notices are shown every 30 s meanwhile.
 	llm.SetToolCallStreamLimit(time.Duration(getEnvInt("SUPERCLI_LLM_TOOL_STREAM_TIMEOUT", int(llm.DefaultToolCallStreamLimit/time.Second))) * time.Second)
+}
+
+// FastModeRoleFields maps each fast-mode role (llm.FastRoles) to its config
+// field; the settings surfaces and ApplyCodexFastRoles share it.
+func FastModeRoleFields(t *TomlConfig) map[string]**bool {
+	return map[string]**bool{
+		llm.FastRoleTask:    &t.TaskFastMode,
+		llm.FastRoleAdvisor: &t.AdvisorFastMode,
+		llm.FastRoleReview:  &t.ReviewFastMode,
+		llm.FastRoleDarwin:  &t.DarwinFastMode,
+		llm.FastRoleConsult: &t.ConsultFastMode,
+		llm.FastRoleCompact: &t.CompactFastMode,
+	}
+}
+
+// ApplyCodexFastRoles installs the per-role fast-mode settings; the TUI and
+// web GUI settings call it again after a save so the next request uses them.
+func ApplyCodexFastRoles(t TomlConfig) {
+	roles := map[string]*bool{}
+	for role, field := range FastModeRoleFields(&t) {
+		roles[role] = *field
+	}
+	llm.SetCodexFastRoles(roles)
 }

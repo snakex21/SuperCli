@@ -354,11 +354,17 @@ type TomlConfig struct {
 	// Empty inherits the main model's global reasoning_effort.
 	TaskReasoningEffort string `toml:"task_reasoning_effort"`
 
-	// TaskFastMode sets Codex fast mode (service_tier "priority") for
-	// delegated workers: nil follows the per-model setting of the main chat
-	// (codex_fast_models), true/false switch it on/off for every worker
-	// request whose model offers the tier.
-	TaskFastMode *bool `toml:"task_fast_mode,omitempty"`
+	// Codex fast mode (service_tier "priority") per role: nil follows the
+	// per-model setting of the main chat (codex_fast_models), true/false
+	// switch it on/off for that role's requests to every model that offers
+	// the tier (llm.CodexFastRole). Workers, advisor, post-work review (and
+	// draft verdicts), Darwin, consult, context compaction.
+	TaskFastMode    *bool `toml:"task_fast_mode,omitempty"`
+	AdvisorFastMode *bool `toml:"advisor_fast_mode,omitempty"`
+	ReviewFastMode  *bool `toml:"review_fast_mode,omitempty"`
+	DarwinFastMode  *bool `toml:"darwin_fast_mode,omitempty"`
+	ConsultFastMode *bool `toml:"consult_fast_mode,omitempty"`
+	CompactFastMode *bool `toml:"compact_fast_mode,omitempty"`
 
 	// Purpose-specific effort overrides; empty inherits global reasoning_effort.
 	AdvisorReasoningEffort string `toml:"advisor_reasoning_effort"`

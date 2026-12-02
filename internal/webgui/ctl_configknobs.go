@@ -96,12 +96,17 @@ func knobDefs() []knobDef {
 		{"task_reasoning_effort", "worker thinking level; empty = inherit main model", knobText, true},
 		{"task_fast_mode", "Codex fast mode (priority tier) for workers; default = as the main chat's per-model setting", knobTri, true},
 		{"advisor_reasoning_effort", "advisor thinking level; empty = inherit main model", knobText, true},
+		{"advisor_fast_mode", "Codex fast mode for advisor second opinions; default = as the main chat's per-model setting", knobTri, true},
 		{"review_reasoning_effort", "review thinking level; empty = inherit main model", knobText, true},
+		{"review_fast_mode", "Codex fast mode for post-work review and draft verdicts; default = as the main chat's per-model setting", knobTri, true},
 		{"darwin_reasoning_effort", "Darwin candidate and judge thinking level; empty = inherit main model", knobText, true},
+		{"darwin_fast_mode", "Codex fast mode for Darwin candidates and judge; default = as the main chat's per-model setting", knobTri, true},
+		{"consult_fast_mode", "Codex fast mode for consult samples and judge; default = as the main chat's per-model setting", knobTri, true},
 		{"advisor_model", "model/host for task advise:true second opinions (\"model\" or \"provider/model\"; empty = worker model; off = no advisor)", knobText, true},
 		{"review_model", "post-work review: after a file-changing turn this model checks the changes and sends notes back to the main model (\"model\" or \"provider/model\"; empty or off = no review)", knobText, true},
 		{"orchestrator_model", "coordinator model/host (\"model\" or \"provider/model\"; empty = the main model coordinates; pair with task_model for a two-model setup)", knobText, true},
 		{"compact_model", "optional model/host for context summaries (\"model\" or \"provider/model\"; empty = active model)", knobText, true},
+		{"compact_fast_mode", "Codex fast mode for context compaction and summaries; default = as the main chat's per-model setting", knobTri, true},
 		{"fallback_models", "ordered opt-in main-model failover list; semicolon-separated provider/model references", knobText, true},
 		{"fallback_cooldown_seconds", "seconds to skip a backend that failed before first output", knobInt, true},
 		{"max_retries", "retries after a temporary provider error (503, 429, overloaded, dropped connection); 0 = none, -1 or inf = until it works or you press Stop; default 5", knobText, false},
@@ -209,8 +214,8 @@ func knobValue(c *config.TomlConfig, key string) (value, source, raw string) {
 	case "task_parallel":
 		v, s := triAutoKnob(c.TaskParallel, "parallel", "sequential")
 		return v, s, ""
-	case "task_fast_mode":
-		v, s := triKnob(c.TaskFastMode, "default (main model)")
+	case "task_fast_mode", "advisor_fast_mode", "review_fast_mode", "darwin_fast_mode", "consult_fast_mode", "compact_fast_mode":
+		v, s := triKnob(*config.FastModeRoleFields(c)[strings.TrimSuffix(key, "_fast_mode")], "default (main model)")
 		return v, s, ""
 	case "context_policy":
 		return "auto", "default", ""
@@ -436,8 +441,8 @@ func knobState(c *config.TomlConfig, key string) string {
 		return tri(c.Darwin)
 	case "task_parallel":
 		return tri(c.TaskParallel)
-	case "task_fast_mode":
-		return tri(c.TaskFastMode)
+	case "task_fast_mode", "advisor_fast_mode", "review_fast_mode", "darwin_fast_mode", "consult_fast_mode", "compact_fast_mode":
+		return tri(*config.FastModeRoleFields(c)[strings.TrimSuffix(key, "_fast_mode")])
 	case "noop_gate":
 		return tri(c.NoopGate)
 	case "retry_unknown_errors":

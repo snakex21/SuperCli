@@ -229,25 +229,87 @@ func CodexFastActive(model string) bool {
 	return supported && codexFast.on[k] && !codexFast.rejected[k]
 }
 
-// codexFastContextKey scopes a fast-mode choice to one request tree.
-type codexFastContextKey struct{}
+// Fast-mode roles: every model role SuperCli runs besides the main chat has
+// its own setting (config <role>_fast_mode): unset follows the main chat's
+// per-model setting (codex_fast_models), true/false force it on/off for that
+// role's requests to every model that offers the tier.
+const (
+	FastRoleTask    = "task"    // delegated workers (task_fast_mode)
+	FastRoleAdvisor = "advisor" // advisor second opinions (advisor_fast_mode)
+	FastRoleReview  = "review"  // post-work review and draft verdicts (review_fast_mode)
+	FastRoleDarwin  = "darwin"  // Darwin candidates and judge (darwin_fast_mode)
+	FastRoleConsult = "consult" // consult samples and judge (consult_fast_mode)
+	FastRoleCompact = "compact" // context compaction / summaries (compact_fast_mode)
+)
 
-// WithCodexFastMode scopes fast mode to a request tree (delegated workers,
-// config task_fast_mode) without touching the per-model setting of the main
-// chat: nil inherits it, true/false switch it on/off for every model that
-// offers the tier.
-func WithCodexFastMode(ctx context.Context, mode *bool) context.Context {
-	if mode == nil {
+// FastRoles lists the roles in settings order.
+var FastRoles = []string{FastRoleTask, FastRoleAdvisor, FastRoleReview, FastRoleDarwin, FastRoleConsult, FastRoleCompact}
+
+var codexFastRoles struct {
+	sync.RWMutex
+	set map[string]bool // role -> forced on/off; absent = follow the main chat
+}
+
+// SetCodexFastRoles installs the per-role settings (nil = follow the main
+// chat's per-model setting).
+func SetCodexFastRoles(roles map[string]*bool) {
+	set := map[string]bool{}
+	for role, v := range roles {
+		if v != nil {
+			set[role] = *v
+		}
+	}
+	codexFastRoles.Lock()
+	codexFastRoles.set = set
+	codexFastRoles.Unlock()
+}
+
+// codexFastRoleKey marks a request tree with a role whose calls carry no
+// role purpose of their own (Darwin candidates run full agent loops).
+type codexFastRoleKey struct{}
+
+// WithCodexFastRole scopes a fast-mode role to a request tree. A more
+// specific purpose set deeper (WithPurpose, e.g. compaction inside a worker)
+// still decides the role of that call.
+func WithCodexFastRole(ctx context.Context, role string) context.Context {
+	if role == "" {
 		return ctx
 	}
-	return context.WithValue(ctx, codexFastContextKey{}, *mode)
+	return context.WithValue(ctx, codexFastRoleKey{}, role)
+}
+
+// CodexFastRole is the fast-mode role of a call: from its purpose label
+// when it names a role, else from WithCodexFastRole, "" = the main chat.
+func CodexFastRole(ctx context.Context) string {
+	if ctx == nil {
+		return ""
+	}
+	switch PurposeFromContext(ctx) {
+	case PurposeTask:
+		return FastRoleTask
+	case PurposeAdvisor:
+		return FastRoleAdvisor
+	case PurposeVerdict:
+		return FastRoleReview
+	case PurposeDarwin:
+		return FastRoleDarwin
+	case PurposeConsult, PurposeJudge:
+		return FastRoleConsult
+	case PurposeCompact:
+		return FastRoleCompact
+	}
+	role, _ := ctx.Value(codexFastRoleKey{}).(string)
+	return role
 }
 
 // codexFastWanted reports whether fast mode is wanted for model in ctx:
-// the scoped choice when there is one, the per-model setting otherwise.
+// the call's role setting when one is set, the per-model setting otherwise.
 func codexFastWanted(ctx context.Context, model string) bool {
-	if ctx != nil {
-		if on, ok := ctx.Value(codexFastContextKey{}).(bool); ok {
+	if role := CodexFastRole(ctx); role != "" {
+		codexFastRoles.RLock()
+		on, ok := codexFastRoles.set[role]
+		codexFastRoles.RUnlock()
+		if ok {
 			return on
 		}
 	}
@@ -256,8 +318,8 @@ func codexFastWanted(ctx context.Context, model string) bool {
 	return codexFast.on[codexFastKey(model)]
 }
 
-// CodexFastActiveContext is CodexFastActive with the request's scoped
-// choice (WithCodexFastMode) applied.
+// CodexFastActiveContext is CodexFastActive with the call's role setting
+// (CodexFastRole) applied.
 func CodexFastActiveContext(ctx context.Context, model string) bool {
 	if !codexFastWanted(ctx, model) {
 		return false
@@ -285,7 +347,7 @@ func ProviderFastModeState(provider Provider) FastModeState {
 }
 
 // ProviderFastModeStateContext is ProviderFastModeState for a request tree
-// with a scoped choice (a worker's task_fast_mode).
+// whose role has its own setting (a worker's task_fast_mode, ...).
 func ProviderFastModeStateContext(ctx context.Context, provider Provider) FastModeState {
 	p, ok := Unwrap(provider).(*CodexProvider)
 	if !ok || p.cfg.StandardResponsesAPI {

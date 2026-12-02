@@ -32,7 +32,7 @@ func (a *AgentTool) refreshWorkerSettingsLocked(ctx context.Context, w *Worker) 
 	if a == nil || w == nil || w.Loop == nil {
 		return
 	}
-	effort, fast := a.WorkerReasoningEffort, a.WorkerFastMode
+	effort := a.WorkerReasoningEffort
 	prov := a.workerProvider(ctx)
 	contextProvider := a.WorkerContextProvider
 	if a.WorkerProvider == nil || !sameProviderInstance(prov, a.WorkerProvider) {
@@ -44,7 +44,7 @@ func (a *AgentTool) refreshWorkerSettingsLocked(ctx context.Context, w *Worker) 
 		}
 	}
 	if w.Agent == advisorAgentKind {
-		effort, fast = a.AdvisorReasoningEffort, nil
+		effort = a.AdvisorReasoningEffort
 		if a.AdvisorProvider != nil {
 			prov, contextProvider = a.AdvisorProvider, ""
 		}
@@ -60,7 +60,7 @@ func (a *AgentTool) refreshWorkerSettingsLocked(ctx context.Context, w *Worker) 
 		}
 		w.setState(func(w *Worker) { w.Model = model })
 	}
-	w.setState(func(w *Worker) { w.reasoningEffort, w.fastMode = effort, fast })
+	w.setState(func(w *Worker) { w.reasoningEffort = effort })
 }
 
 // workerRunModel is the model the worker's next run uses (for tests and the

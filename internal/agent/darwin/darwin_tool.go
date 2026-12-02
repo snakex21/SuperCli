@@ -262,6 +262,10 @@ func (d *DarwinTool) run(ctx context.Context, raw json.RawMessage) (tools.Result
 		return tools.Result{}, err
 	}
 	ctx = llm.WithIndependentReasoningEffort(ctx, effort)
+	// Candidates run full agent loops without a role purpose of their own:
+	// mark the tree so darwin_fast_mode applies to them (the judge carries
+	// PurposeDarwin).
+	ctx = llm.WithCodexFastRole(ctx, llm.FastRoleDarwin)
 	stream, err := dw.Run(ctx, args.Prompt)
 	if err != nil {
 		return tools.Result{}, err

@@ -39,6 +39,7 @@ func (m Model) settingsApply(mutate func(*config.TomlConfig)) (tea.Model, tea.Cm
 	// max_retries / retry_unknown_errors / requests_per_minute apply to the
 	// next request, no restart needed.
 	config.ApplyRetryGlobals(cfg)
+	config.ApplyCodexFastRoles(cfg)
 	m.menu.settingsCfg = &cfg
 	m.menu.formErr = ""
 	m.applyGenerationSpeedPreference(cfg.ShowGenerationSpeed)

@@ -45,7 +45,6 @@ func (e *Engine) wireTaskTool(loop *agent.Loop, reg *tools.Registry, prov llm.Pr
 	at.MaxSteps = tc.TaskMaxSteps
 	at.MaxTokens = tc.TaskMaxTokens
 	at.WorkerReasoningEffort = tc.TaskReasoningEffort
-	at.WorkerFastMode = tc.TaskFastMode
 	at.AdvisorReasoningEffort = tc.AdvisorReasoningEffort
 	if wp, workerCfg := e.taskWorkerProvider(tc); wp != nil {
 		// wp is metered by the factory (purpose "task"); the
