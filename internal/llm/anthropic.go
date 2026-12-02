@@ -234,7 +234,7 @@ func (p *AnthropicProvider) Complete(ctx context.Context, msgs []Message, tools 
 
 // do posts the request with the same 429/5xx retry policy as the OpenAI
 // provider: up to max_retries retries (-1 = until success or cancel),
-// Retry-After honoured (capped at MaxRetryBackoff), a notify callback per
+// Retry-After honoured as sent (absurd values surfaced), a notify callback per
 // wait so the UI shows the pause. notify may be nil.
 func (p *AnthropicProvider) do(ctx context.Context, cancel context.CancelFunc, body, imageFallback []byte, notify func(string)) (*http.Response, error) {
 	retries := 0

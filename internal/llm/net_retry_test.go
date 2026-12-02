@@ -51,11 +51,18 @@ func TestProviderRetryWait_HeaderWinsAndIsCapped(t *testing.T) {
 	if w, ok := providerRetryWait(http.StatusServiceUnavailable, h, nil, 1); !ok || w != 3*time.Second {
 		t.Fatalf("header: w=%v ok=%v want 3s", w, ok)
 	}
-	// A huge Retry-After on a 5xx is clamped to the per-wait cap.
+	// A long Retry-After on a 5xx is honored as sent (it was cut to 60 s,
+	// so the retry hit the server again long before it asked).
 	h.Set("Retry-After", "3600")
-	if w, ok := providerRetryWait(http.StatusServiceUnavailable, h, nil, 1); !ok || w != MaxRetryBackoff {
-		t.Fatalf("5xx header over cap: w=%v ok=%v want %v", w, ok, MaxRetryBackoff)
+	if w, ok := providerRetryWait(http.StatusServiceUnavailable, h, nil, 1); !ok || w != time.Hour {
+		t.Fatalf("5xx long Retry-After: w=%v ok=%v want 1h", w, ok)
 	}
+	// Only an absurd value is surfaced instead of slept on.
+	h.Set("Retry-After", "86400")
+	if _, ok := providerRetryWait(http.StatusServiceUnavailable, h, nil, 1); ok {
+		t.Fatal("a one-day Retry-After was slept on")
+	}
+	h.Set("Retry-After", "3600")
 	// The same on a 429 is a quota window: surfaced, not slept on.
 	if _, ok := providerRetryWait(http.StatusTooManyRequests, h, nil, 1); ok {
 		t.Fatal("429 with Retry-After beyond the cap must not be retried")
@@ -450,5 +457,28 @@ func TestAnthropic_429_ExhaustedSaysSwitchModel(t *testing.T) {
 	msg := last.Err.Error()
 	if !strings.Contains(msg, "http 429") || !strings.Contains(msg, "rate-limited") || !strings.Contains(msg, "/model") {
 		t.Errorf("err = %q, want http 429 + actionable rate-limit hint", msg)
+	}
+}
+
+// Every 429 is recorded as a fact for the worker auto limit.
+func TestProviderRetryWait_RecordsRateLimits(t *testing.T) {
+	ResetRateLimitsForTest()
+	t.Cleanup(ResetRateLimitsForTest)
+	start := time.Now()
+	providerRetryWait(http.StatusServiceUnavailable, http.Header{}, nil, 1)
+	providerRetryWait(http.StatusTooManyRequests, http.Header{}, nil, 1)
+	providerRetryWait(http.StatusTooManyRequests, http.Header{}, nil, 2)
+	if n := RecentRateLimits(start); n != 2 {
+		t.Fatalf("recent 429s = %d, want 2", n)
+	}
+	if n := RecentRateLimits(time.Now().Add(time.Minute)); n != 0 {
+		t.Fatalf("429s in the future = %d", n)
+	}
+}
+
+// The notice shows a long honored wait to the user.
+func TestRateLimitNoticeShowsLongWait(t *testing.T) {
+	if n := rateLimitNotice("m", http.StatusServiceUnavailable, 15*time.Minute, 1); !strings.Contains(n, "retrying in 15m0s") {
+		t.Fatalf("notice = %q", n)
 	}
 }

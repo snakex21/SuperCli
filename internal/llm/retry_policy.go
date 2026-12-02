@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -26,9 +27,16 @@ const DefaultMaxRetries = 5
 // it" value of max_retries.
 const UnlimitedRetries = -1
 
-// MaxRetryBackoff caps every single wait between two attempts, whether it
-// comes from the exponential backoff or from a provider's Retry-After header.
+// MaxRetryBackoff caps every single wait of SuperCli's own exponential
+// backoff. A provider's Retry-After is honored as sent (see
+// MaxHonoredRetryAfter); only a 429 asking for more than this is treated as
+// a quota window (surfaced with its Retry-After for failover and account
+// rotation, which keep that backend asleep for as long as it asked).
 const MaxRetryBackoff = 60 * time.Second
+
+// MaxHonoredRetryAfter only catches absurd Retry-After values (a broken
+// header or a clock far off): a longer wait is surfaced as an error instead.
+const MaxHonoredRetryAfter = 6 * time.Hour
 
 var (
 	maxRetriesSetting  atomic.Int64
@@ -341,10 +349,12 @@ func ShouldRetryProviderError(err error) bool {
 }
 
 // providerRetryWait picks the wait before provider retry number n and
-// reports whether the retry should happen at all. A 429 whose explicit
-// Retry-After exceeds MaxRetryBackoff is a quota window, not a burst: it is
-// surfaced at once so an explicitly configured fallback can take over, even
-// in unlimited mode.
+// reports whether the retry should happen at all. An explicit Retry-After is
+// honored as sent, up to MaxHonoredRetryAfter. A 429 whose Retry-After
+// exceeds MaxRetryBackoff is a quota window, not a burst: it is surfaced at
+// once with its Retry-After so a configured fallback or another account can
+// take over (and keep this backend asleep for that long), even in unlimited
+// mode.
 //
 // Without Retry-After the wait is exponential backoff with jitter; a body
 // that names a per-minute limit uses PerMinuteRetryBase so the retries reach
@@ -354,12 +364,17 @@ func providerRetryWait(status int, h http.Header, body []byte, n int) (time.Dura
 	if !ok {
 		retryAfter, ok = bodyRetryAfter(body)
 	}
+	if status == http.StatusTooManyRequests {
+		noteRateLimited(time.Now())
+	}
 	if ok && status == http.StatusTooManyRequests && retryAfter > MaxRetryBackoff {
 		return 0, false
 	}
 	if ok {
-		if retryAfter > MaxRetryBackoff {
-			retryAfter = MaxRetryBackoff
+		// The server's wait is honored as sent (the retry notice shows it);
+		// only an absurd value is surfaced instead of slept on.
+		if retryAfter > MaxHonoredRetryAfter {
+			return 0, false
 		}
 		return retryAfter, true
 	}
@@ -367,4 +382,43 @@ func providerRetryWait(status int, h http.Header, body []byte, n int) (time.Dura
 		return RetryBackoff(n, PerMinuteRetryBase), true
 	}
 	return RetryBackoff(n, 500*time.Millisecond), true
+}
+
+// Recent rate limits (HTTP 429) of any provider, as a fact for the worker
+// concurrency auto limit (agent: max_parallel_agents = auto).
+var rateLimitLog struct {
+	sync.Mutex
+	at []time.Time
+}
+
+func noteRateLimited(now time.Time) {
+	rateLimitLog.Lock()
+	defer rateLimitLog.Unlock()
+	rateLimitLog.at = append(rateLimitLog.at, now)
+	if len(rateLimitLog.at) > 256 {
+		rateLimitLog.at = rateLimitLog.at[len(rateLimitLog.at)-256:]
+	}
+}
+
+// NoteRateLimited records a 429 seen outside providerRetryWait.
+func NoteRateLimited() { noteRateLimited(time.Now()) }
+
+// RecentRateLimits counts the 429 answers seen since since.
+func RecentRateLimits(since time.Time) int {
+	rateLimitLog.Lock()
+	defer rateLimitLog.Unlock()
+	n := 0
+	for _, t := range rateLimitLog.at {
+		if !t.Before(since) {
+			n++
+		}
+	}
+	return n
+}
+
+// ResetRateLimitsForTest clears the 429 record.
+func ResetRateLimitsForTest() {
+	rateLimitLog.Lock()
+	rateLimitLog.at = nil
+	rateLimitLog.Unlock()
 }

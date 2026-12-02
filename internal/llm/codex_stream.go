@@ -187,7 +187,7 @@ func (p *CodexProvider) Complete(ctx context.Context, msgs []Message, tools []To
 //   - 401: transparent token refresh (once);
 //   - 400 effort-learn: patch reasoning effort from the error (once);
 //   - explicit image-input rejection: retry without images and remember it (once);
-//   - 429/5xx: up to max_retries, Retry-After honoured (capped at MaxRetryBackoff),
+//   - 429/5xx: up to max_retries, Retry-After honoured as sent (absurd values surfaced),
 //     mirroring openai.go/anthropic.go. Each rate-limit retry emits a
 //     non-terminal Delta.Notice via notify (may be nil), and after the
 //     retries are exhausted the terminal error carries the same
