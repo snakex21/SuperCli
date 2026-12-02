@@ -515,7 +515,7 @@ func (l *Loop) invoke(ctx context.Context, tc llm.ToolCall, out chan<- Event) (r
 			scope = "since the last successful file edit"
 		}
 		msg := fmt.Sprintf(
-			"blocked: tool %q with these exact arguments already failed twice %s; change arguments or strategy (do not retry identically)",
+			"blocked: tool %q with these exact arguments already failed twice %s with the identical output and nothing changed since; change arguments or strategy (do not retry identically)",
 			tc.Name, scope,
 		)
 		out <- ToolResultEvent{ID: tc.ID, Err: fmt.Errorf("%s", msg)}
@@ -534,21 +534,11 @@ func (l *Loop) invoke(ctx context.Context, tc llm.ToolCall, out chan<- Event) (r
 	// edit keeps SUCCEEDING. Nothing pushes back on a write that works, so
 	// the same patch was applied 23 times. Repeats of a read are fine and
 	// never reach here; only mutations are counted.
-	if l.identicalWrites.shouldBlock(tc.Name, tc.Arguments) {
-		msg := fmt.Sprintf(
-			"blocked: tool %q with these exact arguments already succeeded %d times in this run; the edit is already applied — verify the file instead of repeating it",
-			tc.Name, repeatedMutationLimit,
-		)
-		out <- ToolResultEvent{ID: tc.ID, Err: fmt.Errorf("%s", msg)}
-		return toolResult{
-			failed: true,
-			followUps: []llm.Message{{
-				Role:       llm.RoleTool,
-				ToolCallID: tc.ID,
-				Name:       tc.Name,
-				Content:    msg,
-			}},
-		}
+	// It is not refused: the result says whether the file already contains
+	// the change, measured before this call runs.
+	repeatFact := ""
+	if n := l.identicalWrites.repeats(tc.Name, tc.Arguments); n > 0 {
+		repeatFact = mutationRepeatFact(l.baseDir, tc.Arguments, n)
 	}
 
 	// An automatic turn resumes only work interrupted from outside; in a user
@@ -796,7 +786,11 @@ func (l *Loop) invoke(ctx context.Context, tc llm.ToolCall, out chan<- Event) (r
 		}
 	}
 	if err != nil || res.Err != nil {
-		l.identicalFails.recordFailure(tc.Name, tc.Arguments, l.failedChecks.stateRevision())
+		failure := err
+		if failure == nil {
+			failure = res.Err
+		}
+		l.identicalFails.recordFailure(tc.Name, tc.Arguments, failure.Error()+"\x00"+res.Text, l.failedChecks.stateRevision())
 	} else {
 		l.identicalFails.recordSuccess(tc.Name, tc.Arguments, l.failedChecks.stateRevision())
 		l.identicalWrites.recordSuccess(tc.Name, tc.Arguments)
@@ -836,6 +830,15 @@ func (l *Loop) invoke(ctx context.Context, tc llm.ToolCall, out chan<- Event) (r
 	if note := l.checkCycles.note(tc.ID); note != "" {
 		// A fact about this result (flip-flopping edits), not an instruction.
 		modelContent = insertBeforeOutputEnvelope(modelContent, note)
+	}
+	if repeatFact != "" {
+		modelContent = insertBeforeOutputEnvelope(modelContent, repeatFact)
+	}
+	if attributed.Err != nil {
+		// The failure history of this exact call, as a fact.
+		if note := l.identicalFails.historyNote(tc.Name, tc.Arguments, l.failedChecks.stateRevision()); note != "" {
+			modelContent = insertBeforeOutputEnvelope(modelContent, note)
+		}
 	}
 	if reused {
 		modelContent = reusedResultHint(reuseAge, tool.RefreshArg) + modelContent

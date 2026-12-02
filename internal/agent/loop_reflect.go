@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -276,13 +278,31 @@ func countFailures(outcomes []callOutcome) int {
 	return n
 }
 
-// identicalFailureGate blocks a third identical failed tool call (same
-// name+normalized-args) within a Run. Command failures expire after a real
-// file mutation: the same test must be able to verify repaired code. Other
-// failures retain their original scope.
+// identicalFailureGate keeps the failure history of identical tool calls
+// (same name+normalized-args) within a Run and gives it to the model as a
+// fact. It refuses a third call only when it is certain to repeat itself:
+// the last two failures returned the identical output, nothing changed in
+// between (no file change; command failures expire after one) and less than
+// identicalFailureQuiet passed since the last one (time-dependent state: a
+// flaky test, a server not up yet). Failures with different output are
+// never refused.
 type identicalFailureGate struct {
-	mu     sync.Mutex
-	counts map[failedCallKey]int
+	mu      sync.Mutex
+	counts  map[failedCallKey]int
+	history map[failedCallKey]*failedCallHistory
+}
+
+// identicalFailureQuiet: after this long without the call, the state it
+// depends on may have changed (time), so a retry is never refused.
+const identicalFailureQuiet = time.Minute
+
+// failureNow is the gate's clock (tests).
+var failureNow = time.Now
+
+type failedCallHistory struct {
+	last     [sha256.Size]byte // hash of the last failure's output
+	sameRuns int               // consecutive failures with that output
+	at       time.Time         // last failure
 }
 
 type failedCallKey struct {
@@ -334,17 +354,55 @@ func (g *identicalFailureGate) shouldBlock(name, args string, state ...uint64) b
 	if g.counts == nil {
 		return false
 	}
-	return g.counts[g.key(name, args, state...)] >= 2
+	k := g.key(name, args, state...)
+	if g.counts[k] < 2 {
+		return false
+	}
+	h := g.history[k]
+	return h != nil && h.sameRuns >= 2 && failureNow().Sub(h.at) < identicalFailureQuiet
 }
 
-func (g *identicalFailureGate) recordFailure(name, args string, state ...uint64) {
+func (g *identicalFailureGate) recordFailure(name, args, output string, state ...uint64) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if g.counts == nil {
 		g.counts = make(map[failedCallKey]int)
 	}
+	if g.history == nil {
+		g.history = make(map[failedCallKey]*failedCallHistory)
+	}
 	k := g.key(name, args, state...)
 	g.counts[k]++
+	sum := sha256.Sum256([]byte(output))
+	h := g.history[k]
+	if h == nil {
+		h = &failedCallHistory{}
+		g.history[k] = h
+	}
+	if h.sameRuns > 0 && h.last == sum {
+		h.sameRuns++
+	} else {
+		h.last, h.sameRuns = sum, 1
+	}
+	h.at = failureNow()
+}
+
+// historyNote is the failure history of the call as a fact for the model
+// ("" before a second failure).
+func (g *identicalFailureGate) historyNote(name, args string, state ...uint64) string {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	k := g.key(name, args, state...)
+	n := g.counts[k]
+	h := g.history[k]
+	if n < 2 || h == nil {
+		return ""
+	}
+	same := "the last two outputs differ"
+	if h.sameRuns >= 2 {
+		same = fmt.Sprintf("the last %d outputs were identical", h.sameRuns)
+	}
+	return fmt.Sprintf("[failure history] This exact call has failed %d times in this run; %s.", n, same)
 }
 
 // attempts returns how many consecutive failures this exact call has
@@ -365,7 +423,9 @@ func (g *identicalFailureGate) recordSuccess(name, args string, state ...uint64)
 	if g.counts == nil {
 		return
 	}
-	delete(g.counts, g.key(name, args, state...))
+	k := g.key(name, args, state...)
+	delete(g.counts, k)
+	delete(g.history, k)
 }
 
 // workspaceChanged expires only command failures. It does not turn an edit
@@ -376,15 +436,22 @@ func (g *identicalFailureGate) workspaceChanged() {
 	for key := range g.counts {
 		if key.execution {
 			delete(g.counts, key)
+			delete(g.history, key)
 		}
+	}
+	// A file change may change any outcome: identical outputs before it no
+	// longer prove the next call repeats itself.
+	for _, h := range g.history {
+		h.sameRuns = 0
 	}
 }
 
 // repeatedMutationLimit is how many identical successful mutations one Run may
-// apply before the next one is refused. Two are conceivable (an edit undone in
-// between, a deliberate second identical append); a third is a loop, never a
-// plan. Set against a real session that sent the same successful patch_file 23
-// times because nothing in the loop counted successes.
+// apply before each further one carries the repeat fact: how often it already
+// succeeded and whether the file already contains the change (set against a
+// real session that sent the same successful patch_file 23 times because
+// nothing told the model). The call is not refused: re-applying can be right
+// (the edit was undone in between), the model decides on the fact.
 const repeatedMutationLimit = 2
 
 // identicalSuccessGate is the mirror of identicalFailureGate for calls that
@@ -397,13 +464,73 @@ type identicalSuccessGate struct {
 	counts map[[sha256.Size]byte]int
 }
 
-func (g *identicalSuccessGate) shouldBlock(name, args string) bool {
+// repeats is how often this exact mutation already succeeded in the Run
+// once that reaches repeatedMutationLimit (0 below it or for other calls).
+func (g *identicalSuccessGate) repeats(name, args string) int {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if g.counts == nil || toolCallKind(name, args) != "mutation" {
-		return false
+		return 0
 	}
-	return g.counts[toolCallFingerprint(name, args)] >= repeatedMutationLimit
+	if n := g.counts[toolCallFingerprint(name, args)]; n >= repeatedMutationLimit {
+		return n
+	}
+	return 0
+}
+
+// mutationRepeatFact states, before a repeated identical mutation runs,
+// whether the file already contains the change: the new text of each change
+// (how many times), or the exact content of a whole-file write.
+func mutationRepeatFact(baseDir, args string, succeeded int) string {
+	var a struct {
+		Path      string  `json:"path"`
+		Content   *string `json:"content"`
+		New       string  `json:"new"`
+		NewString string  `json:"new_string"`
+		Changes   []struct {
+			New string `json:"new"`
+		} `json:"changes"`
+	}
+	fact := fmt.Sprintf("[repeat] This exact change already succeeded %d times in this run.", succeeded)
+	if json.Unmarshal([]byte(args), &a) != nil || strings.TrimSpace(a.Path) == "" {
+		return fact
+	}
+	path := a.Path
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(baseDir, path)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return fact + fmt.Sprintf(" %s cannot be read now (%v).", a.Path, err)
+	}
+	text := string(data)
+	if a.Content != nil {
+		if text == *a.Content {
+			return fact + fmt.Sprintf(" %s already has exactly this content.", a.Path)
+		}
+		return fact + fmt.Sprintf(" %s does not have this content now.", a.Path)
+	}
+	var news []string
+	for _, c := range a.Changes {
+		news = append(news, c.New)
+	}
+	if a.New != "" {
+		news = append(news, a.New)
+	}
+	if a.NewString != "" {
+		news = append(news, a.NewString)
+	}
+	var parts []string
+	for i, n := range news {
+		if strings.TrimSpace(n) == "" {
+			continue
+		}
+		parts = append(parts, fmt.Sprintf("new text %d occurs %d time(s)", i+1, strings.Count(text, n)))
+	}
+	if len(parts) == 0 {
+		return fact
+	}
+	return fact + fmt.Sprintf(" Before this call, in %s: %s.", a.Path, strings.Join(parts, "; "))
 }
 
 func (g *identicalSuccessGate) recordSuccess(name, args string) {

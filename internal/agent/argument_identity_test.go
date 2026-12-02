@@ -29,15 +29,15 @@ func TestToolFingerprintPreservesArgumentValues(t *testing.T) {
 				t.Fatal("distinct arguments share a repeat fingerprint")
 			}
 			var fails identicalFailureGate
-			fails.recordFailure("patch_file", tc.a)
-			fails.recordFailure("patch_file", tc.a)
+			fails.recordFailure("patch_file", tc.a, "same failure")
+			fails.recordFailure("patch_file", tc.a, "same failure")
 			if fails.shouldBlock("patch_file", tc.b) {
 				t.Fatal("changed arguments blocked by old failures")
 			}
 			var writes identicalSuccessGate
 			writes.recordSuccess("patch_file", tc.a)
 			writes.recordSuccess("patch_file", tc.a)
-			if writes.shouldBlock("patch_file", tc.b) {
+			if writes.repeats("patch_file", tc.b) > 0 {
 				t.Fatal("distinct mutation blocked by previous writes")
 			}
 		})

@@ -48,16 +48,16 @@ func TestFingerprintIgnoresBaseHash(t *testing.T) {
 	}
 }
 
-func TestIdenticalSuccessGate_StopsRepeatedMutation(t *testing.T) {
+func TestIdenticalSuccessGate_CountsRepeatedMutation(t *testing.T) {
 	var g identicalSuccessGate
 	for i := 0; i < repeatedMutationLimit; i++ {
-		if g.shouldBlock("patch_file", patchArgs(fmt.Sprintf("hash%d", i))) {
-			t.Fatalf("blocked after only %d successful applications", i)
+		if g.repeats("patch_file", patchArgs(fmt.Sprintf("hash%d", i))) > 0 {
+			t.Fatalf("repeat fact after only %d successful applications", i)
 		}
 		g.recordSuccess("patch_file", patchArgs(fmt.Sprintf("hash%d", i)))
 	}
-	if !g.shouldBlock("patch_file", patchArgs("hash-fresh")) {
-		t.Fatalf("the same successful edit must be refused after %d applications", repeatedMutationLimit)
+	if n := g.repeats("patch_file", patchArgs("hash-fresh")); n != repeatedMutationLimit {
+		t.Fatalf("repeats = %d after %d applications", n, repeatedMutationLimit)
 	}
 }
 
@@ -67,7 +67,7 @@ func TestIdenticalSuccessGate_AllowsRepeatedReads(t *testing.T) {
 	var g identicalSuccessGate
 	args := `{"path":"scripts.js","from":1,"to":40}`
 	for i := 0; i < 10; i++ {
-		if g.shouldBlock("read_lines", args) {
+		if g.repeats("read_lines", args) > 0 {
 			t.Fatalf("read_lines blocked on repeat %d", i+1)
 		}
 		g.recordSuccess("read_lines", args)
@@ -76,7 +76,7 @@ func TestIdenticalSuccessGate_AllowsRepeatedReads(t *testing.T) {
 		g.recordSuccess(name, `{"a":1}`)
 		g.recordSuccess(name, `{"a":1}`)
 		g.recordSuccess(name, `{"a":1}`)
-		if g.shouldBlock(name, `{"a":1}`) {
+		if g.repeats(name, `{"a":1}`) > 0 {
 			t.Fatalf("%s is not a mutation and must not be gated", name)
 		}
 	}
@@ -89,7 +89,7 @@ func TestIdenticalSuccessGate_AllowsDistinctEdits(t *testing.T) {
 	for i := 0; i < 30; i++ {
 		args := fmt.Sprintf(
 			`{"path":"scripts.js","changes":[{"old":"line %d","new":"line %d patched"}]}`, i, i)
-		if g.shouldBlock("patch_file", args) {
+		if g.repeats("patch_file", args) > 0 {
 			t.Fatalf("distinct edit %d was blocked", i)
 		}
 		g.recordSuccess("patch_file", args)
@@ -97,7 +97,7 @@ func TestIdenticalSuccessGate_AllowsDistinctEdits(t *testing.T) {
 	// Different files, identical change text: still distinct work.
 	for i := 0; i < 5; i++ {
 		args := fmt.Sprintf(`{"path":"mod%d.js","changes":[{"old":"a","new":"b"}]}`, i)
-		if g.shouldBlock("patch_file", args) {
+		if g.repeats("patch_file", args) > 0 {
 			t.Fatalf("edit to mod%d.js was blocked", i)
 		}
 		g.recordSuccess("patch_file", args)
@@ -106,9 +106,11 @@ func TestIdenticalSuccessGate_AllowsDistinctEdits(t *testing.T) {
 
 // The full production scenario end-to-end, on a real file with the real
 // patch_file tool: a pure insertion whose anchor survives the edit, so the
-// identical patch keeps SUCCEEDING and keeps appending the same comment. This
-// ran 23 times before the fix.
-func TestInvoke_BlocksRepeatedSuccessfulPatch(t *testing.T) {
+// identical patch keeps SUCCEEDING. The third and later applications are not
+// refused (re-applying can be right); their results carry the fact the model
+// was missing: this change already succeeded N times and the file already
+// contains the new text.
+func TestInvoke_RepeatedSuccessfulPatchCarriesTheFact(t *testing.T) {
 	dir := t.TempDir()
 	target := filepath.Join(dir, "scripts.js")
 	if err := os.WriteFile(target, []byte("const x = 1;\n"), 0o644); err != nil {
@@ -121,9 +123,6 @@ func TestInvoke_BlocksRepeatedSuccessfulPatch(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := make(chan Event, 512)
-
-	// The model refreshes base_hash every round, exactly as it did in the
-	// session — the only thing that ever differed between the 23 calls.
 	freshHash := func() string {
 		data, err := os.ReadFile(target)
 		if err != nil {
@@ -131,31 +130,31 @@ func TestInvoke_BlocksRepeatedSuccessfulPatch(t *testing.T) {
 		}
 		return fmt.Sprintf("%x", sha256.Sum256(data))
 	}
-
-	var last toolResult
-	blockedAt := -1
-	for i := 0; i < 8; i++ {
-		last = loop.invoke(context.Background(), llm.ToolCall{
+	var results []toolResult
+	for i := 0; i < 3; i++ {
+		results = append(results, loop.invoke(context.Background(), llm.ToolCall{
 			ID:        fmt.Sprintf("c%d", i),
 			Name:      "patch_file",
 			Arguments: patchArgs(freshHash()),
-		}, out)
-		if last.failed && blockedAt < 0 {
-			blockedAt = i
+		}, out))
+	}
+	content := func(r toolResult) string {
+		var b strings.Builder
+		for _, m := range r.followUps {
+			b.WriteString(m.Content)
 		}
+		return b.String()
 	}
-	if blockedAt != repeatedMutationLimit {
-		t.Fatalf("gate closed at call %d, want %d", blockedAt, repeatedMutationLimit)
+	if strings.Contains(content(results[1]), "[repeat]") {
+		t.Fatal("the second application already carries the repeat fact")
 	}
-	if len(last.followUps) == 0 || !strings.Contains(last.followUps[0].Content, "already succeeded") {
-		t.Fatalf("model must be told why: %+v", last.followUps)
+	third := content(results[2])
+	if results[2].failed || strings.Contains(third, "blocked") {
+		t.Fatalf("the third identical edit was refused: %s", third)
 	}
-	final, err := os.ReadFile(target)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if n := strings.Count(string(final), "// helper for the modal"); n != repeatedMutationLimit {
-		t.Fatalf("comment appended %d times, want %d", n, repeatedMutationLimit)
+	if !strings.Contains(third, "[repeat] This exact change already succeeded 2 times in this run.") ||
+		!strings.Contains(third, "Before this call, in scripts.js: new text 1 occurs 1 time(s)") {
+		t.Fatalf("third result lacks the fact: %s", third)
 	}
 }
 

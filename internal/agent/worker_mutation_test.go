@@ -182,8 +182,8 @@ func TestWorkerMutationObserverLifecycle(t *testing.T) {
 	parent := &Loop{baseDir: root}
 	observe := parent.workerMutationObserver(context.Background())
 	fail := func() {
-		parent.identicalFails.recordFailure("ctx_execute", "{}")
-		parent.identicalFails.recordFailure("ctx_execute", "{}")
+		parent.identicalFails.recordFailure("ctx_execute", "{}", "same failure")
+		parent.identicalFails.recordFailure("ctx_execute", "{}", "same failure")
 	}
 	blocked := func() bool { return parent.identicalFails.shouldBlock("ctx_execute", "{}") }
 	fail()
@@ -238,8 +238,8 @@ func TestWorkerMutationNotificationConditions(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			root := t.TempDir()
 			parent := &Loop{baseDir: root}
-			parent.identicalFails.recordFailure("ctx_execute", "{}")
-			parent.identicalFails.recordFailure("ctx_execute", "{}")
+			parent.identicalFails.recordFailure("ctx_execute", "{}", "same failure")
+			parent.identicalFails.recordFailure("ctx_execute", "{}", "same failure")
 			parent.recordCheckResult(llm.ToolCall{Name: "ctx_execute", Arguments: `{"command":["go","test","./..."]}`}, tools.Result{Err: errors.New("fixture failure")})
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
@@ -352,8 +352,8 @@ func TestBackgroundWorkerMutationScope(t *testing.T) {
 			parent.sessionBusy.Store(true)
 			defer parent.releaseConversation()
 			fail := func() {
-				parent.identicalFails.recordFailure("ctx_execute", "{}")
-				parent.identicalFails.recordFailure("ctx_execute", "{}")
+				parent.identicalFails.recordFailure("ctx_execute", "{}", "same failure")
+				parent.identicalFails.recordFailure("ctx_execute", "{}", "same failure")
 				parent.recordCheckResult(llm.ToolCall{Name: "ctx_execute", Arguments: `{"command":["go","test","./..."]}`}, tools.Result{Err: errors.New("fixture failed")})
 			}
 			fail()

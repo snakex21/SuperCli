@@ -99,8 +99,8 @@ func TestInvoke_CommandRetryAfterEdit(t *testing.T) {
 func TestCommandRepairPreservesOtherFailureGuards(t *testing.T) {
 	var gate identicalFailureGate
 	for _, name := range []string{"ctx_execute", "read_lines", "patch_file"} {
-		gate.recordFailure(name, "{}")
-		gate.recordFailure(name, "{}")
+		gate.recordFailure(name, "{}", "same failure")
+		gate.recordFailure(name, "{}", "same failure")
 	}
 	gate.workspaceChanged()
 	if gate.shouldBlock("ctx_execute", "{}") {
@@ -111,11 +111,11 @@ func TestCommandRepairPreservesOtherFailureGuards(t *testing.T) {
 			t.Fatalf("an unrelated edit cleared the failure guard for %s", name)
 		}
 	}
-	gate.recordFailure("ctx_execute", "{}")
+	gate.recordFailure("ctx_execute", "{}", "same failure")
 	if gate.shouldBlock("ctx_execute", "{}") {
 		t.Fatal("a failure from before the edit survived")
 	}
-	gate.recordFailure("ctx_execute", "{}")
+	gate.recordFailure("ctx_execute", "{}", "same failure")
 	if !gate.shouldBlock("ctx_execute", "{}") {
 		t.Fatal("unchanged command failures must still be detected")
 	}

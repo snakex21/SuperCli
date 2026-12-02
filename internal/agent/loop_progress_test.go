@@ -49,8 +49,8 @@ func TestIdenticalFailureGate(t *testing.T) {
 	if g.shouldBlock(name, args) {
 		t.Fatal("fresh call blocked")
 	}
-	g.recordFailure(name, args)
-	g.recordFailure(name, args)
+	g.recordFailure(name, args, "same failure")
+	g.recordFailure(name, args, "same failure")
 	if !g.shouldBlock(name, args) {
 		t.Fatal("third identical should block")
 	}
@@ -73,8 +73,8 @@ func TestIdenticalFailureGate(t *testing.T) {
 
 func TestIdenticalFailureGate_NormalizedArgs(t *testing.T) {
 	var g identicalFailureGate
-	g.recordFailure("read_lines", `{"path":"a","start":1}`)
-	g.recordFailure("read_lines", `{"start":1,"path":"a"}`)
+	g.recordFailure("read_lines", `{"path":"a","start":1}`, "same failure")
+	g.recordFailure("read_lines", `{"start":1,"path":"a"}`, "same failure")
 	if !g.shouldBlock("read_lines", `{"path":"a","start":1}`) {
 		t.Fatal("reordered keys should share failure count")
 	}

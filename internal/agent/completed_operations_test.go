@@ -64,8 +64,8 @@ func TestWorkerEffectsInvalidateEvidenceBeforeAndAfterPartialFailure(t *testing.
 		parent.resultReuse.finish(claim, &result, time.Minute, time.Now())
 	}
 	seed()
-	parent.identicalFails.recordFailure("ctx_execute", "{}")
-	parent.identicalFails.recordFailure("ctx_execute", "{}")
+	parent.identicalFails.recordFailure("ctx_execute", "{}", "same failure")
+	parent.identicalFails.recordFailure("ctx_execute", "{}", "same failure")
 	parent.concreteFailure.Store(true)
 	r := tools.NewRegistry()
 	r.MustRegister(tools.Tool{UncheckedArgs: true, Name: "ctx_execute", Description: "fixture command", Fn: func(context.Context, json.RawMessage) (tools.Result, error) {

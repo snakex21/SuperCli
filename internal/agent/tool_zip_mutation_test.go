@@ -39,8 +39,8 @@ func TestZipExtractionExpiresCommandFailuresAndWorkerEvidence(t *testing.T) {
 				t.Fatal(err)
 			}
 			command := `{"command":["go","test","./..."]}`
-			parent.identicalFails.recordFailure("ctx_execute", command)
-			parent.identicalFails.recordFailure("ctx_execute", command)
+			parent.identicalFails.recordFailure("ctx_execute", command, "same failure")
+			parent.identicalFails.recordFailure("ctx_execute", command, "same failure")
 			ctx := withWorkerMutationObserver(context.Background(), parent.workerMutationObserver(context.Background()))
 			invoke := func(name, args string) toolResult {
 				call := llm.ToolCall{ID: name, Name: name, Arguments: args}
@@ -78,8 +78,8 @@ func TestZipExtractionExpiresCommandFailuresAndWorkerEvidence(t *testing.T) {
 			if res := invoke("ctx_execute", command); res.failed {
 				t.Fatalf("check stayed blocked after repair: %+v", res)
 			}
-			parent.identicalFails.recordFailure("ctx_execute", command)
-			parent.identicalFails.recordFailure("ctx_execute", command)
+			parent.identicalFails.recordFailure("ctx_execute", command, "same failure")
+			parent.identicalFails.recordFailure("ctx_execute", command, "same failure")
 			if res := invoke("read_zip", `{"path":"a.zip","action":"extract","target_dir":"empty","pattern":"absent.txt"}`); res.failed {
 				t.Fatalf("empty extraction: %+v", res)
 			}
