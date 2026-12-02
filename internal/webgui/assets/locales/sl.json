@@ -1356,7 +1356,7 @@
   "bench.slotHint": "Ta pomožni agent ima izključno mesto za merjenje: gradnje in testi drugih pomožnih agentov čakajo, dokler ga ne sprosti.",
   "bench.waiting": "čaka na merjenje {worker} ({time})",
   "setting.bench_slot_max_minutes.label": "Najdaljša zasedenost mesta za merjenje (min)",
-  "setting.bench_slot_max_minutes.desc": "Pomožni agent, ki meri zmogljivost, zasede mesto za merjenje; gradnje in testi drugih medtem čakajo. Mesto se samodejno sprosti po toliko minutah, da zataknjeno merjenje nikoli ne blokira vseh. Prazno = privzeto (20).",
+  "setting.bench_slot_max_minutes.desc": "Pomožni agent, ki meri zmogljivost, zasede mesto za merjenje; gradnje in testi drugih medtem čakajo. Mesto se samodejno sprosti po toliko minutah, da zataknjeno merjenje nikoli ne blokira vseh. Prazno = privzeto (240).",
   "setting.bg_command_max_hours.label": "Ukaz v ozadju: varnostna zgornja meja (h)",
   "setting.bg_command_max_hours.desc": "Ukaz, ki še naprej teče v ozadju, se ustavi šele po toliko urah, njegov lastnik pa prejme opozorilo malo prej. Dolge gradnje in testi se nikoli ne ustavijo prej. Prazno = privzeto (4).",
   "setting.bg_hang_minutes.label": "Ukaz v ozadju: tišina pred opozorilom o zastoju (min)",

@@ -1356,7 +1356,7 @@
   "bench.slotHint": "Deze subagent heeft het exclusieve benchmarkslot: builds en tests van andere subagenten wachten tot het vrijkomt.",
   "bench.waiting": "wacht op de meting van {worker} ({time})",
   "setting.bench_slot_max_minutes.label": "Maximale duur benchmarkslot (min)",
-  "setting.bench_slot_max_minutes.desc": "Een subagent die prestaties meet neemt het benchmarkslot; builds en tests van andere subagenten wachten zolang. Het slot komt na zoveel minuten vanzelf vrij, zodat een vastgelopen benchmark nooit iedereen blokkeert. Leeg = standaard (20).",
+  "setting.bench_slot_max_minutes.desc": "Een subagent die prestaties meet neemt het benchmarkslot; builds en tests van andere subagenten wachten zolang. Het slot komt na zoveel minuten vanzelf vrij, zodat een vastgelopen benchmark nooit iedereen blokkeert. Leeg = standaard (240).",
   "setting.bg_command_max_hours.label": "Achtergrondopdracht: veiligheidsplafond (u)",
   "setting.bg_command_max_hours.desc": "Een opdracht die op de achtergrond blijft draaien, wordt pas na zoveel uur gestopt; de eigenaar krijgt kort ervoor een waarschuwing. Lange builds en tests worden nooit eerder gestopt. Leeg = standaard (4).",
   "setting.bg_hang_minutes.label": "Achtergrondopdracht: stilte vóór een hangmelding (min)",

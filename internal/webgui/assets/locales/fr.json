@@ -1356,7 +1356,7 @@
   "bench.slotHint": "Ce sous-agent détient l’exclusivité de mesure : les compilations et tests des autres sous-agents attendent qu’il la libère.",
   "bench.waiting": "attend la mesure de {worker} ({time})",
   "setting.bench_slot_max_minutes.label": "Durée max. d’exclusivité de mesure (min)",
-  "setting.bench_slot_max_minutes.desc": "Un sous-agent qui mesure les performances prend l’exclusivité de mesure ; les compilations et tests des autres sous-agents attendent. Elle est libérée automatiquement après ce nombre de minutes, pour qu’une mesure bloquée ne gêne jamais tout le monde. Vide = par défaut (20).",
+  "setting.bench_slot_max_minutes.desc": "Un sous-agent qui mesure les performances prend l’exclusivité de mesure ; les compilations et tests des autres sous-agents attendent. Elle est libérée automatiquement après ce nombre de minutes, pour qu’une mesure bloquée ne gêne jamais tout le monde. Vide = par défaut (240).",
   "setting.bg_command_max_hours.label": "Commande en arrière-plan : plafond de sécurité (h)",
   "setting.bg_command_max_hours.desc": "Une commande qui continue de tourner en arrière-plan n’est arrêtée qu’après ce nombre d’heures, et son propriétaire est averti peu avant. Les longues compilations et les tests ne sont jamais arrêtés plus tôt. Vide = par défaut (4).",
   "setting.bg_hang_minutes.label": "Commande en arrière-plan : silence avant alerte de blocage (min)",

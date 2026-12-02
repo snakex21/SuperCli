@@ -1356,7 +1356,7 @@
   "bench.slotHint": "Ovaj pomoćni agent drži ekskluzivno mesto za merenje: buildovi i testovi ostalih pomoćnih agenata čekaju dok ga ne oslobodi.",
   "bench.waiting": "čeka merenje: {worker} ({time})",
   "setting.bench_slot_max_minutes.label": "Najduže držanje mesta za merenje (min)",
-  "setting.bench_slot_max_minutes.desc": "Pomoćni agent koji meri performanse zauzima mesto za merenje; buildovi i testovi ostalih pomoćnih agenata u međuvremenu čekaju. Mesto se automatski oslobađa posle toliko minuta, pa zaglavljeno merenje nikad ne blokira sve. Prazno = podrazumevano (20).",
+  "setting.bench_slot_max_minutes.desc": "Pomoćni agent koji meri performanse zauzima mesto za merenje; buildovi i testovi ostalih pomoćnih agenata u međuvremenu čekaju. Mesto se automatski oslobađa posle toliko minuta, pa zaglavljeno merenje nikad ne blokira sve. Prazno = podrazumevano (240).",
   "setting.bg_command_max_hours.label": "Komanda u pozadini: bezbednosna gornja granica (h)",
   "setting.bg_command_max_hours.desc": "Komanda koja i dalje radi u pozadini zaustavlja se tek posle toliko sati, a njen vlasnik dobija upozorenje malo pre toga. Dugi buildovi i testovi se nikad ne zaustavljaju ranije. Prazno = podrazumevano (4).",
   "setting.bg_hang_minutes.label": "Komanda u pozadini: tišina pre upozorenja o zastoju (min)",

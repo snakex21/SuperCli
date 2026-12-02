@@ -1356,7 +1356,7 @@
   "bench.slotHint": "Ten agent pomocniczy ma wyłączność na pomiar: kompilacje i testy innych agentów czekają, aż ją zwolni.",
   "bench.waiting": "czeka na pomiar {worker} ({time})",
   "setting.bench_slot_max_minutes.label": "Najdłuższa wyłączność na pomiar (min)",
-  "setting.bench_slot_max_minutes.desc": "Agent pomocniczy, który mierzy wydajność, przejmuje wyłączność na pomiar; kompilacje i testy innych agentów pomocniczych w tym czasie czekają. Wyłączność zwalnia się sama po tylu minutach, więc zawieszony pomiar nigdy nie zablokuje wszystkich. Puste = domyślnie (20).",
+  "setting.bench_slot_max_minutes.desc": "Agent pomocniczy, który mierzy wydajność, przejmuje wyłączność na pomiar; kompilacje i testy innych agentów pomocniczych w tym czasie czekają. Wyłączność zwalnia się sama po tylu minutach, więc zawieszony pomiar nigdy nie zablokuje wszystkich. Puste = domyślnie (240).",
   "setting.bg_command_max_hours.label": "Polecenie w tle: górny limit bezpieczeństwa (h)",
   "setting.bg_command_max_hours.desc": "Polecenie, które nadal działa w tle, jest zatrzymywane dopiero po tylu godzinach, a jego właściciel dostaje ostrzeżenie krótko wcześniej. Długie kompilacje i testy nigdy nie są zatrzymywane wcześniej. Puste = domyślnie (4).",
   "setting.bg_hang_minutes.label": "Polecenie w tle: cisza przed alertem o zawieszeniu (min)",

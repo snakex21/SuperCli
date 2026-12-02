@@ -1356,7 +1356,7 @@
   "bench.slotHint": "Tento pomocný agent drží výhradní slot pro měření: sestavení a testy ostatních agentů čekají, dokud ho neuvolní.",
   "bench.waiting": "čeká na měření {worker} ({time})",
   "setting.bench_slot_max_minutes.label": "Nejdelší držení slotu pro měření (min)",
-  "setting.bench_slot_max_minutes.desc": "Pomocný agent, který měří výkon, si vezme slot pro měření; sestavení a testy ostatních agentů mezitím čekají. Slot se po tolika minutách uvolní sám, aby zaseknuté měření nikdy neblokovalo všechny. Prázdné = výchozí (20).",
+  "setting.bench_slot_max_minutes.desc": "Pomocný agent, který měří výkon, si vezme slot pro měření; sestavení a testy ostatních agentů mezitím čekají. Slot se po tolika minutách uvolní sám, aby zaseknuté měření nikdy neblokovalo všechny. Prázdné = výchozí (240).",
   "setting.bg_command_max_hours.label": "Příkaz na pozadí: bezpečnostní strop (h)",
   "setting.bg_command_max_hours.desc": "Příkaz, který dál běží na pozadí, se zastaví až po tolika hodinách a jeho vlastník je krátce předtím varován. Dlouhá sestavení a testy se nikdy nezastaví dřív. Prázdné = výchozí (4).",
   "setting.bg_hang_minutes.label": "Příkaz na pozadí: ticho před upozorněním na zaseknutí (min)",

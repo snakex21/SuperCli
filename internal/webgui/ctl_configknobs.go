@@ -107,7 +107,7 @@ func baseKnobDefs() []knobDef {
 		{"worker_max_hours", "absolute cap of one worker run in hours (last safety net); 0 = default 24", knobInt, false},
 		{"auto_resume_workers", "let automatic turns resume workers stopped by a usage limit, network error, watchdog, restart or transient provider error, in conversations where you granted it; never workers you stopped", knobTri, false},
 		{"auto_resume_per_day", "automatic resumes per worker per day; 0 = default 3", knobInt, false},
-		{"bench_slot_max_minutes", "longest hold of the exclusive benchmark slot in minutes; other workers' builds wait meanwhile; 0 = default 20", knobInt, false},
+		{"bench_slot_max_minutes", "safety backstop of one hold of the exclusive benchmark slot in minutes (it is released earlier when its holder goes idle, bench_slot_idle_minutes); 0 = default 240", knobInt, false},
 		{"bg_command_max_hours", "safety ceiling of a command running in the background, in hours; its owner is warned before; 0 = default 4", knobInt, false},
 		{"bg_hang_minutes", "background command without history: minutes with no output and almost no CPU before a factual alert to its worker (nothing is stopped); 0 = default 10", knobInt, false},
 		{"bg_hang_min_minutes", "lowest silence threshold learned from a command's history, in minutes; 0 = default 2", knobInt, false},

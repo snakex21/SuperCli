@@ -1356,7 +1356,7 @@
   "bench.slotHint": "Dieser Worker belegt den exklusiven Messplatz: Builds und Tests anderer Worker warten, bis er ihn freigibt.",
   "bench.waiting": "wartet auf die Messung von {worker} ({time})",
   "setting.bench_slot_max_minutes.label": "Maximale Belegung des Messplatzes (Min.)",
-  "setting.bench_slot_max_minutes.desc": "Ein Worker, der Leistung misst, belegt den Messplatz; Builds und Tests anderer Worker warten so lange. Der Platz wird nach so vielen Minuten automatisch freigegeben, damit eine hängende Messung nie alle blockiert. Leer = Standard (20).",
+  "setting.bench_slot_max_minutes.desc": "Ein Worker, der Leistung misst, belegt den Messplatz; Builds und Tests anderer Worker warten so lange. Der Platz wird nach so vielen Minuten automatisch freigegeben, damit eine hängende Messung nie alle blockiert. Leer = Standard (240).",
   "setting.bg_command_max_hours.label": "Hintergrundbefehl: Sicherheitsobergrenze (Std.)",
   "setting.bg_command_max_hours.desc": "Ein Befehl, der im Hintergrund weiterläuft, wird erst nach so vielen Stunden gestoppt; sein Besitzer wird kurz vorher gewarnt. Lange Builds und Tests werden nie früher gestoppt. Leer = Standard (4).",
   "setting.bg_hang_minutes.label": "Hintergrundbefehl: Stille bis zur Hänger-Meldung (Min.)",

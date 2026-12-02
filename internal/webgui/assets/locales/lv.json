@@ -1356,7 +1356,7 @@
   "bench.slotHint": "Šim apakšaģentam ir ekskluzīvā mērījumu vieta: citu apakšaģentu būvēšana un testi gaida, līdz tā tiks atbrīvota.",
   "bench.waiting": "gaida apakšaģenta {worker} mērījumu ({time})",
   "setting.bench_slot_max_minutes.label": "Ilgākā mērījumu vietas aizņemšana (min)",
-  "setting.bench_slot_max_minutes.desc": "Apakšaģents, kas mēra veiktspēju, aizņem mērījumu vietu; citu apakšaģentu būvēšana un testi tikmēr gaida. Vieta tiek atbrīvota automātiski pēc tik minūtēm, lai iestrēdzis mērījums nekad nebloķētu visus. Tukšs = noklusējums (20).",
+  "setting.bench_slot_max_minutes.desc": "Apakšaģents, kas mēra veiktspēju, aizņem mērījumu vietu; citu apakšaģentu būvēšana un testi tikmēr gaida. Vieta tiek atbrīvota automātiski pēc tik minūtēm, lai iestrēdzis mērījums nekad nebloķētu visus. Tukšs = noklusējums (240).",
   "setting.bg_command_max_hours.label": "Fona komanda: drošības griesti (h)",
   "setting.bg_command_max_hours.desc": "Komanda, kas turpina darboties fonā, tiek apturēta tikai pēc tik stundām, un tās īpašnieks tiek brīdināts neilgi pirms tam. Ilga būvēšana un testi nekad netiek apturēti agrāk. Tukšs = noklusējums (4).",
   "setting.bg_hang_minutes.label": "Fona komanda: klusums pirms iestrēgšanas brīdinājuma (min)",

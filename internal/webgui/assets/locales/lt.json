@@ -1356,7 +1356,7 @@
   "bench.slotHint": "Šis subagentas užima išskirtinę matavimo vietą: kitų subagentų kompiliavimai ir testai laukia, kol ji atsilaisvins.",
   "bench.waiting": "laukiama, kol {worker} baigs matavimą ({time})",
   "setting.bench_slot_max_minutes.label": "Ilgiausias matavimo vietos užėmimas (min.)",
-  "setting.bench_slot_max_minutes.desc": "Našumą matuojantis subagentas užima matavimo vietą; kitų subagentų kompiliavimai ir testai tuo metu laukia. Vieta atlaisvinama automatiškai po tiek minučių, kad pakibęs matavimas niekada neblokuotų visų. Tuščia = numatytasis (20).",
+  "setting.bench_slot_max_minutes.desc": "Našumą matuojantis subagentas užima matavimo vietą; kitų subagentų kompiliavimai ir testai tuo metu laukia. Vieta atlaisvinama automatiškai po tiek minučių, kad pakibęs matavimas niekada neblokuotų visų. Tuščia = numatytasis (240).",
   "setting.bg_command_max_hours.label": "Foninė komanda: saugos riba (val.)",
   "setting.bg_command_max_hours.desc": "Fone toliau veikianti komanda sustabdoma tik po tiek valandų, o jos savininkas įspėjamas šiek tiek anksčiau. Ilgi kompiliavimai ir testai niekada nesustabdomi anksčiau. Tuščia = numatytasis (4).",
   "setting.bg_hang_minutes.label": "Foninė komanda: tyla iki pakibimo įspėjimo (min.)",

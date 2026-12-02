@@ -1356,7 +1356,7 @@
   "bench.slotHint": "Den här hjälpagenten har den exklusiva mätplatsen: andra hjälpagenters byggen och tester väntar tills den släpps.",
   "bench.waiting": "väntar på mätningen av {worker} ({time})",
   "setting.bench_slot_max_minutes.label": "Längsta tid för mätplatsen (min)",
-  "setting.bench_slot_max_minutes.desc": "En hjälpagent som mäter prestanda tar mätplatsen; andra hjälpagenters byggen och tester väntar under tiden. Platsen släpps automatiskt efter så många minuter, så att en mätning som hängt sig aldrig blockerar alla. Tomt = standard (20).",
+  "setting.bench_slot_max_minutes.desc": "En hjälpagent som mäter prestanda tar mätplatsen; andra hjälpagenters byggen och tester väntar under tiden. Platsen släpps automatiskt efter så många minuter, så att en mätning som hängt sig aldrig blockerar alla. Tomt = standard (240).",
   "setting.bg_command_max_hours.label": "Bakgrundskommando: säkerhetstak (h)",
   "setting.bg_command_max_hours.desc": "Ett kommando som fortsätter att köras i bakgrunden stoppas först efter så många timmar, och dess ägare varnas strax innan. Långa byggen och tester stoppas aldrig tidigare. Tomt = standard (4).",
   "setting.bg_hang_minutes.label": "Bakgrundskommando: tystnad före hängningsvarning (min)",

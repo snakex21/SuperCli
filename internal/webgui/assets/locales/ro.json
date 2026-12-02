@@ -1356,7 +1356,7 @@
   "bench.slotHint": "Acest subagent deține slotul exclusiv de măsurare: build-urile și testele celorlalți subagenți așteaptă până îl eliberează.",
   "bench.waiting": "așteaptă măsurarea {worker} ({time})",
   "setting.bench_slot_max_minutes.label": "Durata maximă a slotului de măsurare (min)",
-  "setting.bench_slot_max_minutes.desc": "Un subagent care măsoară performanța ocupă slotul de măsurare; între timp, build-urile și testele celorlalți subagenți așteaptă. Slotul se eliberează automat după atâtea minute, ca o măsurare blocată să nu blocheze pe toată lumea. Gol = implicit (20).",
+  "setting.bench_slot_max_minutes.desc": "Un subagent care măsoară performanța ocupă slotul de măsurare; între timp, build-urile și testele celorlalți subagenți așteaptă. Slotul se eliberează automat după atâtea minute, ca o măsurare blocată să nu blocheze pe toată lumea. Gol = implicit (240).",
   "setting.bg_command_max_hours.label": "Comandă în fundal: plafon de siguranță (h)",
   "setting.bg_command_max_hours.desc": "O comandă care continuă să ruleze în fundal este oprită doar după atâtea ore, iar proprietarul ei este avertizat cu puțin înainte. Build-urile și testele lungi nu sunt oprite niciodată mai devreme. Gol = implicit (4).",
   "setting.bg_hang_minutes.label": "Comandă în fundal: liniște înainte de alerta de blocare (min)",

@@ -1356,7 +1356,7 @@
   "bench.slotHint": "Sellel alamagendil on mõõtmise ainuõigus: teiste alamagentide ehitused ja testid ootavad, kuni see vabastatakse.",
   "bench.waiting": "ootab alamagendi {worker} mõõtmist ({time})",
   "setting.bench_slot_max_minutes.label": "Mõõtmise ainuõiguse pikim kestus (min)",
-  "setting.bench_slot_max_minutes.desc": "Jõudlust mõõtev alamagent võtab mõõtmise ainuõiguse; teiste alamagentide ehitused ja testid ootavad seni. See vabaneb automaatselt pärast nii mitut minutit, et kinni jäänud mõõtmine ei blokeeriks kõiki. Tühi = vaikimisi (20).",
+  "setting.bench_slot_max_minutes.desc": "Jõudlust mõõtev alamagent võtab mõõtmise ainuõiguse; teiste alamagentide ehitused ja testid ootavad seni. See vabaneb automaatselt pärast nii mitut minutit, et kinni jäänud mõõtmine ei blokeeriks kõiki. Tühi = vaikimisi (240).",
   "setting.bg_command_max_hours.label": "Taustakäsk: ohutuse ülempiir (h)",
   "setting.bg_command_max_hours.desc": "Taustal edasi töötav käsk peatatakse alles pärast nii mitut tundi ja selle omanikku hoiatatakse veidi enne. Pikki ehitusi ja teste ei peatata kunagi varem. Tühi = vaikimisi (4).",
   "setting.bg_hang_minutes.label": "Taustakäsk: vaikus enne hangumise hoiatust (min)",

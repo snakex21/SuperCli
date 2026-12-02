@@ -1356,7 +1356,7 @@
   "bench.slotHint": "Este subagente detém a exclusividade de medição: builds e testes dos outros subagentes esperam até ela ser liberada.",
   "bench.waiting": "aguarda a medição de {worker} ({time})",
   "setting.bench_slot_max_minutes.label": "Duração máx. da exclusividade de medição (min)",
-  "setting.bench_slot_max_minutes.desc": "Um subagente que mede desempenho assume a exclusividade de medição; enquanto isso, builds e testes dos outros subagentes esperam. Ela é liberada automaticamente após estes minutos, para que uma medição travada nunca bloqueie todos. Vazio = padrão (20).",
+  "setting.bench_slot_max_minutes.desc": "Um subagente que mede desempenho assume a exclusividade de medição; enquanto isso, builds e testes dos outros subagentes esperam. Ela é liberada automaticamente após estes minutos, para que uma medição travada nunca bloqueie todos. Vazio = padrão (240).",
   "setting.bg_command_max_hours.label": "Comando em segundo plano: teto de segurança (h)",
   "setting.bg_command_max_hours.desc": "Um comando que continua rodando em segundo plano só é parado após estas horas, e seu dono é avisado pouco antes. Builds e testes longos nunca são parados antes. Vazio = padrão (4).",
   "setting.bg_hang_minutes.label": "Comando em segundo plano: silêncio antes do alerta de travamento (min)",

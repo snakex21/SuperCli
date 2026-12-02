@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"supercli/internal/llm"
+	"supercli/internal/system/config"
 	"supercli/internal/tools"
 )
 
@@ -61,8 +62,9 @@ func TestHeavyCommandClassification(t *testing.T) {
 // A holds the slot: B's build is queued (the wait is reported), light tools
 // are not, and the build starts right after A releases.
 func TestBenchSlotQueuesOthersHeavyCommandsUntilRelease(t *testing.T) {
+	wait := time.Minute
 	key := benchKey(t)
-	if _, err := acquireBenchSlot(context.Background(), key, "worker-A"); err != nil {
+	if _, err := acquireBenchSlot(context.Background(), key, "worker-A", wait); err != nil {
 		t.Fatal(err)
 	}
 	// Light tools and A's own build go on.
@@ -116,36 +118,34 @@ func TestBenchSlotQueuesOthersHeavyCommandsUntilRelease(t *testing.T) {
 // Acquire waits for the other workers' running heavy commands, at most the
 // acquire limit; a slot held by another worker is not taken after the wait.
 func TestBenchSlotAcquireWaitIsBounded(t *testing.T) {
-	old := benchSlotAcquireWait
-	defer func() { benchSlotAcquireWait = old }()
 	key := benchKey(t)
 	// B's build is running: A waits for it, then takes the slot. The limit
 	// is far away, so only B's end can let A in (ordering, not a timing
 	// window: a 60-180 ms window failed under machine load).
-	benchSlotAcquireWait = time.Minute
+	wait := time.Minute
 	doneB, _ := benchGate(context.Background(), key, "worker-B", zigBuild, nil, func(bool) {})
 	var released atomic.Bool
 	go func() { time.Sleep(80 * time.Millisecond); released.Store(true); doneB() }()
-	if _, err := acquireBenchSlot(context.Background(), key, "worker-A"); err != nil {
+	if _, err := acquireBenchSlot(context.Background(), key, "worker-A", wait); err != nil {
 		t.Fatal(err)
 	}
 	if !released.Load() {
 		t.Fatal("acquire took the slot while B's build was still running")
 	}
 	// A build that never ends: the acquire takes the slot after the limit.
-	benchSlotAcquireWait = 200 * time.Millisecond
+	wait = 200 * time.Millisecond
 	releaseBenchSlot(key, "worker-A")
 	stuck, _ := benchGate(context.Background(), key, "worker-B", zigBuild, nil, func(bool) {})
 	defer stuck()
 	start := time.Now()
-	if _, err := acquireBenchSlot(context.Background(), key, "worker-A"); err != nil {
+	if _, err := acquireBenchSlot(context.Background(), key, "worker-A", wait); err != nil {
 		t.Fatal(err)
 	}
 	if took := time.Since(start); took < 200*time.Millisecond {
 		t.Fatalf("bounded acquire gave up after %v, before the limit", took)
 	}
 	// Held by A: C gives up after the limit.
-	if _, err := acquireBenchSlot(context.Background(), key, "worker-C"); err == nil || !strings.Contains(err.Error(), "worker-A") {
+	if _, err := acquireBenchSlot(context.Background(), key, "worker-C", wait); err == nil || !strings.Contains(err.Error(), "worker-A") {
 		t.Fatalf("C took a held slot: %v", err)
 	}
 }
@@ -153,10 +153,11 @@ func TestBenchSlotAcquireWaitIsBounded(t *testing.T) {
 // A hung benchmark never blocks everyone: the slot frees itself after the
 // maximum hold and the queued build starts.
 func TestBenchSlotMaxHold(t *testing.T) {
+	wait := time.Minute
 	SetBenchSlotMaxHold(150 * time.Millisecond)
 	defer SetBenchSlotMaxHold(0)
 	key := benchKey(t)
-	if _, err := acquireBenchSlot(context.Background(), key, "worker-A"); err != nil {
+	if _, err := acquireBenchSlot(context.Background(), key, "worker-A", wait); err != nil {
 		t.Fatal(err)
 	}
 	start := time.Now()
@@ -177,8 +178,9 @@ func TestBenchSlotMaxHold(t *testing.T) {
 
 // Other conversations are never blocked.
 func TestBenchSlotIsPerConversation(t *testing.T) {
+	wait := time.Minute
 	key := benchKey(t)
-	if _, err := acquireBenchSlot(context.Background(), key, "worker-A"); err != nil {
+	if _, err := acquireBenchSlot(context.Background(), key, "worker-A", wait); err != nil {
 		t.Fatal(err)
 	}
 	defer releaseBenchSlot(key, "worker-A")
@@ -283,7 +285,7 @@ func TestWatchdogIgnoresBenchQueueWait(t *testing.T) {
 	var built atomic.Bool
 	at := benchWorkerFixture(t, prov, func(context.Context) tools.Result { built.Store(true); return tools.Result{Text: "ok"} })
 	key := fmt.Sprintf("registry:%p", at.Workers)
-	if _, err := acquireBenchSlot(context.Background(), key, "worker-other"); err != nil {
+	if _, err := acquireBenchSlot(context.Background(), key, "worker-other", time.Minute); err != nil {
 		t.Fatal(err)
 	}
 	go func() { time.Sleep(time.Second); releaseBenchSlot(key, "worker-other") }() // 3x the idle limit
@@ -294,5 +296,82 @@ func TestWatchdogIgnoresBenchQueueWait(t *testing.T) {
 	}
 	if strings.Contains(text, "no progress") || !built.Load() {
 		t.Fatalf("queued worker was stopped or never built: %q", text)
+	}
+}
+
+// Heavy commands are matched by whole tokens, not substrings, and never
+// "go run"; the model's heavy flag decides where present.
+func TestHeavyCommandTokensNotSubstrings(t *testing.T) {
+	for _, args := range []string{
+		`{"command":["cat","docs/workbench.md"]}`,
+		`{"command":["go","run","./cmd/tool"]}`,
+		`{"command":["grep","-r","benchmarks","notes"]}`,
+		`{"command":["python","scripts/rebench_report.py"]}`,
+	} {
+		if heavyToolCall(benchCall("ctx_execute", args)) {
+			t.Errorf("heavy by substring: %s", args)
+		}
+	}
+	for _, args := range []string{
+		`{"command":["cargo","bench"]}`,
+		`{"command":["./bench.sh"]}`,
+		`{"command":["npm","run","build"]}`,
+		`{"command":["cat","x"],"heavy":true}`,
+	} {
+		if !heavyToolCall(benchCall("ctx_execute", args)) {
+			t.Errorf("not heavy: %s", args)
+		}
+	}
+}
+
+// The hold is idle-based: the slot frees bench_slot_idle_minutes after the
+// holder's last heavy command ended, not after a fixed wall-clock hold; while
+// a heavy command of the holder runs it is never released.
+func TestBenchSlotIdleRelease(t *testing.T) {
+	withLimits(t, config.TomlConfig{BenchSlotIdleMinutes: 2})
+	now := time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
+	saved := benchNow
+	benchNow = func() time.Time { return now }
+	t.Cleanup(func() { benchNow = saved })
+	key := benchKey(t)
+	if _, err := acquireBenchSlot(context.Background(), key, "worker-A", 0); err != nil {
+		t.Fatal(err)
+	}
+	done, _ := benchGate(context.Background(), key, "worker-A", zigBuild, nil, func(bool) {})
+	now = now.Add(30 * time.Minute) // a long benchmark: still held
+	if st := BenchSlotOf(key); st.Holder != "worker-A" {
+		t.Fatalf("released while the holder's command ran: %+v", st)
+	}
+	done()
+	now = now.Add(time.Minute)
+	if st := BenchSlotOf(key); st.Holder != "worker-A" {
+		t.Fatal("released before the idle time")
+	}
+	now = now.Add(90 * time.Second)
+	if st := BenchSlotOf(key); st.Holder != "" {
+		t.Fatalf("an idle holder kept the slot: %+v", st)
+	}
+}
+
+// A waiter is never blocked for long: acquire with wait_seconds 0 and a
+// queued heavy command past bench_slot_wait_minutes return the queue
+// position and the expected wait as facts.
+func TestBenchSlotWaitersGetFactsAndReturn(t *testing.T) {
+	key := benchKey(t)
+	if _, err := acquireBenchSlot(context.Background(), key, "worker-A", 0); err != nil {
+		t.Fatal(err)
+	}
+	start := time.Now()
+	_, err := acquireBenchSlot(context.Background(), key, "worker-C", 0)
+	if err == nil || !strings.Contains(err.Error(), "queue position 1 of 1") || !strings.Contains(err.Error(), "held by worker-A") || time.Since(start) > time.Second {
+		t.Fatalf("non-waiting acquire: %v after %v", err, time.Since(start))
+	}
+	withLimits(t, config.TomlConfig{BenchSlotWaitMinutes: 1})
+	saved := benchWaitLimitOverride
+	benchWaitLimitOverride = 100 * time.Millisecond
+	t.Cleanup(func() { benchWaitLimitOverride = saved })
+	_, err = benchGate(context.Background(), key, "worker-B", zigBuild, nil, func(bool) {})
+	if err == nil || !strings.Contains(err.Error(), "not started: the bench slot is held by worker-A") || !strings.Contains(err.Error(), "expected wait") {
+		t.Fatalf("queued heavy command: %v", err)
 	}
 }

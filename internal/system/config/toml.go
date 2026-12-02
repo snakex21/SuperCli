@@ -115,7 +115,7 @@ type TomlConfig struct {
 	AutoResumeWorkers *bool `toml:"auto_resume_workers,omitempty"`
 	AutoResumePerDay  int   `toml:"auto_resume_per_day,omitzero"`
 	// BenchSlotMaxMinutes: hard maximum hold of a conversation's exclusive
-	// benchmark slot (0 = 20).
+	// benchmark slot: a safety backstop, the idle release ends it sooner (0 = 240).
 	BenchSlotMaxMinutes int `toml:"bench_slot_max_minutes,omitzero"`
 	// Background commands (internal/system/bgcmd): a command past its
 	// foreground wait keeps running in the background. Its watchdog only

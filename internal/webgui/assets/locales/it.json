@@ -1356,7 +1356,7 @@
   "bench.slotHint": "Questo sottoagente detiene l’esclusiva per i benchmark: build e test degli altri sottoagenti attendono che la rilasci.",
   "bench.waiting": "in attesa della misurazione di {worker} ({time})",
   "setting.bench_slot_max_minutes.label": "Durata massima dell’esclusiva benchmark (min)",
-  "setting.bench_slot_max_minutes.desc": "Un sottoagente che misura le prestazioni prende l’esclusiva per i benchmark; nel frattempo build e test degli altri sottoagenti attendono. L’esclusiva viene rilasciata automaticamente dopo questi minuti, così un benchmark bloccato non blocca mai tutti. Vuoto = predefinito (20).",
+  "setting.bench_slot_max_minutes.desc": "Un sottoagente che misura le prestazioni prende l’esclusiva per i benchmark; nel frattempo build e test degli altri sottoagenti attendono. L’esclusiva viene rilasciata automaticamente dopo questi minuti, così un benchmark bloccato non blocca mai tutti. Vuoto = predefinito (240).",
   "setting.bg_command_max_hours.label": "Comando in background: limite di sicurezza (h)",
   "setting.bg_command_max_hours.desc": "Un comando che continua a girare in background viene fermato solo dopo queste ore, e il suo proprietario viene avvisato poco prima. Build e test lunghi non vengono mai fermati prima. Vuoto = predefinito (4).",
   "setting.bg_hang_minutes.label": "Comando in background: silenzio prima dell’avviso di blocco (min)",

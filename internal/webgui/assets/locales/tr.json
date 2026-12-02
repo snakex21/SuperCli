@@ -1356,7 +1356,7 @@
   "bench.slotHint": "Bu alt ajan özel ölçüm yuvasını tutuyor: diğer alt ajanların derleme ve testleri yuva bırakılana kadar bekler.",
   "bench.waiting": "ölçüm bekleniyor: {worker} ({time})",
   "setting.bench_slot_max_minutes.label": "Ölçüm yuvasının en uzun tutulma süresi (dk)",
-  "setting.bench_slot_max_minutes.desc": "Performans ölçen bir alt ajan ölçüm yuvasını alır; bu sırada diğer alt ajanların derleme ve testleri bekler. Yuva bu kadar dakika sonra kendiliğinden bırakılır; böylece takılan bir ölçüm herkesi engellemez. Boş = varsayılan (20).",
+  "setting.bench_slot_max_minutes.desc": "Performans ölçen bir alt ajan ölçüm yuvasını alır; bu sırada diğer alt ajanların derleme ve testleri bekler. Yuva bu kadar dakika sonra kendiliğinden bırakılır; böylece takılan bir ölçüm herkesi engellemez. Boş = varsayılan (240).",
   "setting.bg_command_max_hours.label": "Arka plan komutu: güvenlik üst sınırı (sa)",
   "setting.bg_command_max_hours.desc": "Arka planda çalışmayı sürdüren bir komut ancak bu kadar saat sonra durdurulur ve sahibi kısa süre önce uyarılır. Uzun derlemeler ve testler asla daha erken durdurulmaz. Boş = varsayılan (4).",
   "setting.bg_hang_minutes.label": "Arka plan komutu: takılma uyarısından önceki sessizlik (dk)",

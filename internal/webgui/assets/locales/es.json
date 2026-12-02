@@ -1356,7 +1356,7 @@
   "bench.slotHint": "Este subagente tiene la exclusiva de medición: las compilaciones y pruebas de los demás subagentes esperan a que la libere.",
   "bench.waiting": "espera la medición de {worker} ({time})",
   "setting.bench_slot_max_minutes.label": "Duración máx. de la exclusiva de medición (min)",
-  "setting.bench_slot_max_minutes.desc": "Un subagente que mide el rendimiento toma la exclusiva de medición; mientras tanto, las compilaciones y pruebas de los demás esperan. Se libera automáticamente tras estos minutos, así una medición colgada nunca bloquea a todos. Vacío = predeterminado (20).",
+  "setting.bench_slot_max_minutes.desc": "Un subagente que mide el rendimiento toma la exclusiva de medición; mientras tanto, las compilaciones y pruebas de los demás esperan. Se libera automáticamente tras estos minutos, así una medición colgada nunca bloquea a todos. Vacío = predeterminado (240).",
   "setting.bg_command_max_hours.label": "Comando en segundo plano: límite de seguridad (h)",
   "setting.bg_command_max_hours.desc": "Un comando que sigue en ejecución en segundo plano solo se detiene tras estas horas, y se avisa a su propietario poco antes. Las compilaciones y pruebas largas nunca se detienen antes. Vacío = predeterminado (4).",
   "setting.bg_hang_minutes.label": "Comando en segundo plano: silencio antes de alerta de bloqueo (min)",

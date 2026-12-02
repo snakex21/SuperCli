@@ -1356,7 +1356,7 @@
   "bench.slotHint": "Denne underagent har den eksklusive måleplads: andre underagenters builds og tests venter, til den frigives.",
   "bench.waiting": "venter på målingen fra {worker} ({time})",
   "setting.bench_slot_max_minutes.label": "Længste tid med målepladsen (min)",
-  "setting.bench_slot_max_minutes.desc": "En underagent, der måler ydeevne, tager målepladsen; andre underagenters builds og tests venter imens. Pladsen frigives automatisk efter så mange minutter, så en hængt måling aldrig blokerer alle. Tom = standard (20).",
+  "setting.bench_slot_max_minutes.desc": "En underagent, der måler ydeevne, tager målepladsen; andre underagenters builds og tests venter imens. Pladsen frigives automatisk efter så mange minutter, så en hængt måling aldrig blokerer alle. Tom = standard (240).",
   "setting.bg_command_max_hours.label": "Baggrundskommando: sikkerhedsloft (t)",
   "setting.bg_command_max_hours.desc": "En kommando, der bliver ved med at køre i baggrunden, stoppes først efter så mange timer, og dens ejer advares kort forinden. Lange builds og tests stoppes aldrig tidligere. Tom = standard (4).",
   "setting.bg_hang_minutes.label": "Baggrundskommando: stilhed før hængningsadvarsel (min)",

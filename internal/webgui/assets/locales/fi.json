@@ -1356,7 +1356,7 @@
   "bench.slotHint": "Tällä aliagentilla on yksinomainen mittausvuoro: muiden aliagenttien käännökset ja testit odottavat sen vapautumista.",
   "bench.waiting": "odottaa mittausta: {worker} ({time})",
   "setting.bench_slot_max_minutes.label": "Mittausvuoron pisin kesto (min)",
-  "setting.bench_slot_max_minutes.desc": "Suorituskykyä mittaava aliagentti varaa mittausvuoron; muiden aliagenttien käännökset ja testit odottavat sillä välin. Vuoro vapautuu itsestään näin monen minuutin jälkeen, jottei jumiutunut mittaus estä kaikkia. Tyhjä = oletus (20).",
+  "setting.bench_slot_max_minutes.desc": "Suorituskykyä mittaava aliagentti varaa mittausvuoron; muiden aliagenttien käännökset ja testit odottavat sillä välin. Vuoro vapautuu itsestään näin monen minuutin jälkeen, jottei jumiutunut mittaus estä kaikkia. Tyhjä = oletus (240).",
   "setting.bg_command_max_hours.label": "Taustakomento: turvallisuusyläraja (h)",
   "setting.bg_command_max_hours.desc": "Taustalla jatkuvasti käynnissä oleva komento pysäytetään vasta näin monen tunnin jälkeen, ja sen omistajaa varoitetaan vähän ennen. Pitkiä käännöksiä ja testejä ei koskaan pysäytetä aiemmin. Tyhjä = oletus (4).",
   "setting.bg_hang_minutes.label": "Taustakomento: hiljaisuus ennen jumihälytystä (min)",

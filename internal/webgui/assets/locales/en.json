@@ -1356,7 +1356,7 @@
   "bench.slotHint": "This worker holds the exclusive benchmark slot: other workers' builds and tests wait until it is released.",
   "bench.waiting": "waiting for the measurement of {worker} ({time})",
   "setting.bench_slot_max_minutes.label": "Longest benchmark slot hold (min)",
-  "setting.bench_slot_max_minutes.desc": "A worker that measures performance takes the bench slot; other workers' builds and tests wait meanwhile. The slot is released automatically after this many minutes, so a hung benchmark never blocks everyone. Empty = default (20).",
+  "setting.bench_slot_max_minutes.desc": "A worker that measures performance takes the bench slot; other workers' builds and tests wait meanwhile. The slot is released automatically after this many minutes, so a hung benchmark never blocks everyone. Empty = default (240).",
   "setting.bg_command_max_hours.label": "Background command: safety ceiling (h)",
   "setting.bg_command_max_hours.desc": "A command that keeps running in the background is stopped only after this many hours, and its owner is warned shortly before. Long builds and tests are never stopped earlier. Empty = default (4).",
   "setting.bg_hang_minutes.label": "Background command: silence before a hang alert (min)",
