@@ -16,11 +16,16 @@ import (
 // starts an automatic turn, and the coordinator decides: resume it with
 // guidance, resume it as is (a false positive), stop it, or report to the
 // user and reassign the task. An automatic turn may resume a loop-paused
-// worker at most MaxLoopResumes times per task (interrupted_resume.go);
-// after that the coordinator reports to the user.
+// worker at most loop_escalation_resumes times (default 2) without real
+// progress: the count belongs to the worker's progress mark (file changes
+// and distinct successful results over its whole life), so a worker that
+// changed files or found new evidence since its last pause starts a fresh
+// count (interrupted_resume.go). After that the coordinator reports to the
+// user.
 
-// MaxLoopResumes caps automatic-turn resumes after suspected loops, per task.
-const MaxLoopResumes = 2
+// maxLoopResumes is the cap on automatic-turn resumes after suspected loops
+// with no progress in between (setting loop_escalation_resumes).
+func maxLoopResumes() int { return limitValue("loop_escalation_resumes") }
 
 // loopPausePrefix starts the saved reason of a loop-paused worker (the GUI
 // shows it as "paused - possible loop, the coordinator checks").
@@ -64,7 +69,7 @@ func loopEscalationReport(w *Worker, text string, le *LoopError) string {
 	}
 	fmt.Fprintf(&b, "Decide: resume it with send_message to %s and concrete guidance (\"you are repeating X; try Y / check Z\"), "+
 		"resume it as is if this was a false positive, stop it with task_stop, or report to the user and reassign or split the task. "+
-		"An automatic turn may resume it after a suspected loop at most %d times per task; then report to the user.", w.ID, MaxLoopResumes)
+		"An automatic turn may resume it after a suspected loop at most %d times without real progress (file changes or new evidence) in between; then report to the user.", w.ID, maxLoopResumes())
 	return b.String()
 }
 

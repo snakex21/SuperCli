@@ -632,6 +632,9 @@ func runWorkerLoopLocked(ctx context.Context, w *Worker, prompt string, workers 
 				// A suspected loop waits for the coordinator
 				// (loop_escalation.go).
 				w.Status = WorkerStatusPausedLoop
+				if w.Loop != nil {
+					w.loopMark = w.Loop.loopWin.progressMark()
+				}
 			}
 			if stopped {
 				w.Status = "stopped"

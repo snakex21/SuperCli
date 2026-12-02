@@ -64,9 +64,14 @@ func (l *Loop) interruptedResumeRefusal(target, status, lastError string) (strin
 	limit := MaxInterruptedResumes
 	loop := status == WorkerStatusPausedLoop
 	if loop {
-		// Per task, whatever the evidence: the coordinator and the worker
-		// must not ping-pong (loop_escalation.go).
-		window, limit = "loop", MaxLoopResumes
+		// Per progress mark: the coordinator and the worker must not
+		// ping-pong while nothing changes, but a worker that changed files
+		// or found new evidence since its last pause starts a fresh count
+		// (loop_escalation.go).
+		window, limit = "loop", maxLoopResumes()
+		if mark := l.workerLoopMark(target); mark != "" {
+			window = "loop:" + mark
+		}
 	}
 	var count int
 	ok := true
@@ -90,9 +95,9 @@ func (l *Loop) interruptedResumeRefusal(target, status, lastError string) (strin
 		interruptedResumes.Unlock()
 	}
 	if !ok && loop {
-		return fmt.Sprintf("refused: %s was already resumed automatically %d times after suspected loops (limit %d per task). "+
+		return fmt.Sprintf("refused: %s was already resumed automatically %d times after suspected loops with no file change or new evidence in between (limit %d, setting loop_escalation_resumes). "+
 			"Do not resume it again in an automatic turn: report to the user what repeated and what it finished; stop it with task_stop if it is no use. "+
-			"The user decides with the Resume button or by naming the worker.", target, MaxLoopResumes, MaxLoopResumes), true
+			"The user decides with the Resume button or by naming the worker.", target, limit, limit), true
 	}
 	if !ok && paused {
 		return fmt.Sprintf("refused: %s was already resumed automatically %d times after this budget pause (limit %d). "+
@@ -107,9 +112,22 @@ func (l *Loop) interruptedResumeRefusal(target, status, lastError string) (strin
 		text = fmt.Sprintf("auto-resume: %s resumed automatically after pausing at its budget, %d/%d", target, count, MaxInterruptedResumes)
 	}
 	if loop {
-		text = fmt.Sprintf("auto-resume: %s resumed by the coordinator after a suspected loop, %d/%d", target, count, MaxLoopResumes)
+		text = fmt.Sprintf("auto-resume: %s resumed by the coordinator after a suspected loop, %d/%d", target, count, limit)
 	}
 	log.Printf("%s (session %s)", text, sessionIDOf(l))
 	l.persistNotify(text)
 	return "", true
+}
+
+// workerLoopMark is a worker's progress mark at its last loop pause.
+func (l *Loop) workerLoopMark(id string) string {
+	if l.workerStatusSource == nil {
+		return ""
+	}
+	for _, s := range l.workerStatusSource() {
+		if s.ID == id {
+			return s.LoopMark
+		}
+	}
+	return ""
 }

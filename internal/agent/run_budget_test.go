@@ -217,31 +217,96 @@ func TestCoordinatorStopsLoopPausedWorker(t *testing.T) {
 	}
 }
 
-// An automatic turn may resume a loop-paused worker at most MaxLoopResumes
-// times per task, whatever the new evidence; then it must report to the
-// user. A budget pause is resumable too, within the interruption cap.
+// An automatic turn may resume a loop-paused worker at most
+// loop_escalation_resumes times (default 2) while it makes no progress; then
+// it must report to the user. Real progress since the last pause (a file
+// change or new evidence: another progress mark) starts a fresh count, which
+// the lifetime cap refused before. A budget pause is resumable too, within
+// the interruption cap.
 func TestAutomaticTurnResumesPausedWorkersWithinCaps(t *testing.T) {
+	withLimits(t, config.TomlConfig{})
 	workers := map[string][2]string{
 		"worker-1": {WorkerStatusPausedLoop, loopPausePrefix + "stopped — loop: the same probe"},
 		"worker-2": {WorkerStatusPaused, stepBudgetError(80).Error()},
 		"worker-3": {WorkerStatusPaused, (&BudgetError{Kind: "time", Limit: 30}).Error()},
 	}
 	l, _, _ := autoResumeLoop(t, workers)
-	for i := 1; i <= MaxLoopResumes; i++ {
+	mark := "4/120"
+	base := l.workerStatusSource
+	l.workerStatusSource = func() []Snapshot {
+		out := base()
+		for i := range out {
+			if out[i].ID == "worker-1" {
+				out[i].LoopMark = mark
+			}
+		}
+		return out
+	}
+	for i := 1; i <= config.DefaultLoopEscalationResumes; i++ {
 		if r := l.wakeResumeRefusal(resumeCall("worker-1")); r != "" {
 			t.Fatalf("loop resume %d refused: %q", i, r)
 		}
-		// The next pause has other evidence; the cap is per task.
+		// The next pause has other wording but no progress: same mark.
 		workers["worker-1"] = [2]string{WorkerStatusPausedLoop, fmt.Sprintf("%sstopped — loop: round %d", loopPausePrefix, i)}
 	}
 	r := l.wakeResumeRefusal(resumeCall("worker-1"))
-	if !strings.Contains(r, "after suspected loops (limit 2 per task)") || !strings.Contains(r, "report to the user") {
+	if !strings.Contains(r, "no file change or new evidence in between (limit 2") || !strings.Contains(r, "report to the user") {
 		t.Fatalf("cap reached: %q", r)
+	}
+	// It changed a file since: progress, a fresh count.
+	mark = "5/131"
+	for i := 1; i <= config.DefaultLoopEscalationResumes; i++ {
+		if r := l.wakeResumeRefusal(resumeCall("worker-1")); r != "" {
+			t.Fatalf("resume %d after progress refused: %q", i, r)
+		}
+	}
+	if r := l.wakeResumeRefusal(resumeCall("worker-1")); r == "" {
+		t.Fatal("no cap after progress stopped again")
 	}
 	for _, id := range []string{"worker-2", "worker-3"} {
 		if r := l.wakeResumeRefusal(resumeCall(id)); r != "" {
 			t.Fatalf("budget pause of %s refused: %q", id, r)
 		}
+	}
+}
+
+// loop_escalation_resumes is a setting.
+func TestLoopEscalationResumesIsASetting(t *testing.T) {
+	withLimits(t, config.TomlConfig{LoopEscalationResumes: 4})
+	l, _, _ := autoResumeLoop(t, map[string][2]string{"worker-1": {WorkerStatusPausedLoop, loopPausePrefix + "x"}})
+	for i := 1; i <= 4; i++ {
+		if r := l.wakeResumeRefusal(resumeCall("worker-1")); r != "" {
+			t.Fatalf("resume %d of 4 refused: %q", i, r)
+		}
+	}
+	if r := l.wakeResumeRefusal(resumeCall("worker-1")); !strings.Contains(r, "limit 4") {
+		t.Fatalf("fifth resume: %q", r)
+	}
+}
+
+// A worker's progress mark changes with file changes and new successful
+// results, not with repeats.
+func TestLoopProgressMark(t *testing.T) {
+	var w loopWindow
+	observeStep(&w, "read_lines", `{"path":"a.go"}`, "body", false, 0)
+	first := w.progressMark()
+	observeStep(&w, "read_lines", `{"path":"a.go"}`, "body", false, 0)
+	observeStep(&w, "ctx_execute", `{"command":["go","test"]}`, "FAIL", true, 0)
+	if w.progressMark() != first {
+		t.Fatalf("a repeat or a failure changed the mark: %s -> %s", first, w.progressMark())
+	}
+	observeStep(&w, "read_lines", `{"path":"b.go"}`, "other", false, 0)
+	second := w.progressMark()
+	if second == first {
+		t.Fatal("new evidence did not change the mark")
+	}
+	observeStep(&w, "edit_file", `{"path":"a.go"}`, "ok", false, 1)
+	if w.progressMark() == second {
+		t.Fatal("a file change did not change the mark")
+	}
+	w.reset() // a new run keeps the lifetime counts
+	if w.progressMark() == first {
+		t.Fatal("reset cleared the lifetime progress")
 	}
 }
 
@@ -273,4 +338,16 @@ func TestWorkerBudgets(t *testing.T) {
 			t.Fatalf("time budget: %q / %v / %q", result, err, w.status())
 		}
 	})
+}
+
+// A loop pause records the worker's progress mark for the resume cap.
+func TestLoopPauseRecordsProgressMark(t *testing.T) {
+	p := &probeProvider{final: "done", next: func([]llm.Message, int) string { return `{"path":"same.txt"}` }}
+	w := probeWorker(t, p, 0, 0)
+	if _, err := runWorkerLoop(context.Background(), w, "integrate"); err != nil || w.status() != WorkerStatusPausedLoop {
+		t.Fatalf("run: %v %q", err, w.status())
+	}
+	if m := w.Snapshot().LoopMark; m == "" || m != w.Loop.loopWin.progressMark() {
+		t.Fatalf("loop mark = %q", m)
+	}
 }

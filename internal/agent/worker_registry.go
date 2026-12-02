@@ -83,6 +83,10 @@ type Worker struct {
 	uiModel           string
 	uiReasoningEffort string
 	uiFast            bool // Codex fast mode on for uiModel
+	// loopMark is the worker's progress (file changes / distinct results)
+	// at its last loop pause; resumes after loop pauses with the same mark
+	// share one cap (loop_escalation.go).
+	loopMark string
 
 	// progress is installed by AgentTool before the first run. It is immutable
 	// afterwards and emits best-effort UI events through the parent loop.
@@ -181,6 +185,8 @@ type Snapshot struct {
 	// ended and DiskUsed what the run took of it (negative: freed); both 0
 	// when unknown.
 	DiskFree, DiskUsed int64
+	// LoopMark: progress at the last loop pause ("" = none recorded).
+	LoopMark string
 }
 
 // Snapshot returns the current reportable state. It takes stateMu (not
@@ -197,6 +203,7 @@ func (w *Worker) Snapshot() Snapshot {
 		WorkerModel:     w.uiModel,
 		ReasoningEffort: w.uiReasoningEffort,
 		Fast:            w.uiFast,
+		LoopMark:        w.loopMark,
 		Status:          w.Status,
 		CreatedAt:       w.CreatedAt,
 		UpdatedAt:       w.UpdatedAt,
