@@ -6,7 +6,7 @@ host_power [approval] desc=cb2f4b0eb93d schema=5a1e3574332b fn=supercli/internal
 search_history [ro] desc=429792732cd2 schema=14198f25a40a fn=supercli/internal/tools/search.(*SearchHistory).run-fm
 session_recall [on ro] desc=13c5cdf20c12 schema=0dff8dc449b0 fn=supercli/internal/tools/search.(*SessionRecall).run-fm
 code_intel [] desc=67ef1241e6bd schema=e2c1a9873c3c fn=supercli/internal/tools/codeintel.(*Tool).Execute-fm
-process_session [approval] desc=e00fd0300c4d schema=5f1fef541863 fn=supercli/internal/tools/processsession.(*Tool).Execute-fm
+process_session [approval] desc=adf294bd8f9e schema=5f1fef541863 fn=supercli/internal/tools/processsession.(*Tool).Execute-fm
 headless_control [approval] desc=6ec03ee68991 schema=67269f3aac73 fn=supercli/internal/tools/headless.(*Tool).Execute-fm
 apply_skill [on ro] desc=a091b205f439 schema=870c4eb3f23a fn=supercli/internal/tools/skills.(*SkillApplier).execute-fm
 remember [on] desc=7bc440d6700c schema=8d4d23ebf405 fn=supercli/internal/tools/memorytools.(*Remember).run-fm
@@ -52,9 +52,9 @@ tool_search [on] desc=adb46caef9d4 schema=bec7ffe0edef fn=supercli/internal/tool
 read_output [on ro] desc=8cb657cdcc97 schema=0b5132aaf325 fn=supercli/internal/tools/core.(*Registry).EnsureReadOutput.(*OutputStore).ReadOutputTool.func1
 task [on] desc=f89e722eadce schema=aa956606d38f fn=supercli/internal/checkpoint.(*Turn).Wrap.func1
 send_message [on] desc=43f46f4818e5 schema=9275b6d43277 fn=supercli/internal/checkpoint.(*Turn).Wrap.func1
-task_stop [on] desc=5bf70a6bb1c7 schema=9f0fb0e23dea fn=supercli/internal/agent.(*TaskStopTool).execute-fm
+task_stop [on] desc=18e8988304ab schema=9f0fb0e23dea fn=supercli/internal/agent.(*TaskStopTool).execute-fm
 worker_auto_resume [] desc=f273d25da3df schema=859aa96442d7 fn=supercli/internal/agent.(*AutoResumeTool).execute-fm
-bench_slot [] desc=e0c9810ca000 schema=70223e1cc00a fn=supercli/internal/agent.benchSlotExecute
+bench_slot [] desc=85454eaf06a9 schema=380ba89459b6 fn=supercli/internal/agent.benchSlotExecute
 ##### loop visible tools
 session_recall
 apply_skill

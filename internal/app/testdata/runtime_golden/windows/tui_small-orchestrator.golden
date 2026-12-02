@@ -6,7 +6,7 @@ read_image [ro] desc=c3613d57535b schema=03f6c6408bd1 fn=supercli/internal/tools
 ask_user [on] desc=9951814db096 schema=2d18c1db508f fn=supercli/internal/tools/interactive.(*AskUser).Execute-fm
 search_code [ro] desc=37742248d322 schema=4fe96f18a70b fn=supercli/internal/tools/search.(*SearchCode).runBounded-fm
 code_intel [] desc=67ef1241e6bd schema=e2c1a9873c3c fn=supercli/internal/tools/codeintel.(*Tool).Execute-fm
-process_session [approval] desc=e00fd0300c4d schema=5f1fef541863 fn=supercli/internal/tools/processsession.(*Tool).Execute-fm
+process_session [approval] desc=adf294bd8f9e schema=5f1fef541863 fn=supercli/internal/tools/processsession.(*Tool).Execute-fm
 headless_control [approval] desc=6ec03ee68991 schema=67269f3aac73 fn=supercli/internal/tools/headless.(*Tool).Execute-fm
 read_zip [] desc=35e8dffa5506 schema=7d6d0f06ca7e fn=supercli/internal/tools/office.(*ReadZipTool).Execute-fm
 read_docx [] desc=a3cf0006a0c2 schema=f7ef85111b45 fn=supercli/internal/tools/office.(*ReadDocxTool).Execute-fm
@@ -30,8 +30,8 @@ search_history [ro] desc=429792732cd2 schema=14198f25a40a fn=supercli/internal/t
 read_output [on ro] desc=8cb657cdcc97 schema=0b5132aaf325 fn=supercli/internal/tools/core.(*Registry).EnsureReadOutput.(*OutputStore).ReadOutputTool.func1
 task [on] desc=f89e722eadce schema=aa956606d38f fn=supercli/internal/agent.(*AgentTool).execute-fm
 send_message [on] desc=43f46f4818e5 schema=9275b6d43277 fn=supercli/internal/agent.(*SendMessageTool).execute-fm
-task_stop [on] desc=5bf70a6bb1c7 schema=9f0fb0e23dea fn=supercli/internal/agent.(*TaskStopTool).execute-fm
-bench_slot [] desc=e0c9810ca000 schema=70223e1cc00a fn=supercli/internal/agent.benchSlotExecute
+task_stop [on] desc=18e8988304ab schema=9f0fb0e23dea fn=supercli/internal/agent.(*TaskStopTool).execute-fm
+bench_slot [] desc=85454eaf06a9 schema=380ba89459b6 fn=supercli/internal/agent.benchSlotExecute
 hide_messages [] desc=f8d2204daba4 schema=fabcc71294d8 fn=supercli/internal/tools/workflow.(*HideMessages).run-fm
 consult [] desc=1932a2d5cfe6 schema=d9fc18b34c0b fn=supercli/internal/tools/workflow.(*Consult).run-fm
 check_library_alternatives [] desc=835a5962b570 schema=e49d9051a630 fn=supercli/internal/tools/workflow.(*CheckLibraryAlternatives).execute-fm

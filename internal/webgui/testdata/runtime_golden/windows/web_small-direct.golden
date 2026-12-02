@@ -6,7 +6,7 @@ host_power [approval] desc=cb2f4b0eb93d schema=5a1e3574332b fn=supercli/internal
 search_history [ro] desc=429792732cd2 schema=14198f25a40a fn=supercli/internal/tools/search.(*SearchHistory).run-fm
 session_recall [on ro] desc=13c5cdf20c12 schema=0dff8dc449b0 fn=supercli/internal/tools/search.(*SessionRecall).run-fm
 code_intel [] desc=67ef1241e6bd schema=e2c1a9873c3c fn=supercli/internal/tools/codeintel.(*Tool).Execute-fm
-process_session [approval] desc=e00fd0300c4d schema=5f1fef541863 fn=supercli/internal/tools/processsession.(*Tool).Execute-fm
+process_session [approval] desc=adf294bd8f9e schema=5f1fef541863 fn=supercli/internal/tools/processsession.(*Tool).Execute-fm
 headless_control [approval] desc=6ec03ee68991 schema=67269f3aac73 fn=supercli/internal/tools/headless.(*Tool).Execute-fm
 apply_skill [on ro] desc=a091b205f439 schema=870c4eb3f23a fn=supercli/internal/tools/skills.(*SkillApplier).execute-fm
 remember [on] desc=7bc440d6700c schema=8d4d23ebf405 fn=supercli/internal/tools/memorytools.(*Remember).run-fm
