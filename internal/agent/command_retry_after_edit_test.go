@@ -96,6 +96,9 @@ func TestInvoke_CommandRetryAfterEdit(t *testing.T) {
 	}
 }
 
+// A file change may change any outcome: after it no failed call is certain
+// to repeat itself, so none is refused until it fails identically twice
+// again (the failure counts of non-command calls are kept for the history).
 func TestCommandRepairPreservesOtherFailureGuards(t *testing.T) {
 	var gate identicalFailureGate
 	for _, name := range []string{"ctx_execute", "read_lines", "patch_file"} {
@@ -107,8 +110,16 @@ func TestCommandRepairPreservesOtherFailureGuards(t *testing.T) {
 		t.Fatal("commands must be allowed to check the edited workspace")
 	}
 	for _, name := range []string{"read_lines", "patch_file"} {
+		if gate.shouldBlock(name, "{}") {
+			t.Fatalf("%s refused after a file change", name)
+		}
+		if n := gate.historyNote(name, "{}"); !strings.Contains(n, "failed 2 times") {
+			t.Fatalf("%s history lost: %q", name, n)
+		}
+		gate.recordFailure(name, "{}", "same failure")
+		gate.recordFailure(name, "{}", "same failure")
 		if !gate.shouldBlock(name, "{}") {
-			t.Fatalf("an unrelated edit cleared the failure guard for %s", name)
+			t.Fatalf("%s: identical failures after the change not detected", name)
 		}
 	}
 	gate.recordFailure("ctx_execute", "{}", "same failure")

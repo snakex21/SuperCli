@@ -125,15 +125,19 @@ func TestLifecycleEarlyExitCancelCleanup(t *testing.T) {
 			t.Fatalf("pre-admission cleanup: err=%v snapshot=%+v", err, handoff.snapshot)
 		}
 	})
-	t.Run("capacity refusal", func(t *testing.T) {
+	t.Run("capacity wait canceled", func(t *testing.T) {
+		// Over the limit a continuation waits for a free slot (it was
+		// refused); a canceled wait leaves no run and no cancellation.
 		workers := NewWorkerRegistry()
 		workers.maxActive = 1
 		w := workers.Add("general", "finished", nil)
 		markFinished(w, "done", "old", "", time.Now())
 		workers.Add("general", "active", nil)
-		handoff, err := runWorkerInvocation(context.Background(), w, "run", workers)
-		if err == nil || !strings.Contains(err.Error(), "worker limit reached") || handoff.snapshot.Status != "done" || handoff.snapshot.Runs != 0 || w.Stop() {
-			t.Fatalf("refused admission cleanup: err=%v snapshot=%+v", err, handoff.snapshot)
+		ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+		defer cancel()
+		handoff, err := runWorkerInvocation(ctx, w, "run", workers)
+		if !errors.Is(err, context.DeadlineExceeded) || handoff.snapshot.Runs != 0 || w.Stop() || w.waitingForSlot() {
+			t.Fatalf("canceled wait cleanup: err=%v snapshot=%+v", err, handoff.snapshot)
 		}
 	})
 	t.Run("started panic then continuation", func(t *testing.T) {
