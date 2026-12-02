@@ -537,6 +537,7 @@
   "tui.setting_task_max_steps.8214ac6f43": "Trinbudget for underagent",
   "tui.fast.option_on": "Hurtig tilstand: til",
   "tui.fast.option_off": "Hurtig tilstand: fra",
+  "tui.fast.option_inherit": "Hurtig tilstand: som hovedchat",
   "tui.fast.desc": "Hurtigere svar på prioritetsniveauet. Bruger din plans forbrugsgrænser hurtigere. Gemmes for denne model.",
   "tui.fast.unsupported": "Hurtig tilstand er ikke tilgængelig for denne model.",
   "tui.fast.status_on": "Hurtig tilstand slået til for denne model — bruger grænserne hurtigere.",

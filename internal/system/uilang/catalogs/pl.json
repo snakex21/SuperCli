@@ -537,6 +537,7 @@
   "tui.setting_task_max_steps.8214ac6f43": "Budżet kroków agenta pomocniczego",
   "tui.fast.option_on": "Tryb szybki: włączony",
   "tui.fast.option_off": "Tryb szybki: wyłączony",
+  "tui.fast.option_inherit": "Tryb szybki: jak główny",
   "tui.fast.desc": "Szybsze odpowiedzi w priorytetowej klasie obsługi. Szybciej zużywa limity Twojego planu. Zapisywany dla tego modelu.",
   "tui.fast.unsupported": "Tryb szybki nie jest dostępny dla tego modelu.",
   "tui.fast.status_on": "Tryb szybki włączony dla tego modelu — szybciej zużywa limity.",

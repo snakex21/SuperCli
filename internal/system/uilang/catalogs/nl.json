@@ -537,6 +537,7 @@
   "tui.setting_task_max_steps.8214ac6f43": "Stappenbudget per subagent",
   "tui.fast.option_on": "Snelle modus: aan",
   "tui.fast.option_off": "Snelle modus: uit",
+  "tui.fast.option_inherit": "Snelle modus: zoals hoofdchat",
   "tui.fast.desc": "Snellere antwoorden op het prioriteitsniveau. Verbruikt de gebruikslimieten van je abonnement sneller. Opgeslagen voor dit model.",
   "tui.fast.unsupported": "Snelle modus is niet beschikbaar voor dit model.",
   "tui.fast.status_on": "Snelle modus aan voor dit model — verbruikt de limieten sneller.",

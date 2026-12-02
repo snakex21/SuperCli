@@ -537,6 +537,7 @@
   "tui.setting_task_max_steps.8214ac6f43": "Abiagendi sammude eelarve",
   "tui.fast.option_on": "Kiirrežiim: sees",
   "tui.fast.option_off": "Kiirrežiim: väljas",
+  "tui.fast.option_inherit": "Kiirrežiim: nagu põhivestlus",
   "tui.fast.desc": "Kiiremad vastused prioriteetsel tasemel. Kulutab sinu paketi kasutuslimiite kiiremini. Salvestatakse selle mudeli jaoks.",
   "tui.fast.unsupported": "Kiirrežiim pole selle mudeli jaoks saadaval.",
   "tui.fast.status_on": "Kiirrežiim selle mudeli jaoks sees — kulutab limiite kiiremini.",

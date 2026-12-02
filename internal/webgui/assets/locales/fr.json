@@ -374,7 +374,6 @@
   "stats.orchTooltip": "Indique si je confie du travail aux sous-agents.",
   "stats.taskModelTooltip": "Le modèle utilisé par les sous-agents.",
   "stats.taskEffortTooltip": "Niveau de raisonnement des sous-agents ; vide = celui du modèle principal.",
-  "stats.taskFast": "mode rapide des agents auxiliaires",
   "setting.task_reasoning_effort.label": "Raisonnement des sous-agents",
   "setting.task_reasoning_effort.desc": "Niveau de raisonnement des sous-agents ; vide = modèle principal (none, minimal, low, medium, high, xhigh, max).",
   "modes.desc.task_reasoning_effort": "Niveau de raisonnement des sous-agents ; vide = celui du modèle principal.",

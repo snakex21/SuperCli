@@ -537,6 +537,7 @@
   "tui.setting_task_max_steps.8214ac6f43": "Palīgaģenta soļu budžets",
   "tui.fast.option_on": "Ātrais režīms: ieslēgts",
   "tui.fast.option_off": "Ātrais režīms: izslēgts",
+  "tui.fast.option_inherit": "Ātrais režīms: kā galvenajā",
   "tui.fast.desc": "Ātrākas atbildes prioritārajā līmenī. Ātrāk patērē jūsu plāna lietošanas limitus. Saglabāts šim modelim.",
   "tui.fast.unsupported": "Ātrais režīms šim modelim nav pieejams.",
   "tui.fast.status_on": "Ātrais režīms ieslēgts šim modelim — ātrāk patērē limitus.",

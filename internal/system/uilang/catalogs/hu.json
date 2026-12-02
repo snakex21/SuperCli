@@ -537,6 +537,7 @@
   "tui.setting_task_max_steps.8214ac6f43": "Segédügynök lépéskerete",
   "tui.fast.option_on": "Gyors mód: be",
   "tui.fast.option_off": "Gyors mód: ki",
+  "tui.fast.option_inherit": "Gyors mód: mint a fő",
   "tui.fast.desc": "Gyorsabb válaszok a prioritásos szinten. Gyorsabban fogyasztja a csomagod használati korlátait. Ehhez a modellhez mentve.",
   "tui.fast.unsupported": "A gyors mód nem érhető el ehhez a modellhez.",
   "tui.fast.status_on": "Gyors mód bekapcsolva ehhez a modellhez — gyorsabban fogyasztja a korlátokat.",

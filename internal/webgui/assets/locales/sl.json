@@ -374,7 +374,6 @@
   "stats.orchTooltip": "Ali delo predajam pomožnim agentom.",
   "stats.taskModelTooltip": "Model, ki ga uporabljajo pomožni agenti.",
   "stats.taskEffortTooltip": "Raven razmišljanja pomožnih agentov; prazno = kot glavni model.",
-  "stats.taskFast": "hitri način pomožnih agentov",
   "setting.task_reasoning_effort.label": "Razmišljanje pomožnih agentov",
   "setting.task_reasoning_effort.desc": "Raven razmišljanja pomožnih agentov; prazno = nastavitev glavnega modela (none, minimal, low, medium, high, xhigh, max).",
   "modes.desc.task_reasoning_effort": "Raven razmišljanja pomožnih agentov; prazno = kot glavni model.",

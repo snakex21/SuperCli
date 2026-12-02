@@ -541,6 +541,7 @@
   "tui.setting_task_max_steps.8214ac6f43": "Budžet koraka podagenta",
   "tui.fast.option_on": "Brzi režim: uključen",
   "tui.fast.option_off": "Brzi režim: isključen",
+  "tui.fast.option_inherit": "Brzi režim: kao glavni",
   "tui.fast.desc": "Brži odgovori na prioritetnom nivou. Brže troši ograničenja korišćenja vašeg plana. Čuva se za ovaj model.",
   "tui.fast.unsupported": "Brzi režim nije dostupan za ovaj model.",
   "tui.fast.status_on": "Brzi režim uključen za ovaj model — brže troši ograničenja.",

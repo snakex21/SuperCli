@@ -541,6 +541,7 @@
   "tui.setting_task_max_steps.8214ac6f43": "Alt ajan adım bütçesi",
   "tui.fast.option_on": "Hızlı mod: açık",
   "tui.fast.option_off": "Hızlı mod: kapalı",
+  "tui.fast.option_inherit": "Hızlı mod: ana sohbet gibi",
   "tui.fast.desc": "Öncelikli katmanda daha hızlı yanıtlar. Planınızın kullanım sınırlarını daha hızlı tüketir. Bu model için kaydedilir.",
   "tui.fast.unsupported": "Hızlı mod bu model için kullanılamıyor.",
   "tui.fast.status_on": "Bu model için hızlı mod açık — sınırları daha hızlı tüketir.",

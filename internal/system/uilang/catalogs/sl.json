@@ -541,6 +541,7 @@
   "tui.setting_task_max_steps.8214ac6f43": "Proračun korakov pomočnika",
   "tui.fast.option_on": "Hitri način: vklopljen",
   "tui.fast.option_off": "Hitri način: izklopljen",
+  "tui.fast.option_inherit": "Hitri način: kot glavni",
   "tui.fast.desc": "Hitrejši odgovori na prednostni ravni. Hitreje porablja omejitve uporabe vašega paketa. Shranjeno za ta model.",
   "tui.fast.unsupported": "Hitri način za ta model ni na voljo.",
   "tui.fast.status_on": "Hitri način vklopljen za ta model — hitreje porablja omejitve.",

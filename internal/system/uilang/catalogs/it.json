@@ -537,6 +537,7 @@
   "tui.setting_task_max_steps.8214ac6f43": "Budget di passi del sottoagente",
   "tui.fast.option_on": "Modalità veloce: attiva",
   "tui.fast.option_off": "Modalità veloce: disattiva",
+  "tui.fast.option_inherit": "Modalità veloce: come la principale",
   "tui.fast.desc": "Risposte più rapide nel livello prioritario. Consuma più velocemente i limiti di utilizzo del tuo piano. Salvata per questo modello.",
   "tui.fast.unsupported": "La modalità veloce non è disponibile per questo modello.",
   "tui.fast.status_on": "Modalità veloce attiva per questo modello: consuma i limiti più velocemente.",

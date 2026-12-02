@@ -110,10 +110,11 @@ test('each sidebar config callback uses the full POST snapshot only and retains 
     ['darwin_models', 'cloud/big', 'stats.darwinModel', 'big'],
     ['darwin_pool_size', '7', 'stats.darwinPool', '7'],
     ['darwin_reasoning_effort', 'high', 'effort.darwin', 'high'],
-    ['task_fast_mode', 'on', 'stats.taskFast', 'set.value.on'],
-    ['advisor_fast_mode', 'off', 'setting.advisor_fast_mode.label', 'set.value.off'],
-    ['review_fast_mode', 'on', 'setting.review_fast_mode.label', 'set.value.on'],
-    ['darwin_fast_mode', 'on', 'setting.darwin_fast_mode.label', 'set.value.on'],
+    // A role's fast mode: the "Tryb szybki" section of its thinking picker.
+    ['task_fast_mode', 'on', 'stats.taskEffort', 'set.value.on'],
+    ['advisor_fast_mode', 'off', 'effort.advisor', 'set.value.off'],
+    ['review_fast_mode', 'on', 'effort.review', 'set.value.on'],
+    ['darwin_fast_mode', 'on', 'effort.darwin', 'set.value.on'],
   ];
   for (const [key, value, label, pick, toggle] of cases) {
     const h = fixture(), initial = {darwin: 'on', advisor_model: 'small', review_model: 'small'};
@@ -125,7 +126,8 @@ test('each sidebar config callback uses the full POST snapshot only and retains 
     assert.equal(h.posts.length, 1, key);
     assert.deepEqual(h.posts[0].body, {key, value});
     h.posts[0].resolve(config({...initial, [key]: value})); await tick();
-    if (pick) assert.equal(h.row(label).querySelector('.orch-btn').textContent, key.endsWith('_fast_mode') ? pick : value, key + ' confirmed value');
+    if (pick) assert.equal(h.row(label).querySelector('.orch-btn').textContent,
+      key.endsWith('_fast_mode') ? 'stats.effortInherit' + (value === 'on' ? ' ⚡' : '') : value, key + ' confirmed value');
     assert.equal(h.gets.length, 2, key + ' must not fetch stats/config after saving');
     assert.equal(h.box.querySelector('[role="progressbar"]'), meter);
     assert.equal(h.box.querySelector('.stats-session-generation-speed'), speed);
@@ -135,21 +137,25 @@ test('each sidebar config callback uses the full POST snapshot only and retains 
   }
 });
 
-test('fast mode rows sit under the thinking row of each role, show "same as main" by default, and need no catalog confirmation', async () => {
+test('each role thinking picker has a "Tryb szybki" section under the levels (same as main by default), no separate rows', async () => {
   const h = fixture();
-  await h.load(config({task_model: 'codex/gpt-6.2-sol', darwin: 'on', advisor_model: 'codex/gpt-6.2-sol', review_model: 'codex/gpt-6.2-sol'}));
-  const labels = [...h.box.querySelectorAll('.stat-row')].map(n => n.firstChild.dataset.key);
-  for (const [effort, fast] of [['stats.taskEffort', 'stats.taskFast'], ['effort.advisor', 'setting.advisor_fast_mode.label'],
-    ['effort.review', 'setting.review_fast_mode.label'], ['effort.darwin', 'setting.darwin_fast_mode.label']]) {
-    assert.equal(labels.indexOf(fast), labels.indexOf(effort) + 1, fast + ' right under ' + effort);
-    assert.equal(h.row(fast).querySelector('.orch-btn').textContent, 'setting.task_fast_mode.inherit');
-    const options = [...h.row(fast).querySelectorAll('.prow')];
-    assert.deepEqual(options.map(o => o.textContent), ['setting.task_fast_mode.inherit', 'set.value.on', 'set.value.off']);
-    assert.equal(options[0].getAttribute('aria-selected'), 'true');
+  await h.load(config({task_model: 'codex/gpt-6.2-sol', darwin: 'on', advisor_model: 'codex/gpt-6.2-sol', review_model: 'codex/gpt-6.2-sol', advisor_fast_mode: 'on'}));
+  assert.equal(h.box.querySelectorAll('.fast-row').length, 0, 'no separate fast-mode rows');
+  for (const [effort, state] of [['stats.taskEffort', 'default'], ['effort.advisor', 'on'], ['effort.review', 'default'], ['effort.darwin', 'default']]) {
+    const pop = h.row(effort).querySelector('.orch-pop');
+    const kids = [...pop.children];
+    const title = kids.findIndex(n => n.dataset && n.dataset.key === 'model.fastMode');
+    assert.ok(title > 0, effort + ': fast section title');
+    assert.ok(kids.slice(0, title).every(n => n.classList.contains('effort-opt')), effort + ': levels first');
+    const fast = kids.slice(title + 1);
+    assert.deepEqual(fast.map(o => o.dataset.fast), ['default', 'on', 'off']);
+    assert.deepEqual(fast.map(o => o.textContent), ['setting.task_fast_mode.inherit', 'set.value.on', 'set.value.off']);
+    assert.equal(fast.find(o => o.getAttribute('aria-selected') === 'true').dataset.fast, state, effort);
+    assert.equal(h.row(effort).querySelector('.orch-btn').textContent, 'stats.effortInherit' + (state === 'on' ? ' ⚡' : ''));
   }
-  // Worker model left empty (coordinator's model): the row is still there.
+  // Worker model left empty (coordinator's model): the section is still there.
   const plain = fixture(); await plain.load();
-  assert.ok(has(plain, 'stats.taskFast'));
+  assert.ok(plain.row('stats.taskEffort').querySelector('.fast-opt'));
 });
 
 test('Review and Advisor effort options wait for a successful snapshot; failed model/pool/effort saves retain confirmed values', async () => {
@@ -484,7 +490,9 @@ test('under pl the panel shows reasoning levels and off in Polish, never the sto
   // Opening the effort list: every option reads in Polish too.
   h.click(h.row('stats.taskEffort').querySelector('.orch-btn'));
   const names = [...h.row('stats.taskEffort').querySelectorAll('.pname')].map(n => n.textContent);
-  assert.deepEqual(names, [pl['stats.effortInherit'], ...['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'].map(l => pl['model.level.' + l])]);
+  assert.deepEqual(names, [pl['stats.effortInherit'], ...['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'].map(l => pl['model.level.' + l]),
+    pl['setting.task_fast_mode.inherit'], pl['set.value.on'], pl['set.value.off']]);
+  assert.equal(h.row('stats.taskEffort').querySelector('.fast-title').dataset.key, 'model.fastMode');
 });
 
 test('a worker model blocked by a usage limit shows its reset in the panel, and disappears once expired', async () => {

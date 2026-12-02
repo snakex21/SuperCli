@@ -135,6 +135,8 @@ func (m *Model) clampMenuCursor() {
 		max = len(m.goalMenuRows()) - 1
 	case menuReasoning:
 		max = len(m.localizedReasoningMenuOptions()) - 1
+	case menuRoleEffort:
+		max = len(m.roleEffortOptions()) - 1
 	case menuSettings:
 		max = len(m.localizedSettingsRows()) - 1
 	}

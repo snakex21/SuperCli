@@ -537,6 +537,7 @@
   "tui.setting_task_max_steps.8214ac6f43": "Pagalbinio agento žingsnių biudžetas",
   "tui.fast.option_on": "Greitasis režimas: įjungtas",
   "tui.fast.option_off": "Greitasis režimas: išjungtas",
+  "tui.fast.option_inherit": "Greitasis režimas: kaip pagrindinis",
   "tui.fast.desc": "Greitesni atsakymai prioritetiniame lygyje. Greičiau naudoja jūsų plano naudojimo limitus. Išsaugoma šiam modeliui.",
   "tui.fast.unsupported": "Greitasis režimas šiam modeliui nepasiekiamas.",
   "tui.fast.status_on": "Greitasis režimas įjungtas šiam modeliui — greičiau naudoja limitus.",

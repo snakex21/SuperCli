@@ -537,6 +537,7 @@
   "tui.setting_task_max_steps.8214ac6f43": "Presupuesto de pasos del subagente",
   "tui.fast.option_on": "Modo rápido: activado",
   "tui.fast.option_off": "Modo rápido: desactivado",
+  "tui.fast.option_inherit": "Modo rápido: como el principal",
   "tui.fast.desc": "Respuestas más rápidas en el nivel prioritario. Consume más rápido los límites de uso de tu plan. Se guarda para este modelo.",
   "tui.fast.unsupported": "El modo rápido no está disponible para este modelo.",
   "tui.fast.status_on": "Modo rápido activado para este modelo: consume los límites más rápido.",

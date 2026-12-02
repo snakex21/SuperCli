@@ -374,7 +374,6 @@
   "stats.orchTooltip": "Czy przekazuję pracę agentom pomocniczym.",
   "stats.taskModelTooltip": "Model używany przez agentów pomocniczych.",
   "stats.taskEffortTooltip": "Poziom rozumowania agentów pomocniczych; puste pole dziedziczy ustawienie głównego modelu.",
-  "stats.taskFast": "tryb szybki agentów pomocniczych",
   "setting.task_reasoning_effort.label": "Poziom rozumowania agentów pomocniczych",
   "setting.task_reasoning_effort.desc": "Poziom rozumowania agentów pomocniczych; puste pole oznacza poziom głównego modelu (none, minimal, low, medium, high, xhigh, max).",
   "modes.desc.task_reasoning_effort": "Poziom rozumowania agentów pomocniczych; puste pole oznacza poziom głównego modelu.",

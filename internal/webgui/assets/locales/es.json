@@ -374,7 +374,6 @@
   "stats.orchTooltip": "Si delego trabajo a subagentes.",
   "stats.taskModelTooltip": "El modelo que usan los subagentes.",
   "stats.taskEffortTooltip": "Nivel de razonamiento de los subagentes; si se deja vacío, se hereda del modelo principal.",
-  "stats.taskFast": "modo rápido de los agentes auxiliares",
   "setting.task_reasoning_effort.label": "Razonamiento de los subagentes",
   "setting.task_reasoning_effort.desc": "Nivel de razonamiento de los subagentes; vacío hereda el modelo principal (none, minimal, low, medium, high, xhigh, max).",
   "modes.desc.task_reasoning_effort": "Nivel de razonamiento de los subagentes; si se deja vacío, se hereda del modelo principal.",

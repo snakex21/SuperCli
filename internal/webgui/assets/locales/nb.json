@@ -374,7 +374,6 @@
   "stats.orchTooltip": "Om arbeid delegeres til underagenter.",
   "stats.taskModelTooltip": "Modellen underagentene bruker.",
   "stats.taskEffortTooltip": "Underagentenes tenkenivå; et tomt felt arver hovedmodellens innstilling.",
-  "stats.taskFast": "hurtigmodus for hjelpeagenter",
   "setting.task_reasoning_effort.label": "Underagentenes tenkning",
   "setting.task_reasoning_effort.desc": "Underagentenes tenkenivå; tomt arver hovedmodellen (none, minimal, low, medium, high, xhigh, max).",
   "modes.desc.task_reasoning_effort": "Underagentenes tenkenivå; tomt arver hovedmodellen.",

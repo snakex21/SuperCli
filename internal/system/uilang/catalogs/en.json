@@ -537,6 +537,7 @@
   "tui.setting_task_max_steps.8214ac6f43": "Worker step budget",
   "tui.fast.option_on": "Fast mode: on",
   "tui.fast.option_off": "Fast mode: off",
+  "tui.fast.option_inherit": "Fast mode: same as main",
   "tui.fast.desc": "Faster responses on the priority tier. Uses your plan's usage limits faster. Saved for this model.",
   "tui.fast.unsupported": "Fast mode is not available for this model.",
   "tui.fast.status_on": "Fast mode on for this model — it uses your usage limits faster.",

@@ -537,6 +537,7 @@
   "tui.setting_task_max_steps.8214ac6f43": "Apuagentin askelbudjetti",
   "tui.fast.option_on": "Pikatila: päällä",
   "tui.fast.option_off": "Pikatila: pois",
+  "tui.fast.option_inherit": "Pikatila: kuten pääkeskustelu",
   "tui.fast.desc": "Nopeammat vastaukset prioriteettitasolla. Kuluttaa tilauksesi käyttörajoja nopeammin. Tallennetaan tälle mallille.",
   "tui.fast.unsupported": "Pikatila ei ole käytettävissä tälle mallille.",
   "tui.fast.status_on": "Pikatila päällä tälle mallille — kuluttaa rajoja nopeammin.",

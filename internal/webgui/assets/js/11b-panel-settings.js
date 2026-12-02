@@ -37,8 +37,10 @@ sections.settings = async function () {
   if (typeof applyAssistantEditVisibility === "function") applyAssistantEditVisibility();
   // The intro keeps its distance from the first section heading.
   panelContent.appendChild(i18nEl("div", "note settings-intro", "set.hint"));
-  // Run-scoped knobs live only in the Modes tab, so each knob has one home.
-  var knobs = (got.knobs || []).filter(function (k) { return modeKeys.indexOf(k.key) < 0; });
+  // Run-scoped knobs live only in the Modes tab, so each knob has one home;
+  // a role's fast mode lives inside its thinking select.
+  indexKnobs(got);
+  var knobs = (got.knobs || []).filter(function (k) { return modeKeys.indexOf(k.key) < 0 && !effortFastKey[k.key]; });
   appendKnobGroups(panelContent, knobs, got.cost_currencies);
   var reset = i18nEl("button", "btn danger", "set.resetAll");
   reset.addEventListener("click", async function () {
@@ -77,11 +79,11 @@ function appendKnobGroups(parent, knobs, currencies, section) {
 var settingGroups = [
   ["set.group.display", ["show_generation_speed", "assistant_edit", "assistant_edit_model_sees", "cost_currency", "update_notify"]],
   ["set.group.memory", ["memory"]],
-  ["set.group.agent", ["queue_merge", "orchestrator", "navigator", "orchestrator_model", "task_model", "task_reasoning_effort", "task_fast_mode",
-    "task_parallel", "task_max_steps", "task_max_minutes", "task_max_tokens", "max_parallel_agents", "max_parallel_agents_per_provider", "background_wake_delegate", "background_wake_max_auto", "worker_idle_minutes", "worker_max_hours", "auto_resume_workers", "auto_resume_per_day", "bench_slot_max_minutes", "advisor_model", "advisor_reasoning_effort", "advisor_fast_mode", "review_model", "review_reasoning_effort", "review_fast_mode", "consult_fast_mode"]],
+  ["set.group.agent", ["queue_merge", "orchestrator", "navigator", "orchestrator_model", "task_model", "task_reasoning_effort",
+    "task_parallel", "task_max_steps", "task_max_minutes", "task_max_tokens", "max_parallel_agents", "max_parallel_agents_per_provider", "background_wake_delegate", "background_wake_max_auto", "worker_idle_minutes", "worker_max_hours", "auto_resume_workers", "auto_resume_per_day", "bench_slot_max_minutes", "advisor_model", "advisor_reasoning_effort", "review_model", "review_reasoning_effort", "consult_fast_mode"]],
   ["set.group.context", ["thinking", "discard_previous_reasoning", "context_policy", "context_window", "prune_protect_tokens",
     "memory_briefing_tokens", "compact_model", "compact_fast_mode", "stable_toolset", "cache_prompt", "preflight_repo"]],
-  ["set.group.darwin", ["darwin", "darwin_parallel", "darwin_models", "darwin_judge_model", "darwin_pool_size", "darwin_reasoning_effort", "darwin_fast_mode", "darwin_auto_merge"]],
+  ["set.group.darwin", ["darwin", "darwin_parallel", "darwin_models", "darwin_judge_model", "darwin_pool_size", "darwin_reasoning_effort", "darwin_auto_merge"]],
   ["set.group.safety", ["allow_all", "draft_verify", "draft_verify_max_rounds", "verify_commands", "fallback_models", "fallback_cooldown_seconds", "max_retries", "retry_unknown_errors", "requests_per_minute", "auto_reset_credits", "auto_reset_threshold", "noop_gate"]],
   ["set.group.workdirs", ["workdir_cleanup", "workdir_max_age_days"]],
   ["set.group.startup", ["default_model", "default_provider"]]
@@ -191,8 +193,8 @@ function currencyOptionLabel(code, names) {
 // Modes are run-scoped config knobs; live display/provider preferences stay in Settings.
 var modeKeys = [
   "queue_merge",
-  "orchestrator", "navigator", "orchestrator_model", "task_model", "task_reasoning_effort", "task_fast_mode", "task_parallel",
-  "task_max_steps", "task_max_minutes", "task_max_tokens", "max_parallel_agents", "max_parallel_agents_per_provider", "background_wake_delegate", "background_wake_max_auto", "advisor_model", "advisor_reasoning_effort", "advisor_fast_mode", "review_model", "review_reasoning_effort", "review_fast_mode", "darwin_reasoning_effort", "darwin_fast_mode", "consult_fast_mode",
+  "orchestrator", "navigator", "orchestrator_model", "task_model", "task_reasoning_effort", "task_parallel",
+  "task_max_steps", "task_max_minutes", "task_max_tokens", "max_parallel_agents", "max_parallel_agents_per_provider", "background_wake_delegate", "background_wake_max_auto", "advisor_model", "advisor_reasoning_effort", "review_model", "review_reasoning_effort", "darwin_reasoning_effort", "consult_fast_mode",
   "darwin", "darwin_parallel", "darwin_models", "darwin_judge_model", "darwin_auto_merge",
   "draft_verify", "draft_verify_max_rounds", "verify_commands", "compact_model", "compact_fast_mode",
   "context_policy", "context_window", "prune_protect_tokens", "memory_briefing_tokens",
@@ -208,6 +210,7 @@ sections.modes = async function () {
     var got = await j("/api/config");
     if (id !== modesRenderID || currentSection !== "modes") return;
     var wrap = el("div", "modes-panel");
+    indexKnobs(got);
     var knobs = modeKeys.map(function (key) { return (got.knobs || []).find(function (row) { return row.key === key; }); }).filter(Boolean);
     appendKnobGroups(wrap, knobs, got.cost_currencies, "modes");
     panelContent.appendChild(wrap);
@@ -223,15 +226,27 @@ function setTextIfChanged(node, text) {
 // rebuild, no scroll jump, focus and open pickers survive.
 // The rows of the open Settings/Modes section (renewed when one renders).
 var liveKnobRows = [];
+// Every knob of the last /api/config answer by key: a role's thinking select
+// also shows that role's fast mode (effortFastKey).
+var knobIndex = Object.create(null);
+function indexKnobs(got) {
+  knobIndex = Object.create(null);
+  ((got && got.knobs) || []).forEach(function (k) { knobIndex[k.key] = k; });
+}
+// <role>_fast_mode keys shown inside the role's thinking select, never as a
+// row of their own (like "Tryb szybki" in the main model's reasoning menu).
+var effortFastKey = { task_fast_mode: "task_reasoning_effort", advisor_fast_mode: "advisor_reasoning_effort",
+  review_fast_mode: "review_reasoning_effort", darwin_fast_mode: "darwin_reasoning_effort" };
 // The POST already answers with the saved knobs; read them again only when it
 // did not (an older server).
 async function refreshKnobRowsInPlace(got) {
   if (!got || !Array.isArray(got.knobs)) got = await j("/api/config");
-  var byKey = Object.create(null);
-  (got.knobs || []).forEach(function (k) { byKey[k.key] = k; });
+  indexKnobs(got);
+  var byKey = knobIndex;
   liveKnobRows.forEach(function (row) {
     var k = byKey[row._knobKey];
     if (k) row._applyKnob(k);
+    if (row._fastKey && byKey[row._fastKey] && row._applyFast) row._applyFast(byKey[row._fastKey]);
   });
   return got;
 }
@@ -357,7 +372,43 @@ function knobRow(k, currencyCodes, section) {
       option.value = level;
       effort.appendChild(option);
     });
-    effort.addEventListener("change", function () { post(effort.value); });
+    // The role's fast mode is a "Tryb szybki" group under the levels; the
+    // select keeps showing the level, the dot marks the fast state.
+    var fastKey = Object.keys(effortFastKey).find(function (key) { return effortFastKey[key] === k.key; });
+    var fastOptions = [];
+    if (fastKey && knobIndex[fastKey]) {
+      var group = el("optgroup");
+      group.label = t("model.fastMode");
+      ["default", "on", "off"].forEach(function (state) {
+        var option = el("option");
+        option.value = "fast:" + state;
+        option.dataset.state = state;
+        group.appendChild(option);
+        fastOptions.push(option);
+      });
+      effort.appendChild(group);
+      row._fastKey = fastKey;
+      row._applyFast = function (fk) {
+        var state = fk.state === "on" || fk.state === "off" ? fk.state : "default";
+        fastOptions.forEach(function (option) {
+          var label = t(option.dataset.state === "default" ? "setting.task_fast_mode.inherit" : "set.value." + option.dataset.state);
+          option.textContent = (option.dataset.state === state ? "● " : "○ ") + label;
+        });
+        row.dataset.fast = state;
+      };
+      row._applyFast(knobIndex[fastKey]);
+    }
+    effort.addEventListener("change", function () {
+      var value = effort.value;
+      if (value.indexOf("fast:") === 0) {
+        effort.value = cur.raw || "";
+        jpost("/api/config", { key: fastKey, value: value.slice(5) })
+          .then(function (saved) { return refreshKnobRowsInPlace(saved); })
+          .catch(function (e) { toastError(e); });
+        return;
+      }
+      post(value);
+    });
     row.appendChild(effort);
     apply = function (k) { effort.value = k.raw || ""; };
   } else if (k.kind === "int" || k.kind === "text") {

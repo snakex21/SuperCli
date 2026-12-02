@@ -374,7 +374,6 @@
   "stats.orchTooltip": "Zda předávám práci pomocným agentům.",
   "stats.taskModelTooltip": "Model používaný pomocnými agenty.",
   "stats.taskEffortTooltip": "Úroveň uvažování pomocných agentů; prázdné pole přebírá nastavení hlavního modelu.",
-  "stats.taskFast": "rychlý režim pomocných agentů",
   "setting.task_reasoning_effort.label": "Úroveň uvažování pomocných agentů",
   "setting.task_reasoning_effort.desc": "Úroveň uvažování pomocných agentů; prázdné pole přebírá nastavení hlavního modelu (none, minimal, low, medium, high, xhigh, max).",
   "modes.desc.task_reasoning_effort": "Úroveň uvažování pomocných agentů; prázdné pole přebírá nastavení hlavního modelu.",

@@ -374,7 +374,6 @@
   "stats.orchTooltip": "Delegoinko työtä aliagenteille.",
   "stats.taskModelTooltip": "Aliagenttien käyttämä malli.",
   "stats.taskEffortTooltip": "Aliagenttien ajattelun taso; tyhjä perii päämallin asetuksen.",
-  "stats.taskFast": "apuagenttien nopea tila",
   "setting.task_reasoning_effort.label": "Aliagenttien ajattelu",
   "setting.task_reasoning_effort.desc": "Aliagenttien ajattelun taso; tyhjä perii päämallin asetuksen (none, minimal, low, medium, high, xhigh, max).",
   "modes.desc.task_reasoning_effort": "Aliagenttien ajattelun taso; tyhjä perii päämallin asetuksen.",

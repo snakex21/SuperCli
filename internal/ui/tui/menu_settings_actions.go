@@ -78,6 +78,11 @@ func (m Model) settingsEnter() (tea.Model, tea.Cmd) {
 		m.menu.editBuf = ""
 		return m, nil
 	case setText:
+		if _, ok := roleFastKey[r.key]; ok {
+			// A role's thinking: levels and its fast mode, picked from a
+			// list like the main model's reasoning menu.
+			return m.openRoleEffortMenu(r.key)
+		}
 		m.menu.editing = true
 		m.menu.editBuf = settingTextValue(m.menu.settingsCfg, r.key)
 		return m, nil

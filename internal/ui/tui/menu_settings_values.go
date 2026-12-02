@@ -329,10 +329,13 @@ func (m Model) settingValueSource(r settingRow, c *config.TomlConfig) (value, so
 		return c.TaskModel, "manual"
 	case "task_reasoning_effort", "advisor_reasoning_effort", "review_reasoning_effort", "darwin_reasoning_effort":
 		effort := settingTextValue(c, r.key)
+		// ⚡ / ⚡✕: the role's fast mode is forced on / off (picked in the
+		// same list); nothing = it follows the main chat.
+		mark := map[string]string{"on": " ⚡", "off": " ⚡✕"}[roleFastState(c, r.key)]
 		if strings.TrimSpace(effort) == "" {
-			return m.tr("tui.setting_task_reasoning_effort.inherit"), "default"
+			return m.tr("tui.setting_task_reasoning_effort.inherit") + mark, "default"
 		}
-		return effort, "manual"
+		return effort + mark, "manual"
 	case "advisor_model":
 		if strings.TrimSpace(c.AdvisorModel) == "" {
 			return m.tr("tui.setting_value.advisor_default"), "default"

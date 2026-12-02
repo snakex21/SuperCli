@@ -537,6 +537,7 @@
   "tui.setting_task_max_steps.8214ac6f43": "Schrittbudget pro Worker",
   "tui.fast.option_on": "Schnellmodus: an",
   "tui.fast.option_off": "Schnellmodus: aus",
+  "tui.fast.option_inherit": "Schnellmodus: wie Hauptchat",
   "tui.fast.desc": "Schnellere Antworten in der Prioritätsstufe. Verbraucht die Nutzungslimits deines Plans schneller. Wird für dieses Modell gespeichert.",
   "tui.fast.unsupported": "Der Schnellmodus ist für dieses Modell nicht verfügbar.",
   "tui.fast.status_on": "Schnellmodus für dieses Modell an — verbraucht die Limits schneller.",

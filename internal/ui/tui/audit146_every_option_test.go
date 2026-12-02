@@ -119,8 +119,16 @@ func TestAudit146EveryTUISettingReachableChangeablePersistent(t *testing.T) {
 			}
 			cfgBefore, _ := config.LoadToml(m.settingsGlobalPath())
 			valueBefore, sourceBefore := m.settingValueSource(row, &cfgBefore)
-			switch row.kind {
-			case setTriState, setNavigator:
+			_, rolePicker := roleFastKey[row.key]
+			switch {
+			case row.kind == setTriState || row.kind == setNavigator:
+				m = audit130Keys(m, audit130Enter)
+			case rolePicker:
+				// A role's thinking: a list (levels, then "Tryb szybki").
+				m = audit130Keys(m, audit130Enter)
+				for i := 0; i < 5; i++ {
+					m = audit130Keys(m, tea.KeyMsg{Type: tea.KeyDown})
+				}
 				m = audit130Keys(m, audit130Enter)
 			default:
 				text := audit146TUIText[row.key]

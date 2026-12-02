@@ -537,6 +537,7 @@
   "tui.setting_task_max_steps.8214ac6f43": "Trinnbudsjett for underagent",
   "tui.fast.option_on": "Rask modus: på",
   "tui.fast.option_off": "Rask modus: av",
+  "tui.fast.option_inherit": "Rask modus: som hovedchat",
   "tui.fast.desc": "Raskere svar på prioritetsnivået. Bruker planens bruksgrenser raskere. Lagres for denne modellen.",
   "tui.fast.unsupported": "Rask modus er ikke tilgjengelig for denne modellen.",
   "tui.fast.status_on": "Rask modus slått på for denne modellen — bruker grensene raskere.",

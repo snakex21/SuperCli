@@ -374,7 +374,6 @@
   "stats.orchTooltip": "Whether I hand work to workers.",
   "stats.taskModelTooltip": "The model workers run on.",
   "stats.taskEffortTooltip": "Workers' thinking level; empty inherits the main model.",
-  "stats.taskFast": "worker fast mode",
   "setting.task_reasoning_effort.label": "Worker thinking",
   "setting.task_reasoning_effort.desc": "Worker thinking level; empty inherits the main model (none, minimal, low, medium, high, xhigh, max).",
   "modes.desc.task_reasoning_effort": "Worker thinking level; empty inherits the main model.",

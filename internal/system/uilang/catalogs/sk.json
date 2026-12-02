@@ -541,6 +541,7 @@
   "tui.setting_task_max_steps.8214ac6f43": "Rozpočet krokov pomocného agenta",
   "tui.fast.option_on": "Rýchly režim: zapnutý",
   "tui.fast.option_off": "Rýchly režim: vypnutý",
+  "tui.fast.option_inherit": "Rýchly režim: ako hlavný",
   "tui.fast.desc": "Rýchlejšie odpovede v prioritnej úrovni. Rýchlejšie čerpá limity vášho plánu. Ukladá sa pre tento model.",
   "tui.fast.unsupported": "Rýchly režim nie je pre tento model dostupný.",
   "tui.fast.status_on": "Rýchly režim zapnutý pre tento model — rýchlejšie čerpá limity.",

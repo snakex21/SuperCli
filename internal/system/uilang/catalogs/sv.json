@@ -541,6 +541,7 @@
   "tui.setting_task_max_steps.8214ac6f43": "Stegbudget för underagent",
   "tui.fast.option_on": "Snabbläge: på",
   "tui.fast.option_off": "Snabbläge: av",
+  "tui.fast.option_inherit": "Snabbläge: som huvudchatten",
   "tui.fast.desc": "Snabbare svar på prioritetsnivån. Förbrukar planens användningsgränser snabbare. Sparas för den här modellen.",
   "tui.fast.unsupported": "Snabbläge är inte tillgängligt för den här modellen.",
   "tui.fast.status_on": "Snabbläge på för den här modellen — förbrukar gränserna snabbare.",

@@ -1336,7 +1336,6 @@ function renderStatsConfig(box, cfg) {
         box.appendChild(rowM);
       }
       appendTaskEffortRow(box, cfg);
-      appendFastRow(box, (cfg.knobs || []).find(function (k) { return k.key === "task_fast_mode"; }), "stats.taskFast");
     }
     appendModesSection(box, cfg);
   }
@@ -1406,10 +1405,7 @@ function appendModesSection(box, cfg) {
     }, "stats.advModelDef");
     box.appendChild(rowA);
     if ((knobA.raw || "").trim().toLowerCase() !== "off")
-    {
-      appendEffortRow(box, knobs.advisor_reasoning_effort, "effort.advisor", "effort.hint.advisor");
-      appendFastRow(box, knobs.advisor_fast_mode, "setting.advisor_fast_mode.label");
-    }
+      appendEffortRow(box, knobs.advisor_reasoning_effort, "effort.advisor", "effort.hint.advisor", knobs.advisor_fast_mode);
   }
   // Sprawdzanie (review_model) — after the work is done the chosen model
   // checks the changes and sends notes back to the main model. The picker's
@@ -1424,10 +1420,7 @@ function appendModesSection(box, cfg) {
     }, "stats.reviewModelOff");
     box.appendChild(rowR);
     if ((knobR.raw || "").trim() && (knobR.raw || "").trim().toLowerCase() !== "off")
-    {
-      appendEffortRow(box, knobs.review_reasoning_effort, "effort.review", "effort.hint.review");
-      appendFastRow(box, knobs.review_fast_mode, "setting.review_fast_mode.label");
-    }
+      appendEffortRow(box, knobs.review_reasoning_effort, "effort.review", "effort.hint.review", knobs.review_fast_mode);
   }
   // Darwin — off by default (N candidates = N× cost); on offers the tool.
   if (knobD) {
@@ -1442,8 +1435,7 @@ function appendModesSection(box, cfg) {
     if (cur === "on") {
       appendDarwinModelRow(box, knobs.darwin_models);
       appendDarwinPoolRow(box, knobs.darwin_pool_size);
-      appendEffortRow(box, knobs.darwin_reasoning_effort, "effort.darwin", "effort.hint.darwin");
-      appendFastRow(box, knobs.darwin_fast_mode, "setting.darwin_fast_mode.label");
+      appendEffortRow(box, knobs.darwin_reasoning_effort, "effort.darwin", "effort.hint.darwin", knobs.darwin_fast_mode);
     }
   }
 }
@@ -1475,35 +1467,22 @@ function appendDarwinPoolRow(box, knob) {
 }
 
 function appendTaskEffortRow(box, cfg) {
-  var knob = (cfg.knobs || []).find(function (k) { return k.key === "task_reasoning_effort"; });
-  appendEffortRow(box, knob, "stats.taskEffort", "stats.taskEffortTooltip");
+  var find = function (key) { return (cfg.knobs || []).find(function (k) { return k.key === key; }); };
+  appendEffortRow(box, find("task_reasoning_effort"), "stats.taskEffort", "stats.taskEffortTooltip", find("task_fast_mode"));
 }
 
-// Codex fast mode of a role (<role>_fast_mode), under the role's thinking
-// row: "same as main" follows the main chat's per-model setting, on/off
-// force it. Always shown - whether the role's model offers the priority
-// tier is only known to the backend (a refusal switches it off).
-function appendFastRow(box, knob, labelKey) {
-  if (!knob) return;
-  var row = el("div", "stat-row mode-row fast-row");
-  row.dataset.knob = knob.key;
-  row.title = t("setting." + knob.key + ".desc");
-  row.appendChild(i18nEl("span", "", labelKey));
-  // The same one-line picker as the thinking row above ("" = same as main).
-  var state = knob.state === "on" || knob.state === "off" ? knob.state : "";
-  supercliEffortPicker(row, { key: knob.key, raw: state }, function (value) {
-    return saveStatsConfig(row, knob.key, value || "default");
-  }, ["", "on", "off"], "setting.task_fast_mode.inherit");
-  box.appendChild(row);
-}
-
-function appendEffortRow(box, knob, labelKey, tipKey) {
+// A role's thinking picker; fastKnob (<role>_fast_mode) adds the "Tryb
+// szybki" section under the levels, as in the main model's reasoning menu.
+function appendEffortRow(box, knob, labelKey, tipKey, fastKnob) {
   if (!knob) return;
   var row = el("div", "stat-row mode-row");
   row.title = t(tipKey);
   row.appendChild(i18nEl("span", "", labelKey));
   supercliEffortPicker(row, knob, function (value) {
     return saveStatsConfig(row, knob.key, value);
+  }, null, null, fastKnob && {
+    state: fastKnob.state === "on" || fastKnob.state === "off" ? fastKnob.state : "default",
+    save: function (state) { return saveStatsConfig(row, fastKnob.key, state); },
   });
   box.appendChild(row);
 }
@@ -1532,13 +1511,20 @@ function knobValueLabel(raw) {
   return label === key ? value : label;
 }
 
-function supercliEffortPicker(container, knob, onSave, values, emptyKey) {
+// fast, when given ({state: "default"|"on"|"off", save(state)}), adds the
+// role's Codex fast mode as a "Tryb szybki" section under the levels, like
+// the main model's reasoning menu; the button shows ⚡ while it is forced on.
+function supercliEffortPicker(container, knob, onSave, values, emptyKey, fast) {
   values = values || ["", "none", "minimal", "low", "medium", "high", "xhigh", "max"];
   emptyKey = emptyKey || "stats.effortInherit";
   var current = knob.raw || "";
   var wrap = el("span", "orch-pick effort-pick");
-  var btn = el("button", "orch-btn", current ? shortKnobValueLabel(current) : t(emptyKey));
-  btn.title = current ? knobValueLabel(current) : t(emptyKey);
+  var btn = el("button", "orch-btn", "");
+  function fastMark() { return fast && fast.state === "on" ? " ⚡" : ""; }
+  function paintButton() {
+    setPickerLabel(btn, (current ? shortKnobValueLabel(current) : t(emptyKey)) + fastMark(), current ? knobValueLabel(current) : t(emptyKey));
+  }
+  paintButton();
   btn.type = "button";
   btn.setAttribute("aria-label", container.firstChild ? container.firstChild.textContent : t(emptyKey));
   btn.setAttribute("aria-haspopup", "listbox");
@@ -1548,7 +1534,7 @@ function supercliEffortPicker(container, knob, onSave, values, emptyKey) {
   pop.setAttribute("role", "listbox");
   function close() { pop.hidden = true; btn.setAttribute("aria-expanded", "false"); }
   values.forEach(function (effort) {
-    var row = el("button", "prow" + (effort === current ? " active" : ""));
+    var row = el("button", "prow effort-opt" + (effort === current ? " active" : ""));
     row.type = "button";
     row.setAttribute("role", "option");
     row.setAttribute("aria-selected", effort === current ? "true" : "false");
@@ -1563,8 +1549,8 @@ function supercliEffortPicker(container, knob, onSave, values, emptyKey) {
         .then(function (saved) {
           if (saved === false) return;
           current = effort;
-          setPickerLabel(btn, effort ? shortKnobValueLabel(effort) : t(emptyKey), effort ? knobValueLabel(effort) : t(emptyKey));
-          Array.from(pop.children).forEach(function (item) {
+          paintButton();
+          Array.from(pop.querySelectorAll(".effort-opt")).forEach(function (item) {
             var active = item === row;
             item.classList.toggle("active", active);
             item.setAttribute("aria-selected", active ? "true" : "false");
@@ -1575,6 +1561,38 @@ function supercliEffortPicker(container, knob, onSave, values, emptyKey) {
     });
     pop.appendChild(row);
   });
+  if (fast) {
+    pop.appendChild(i18nEl("div", "ptitle fast-title", "model.fastMode"));
+    ["default", "on", "off"].forEach(function (state) {
+      var row = el("button", "prow fast-opt" + (state === fast.state ? " active" : ""));
+      row.type = "button";
+      row.dataset.fast = state;
+      row.setAttribute("role", "option");
+      row.setAttribute("aria-selected", state === fast.state ? "true" : "false");
+      row.appendChild(el("span", "state-dot"));
+      row.appendChild(el("span", "pname", t(state === "default" ? "setting.task_fast_mode.inherit" : "set.value." + state)));
+      row.addEventListener("click", function () {
+        if (!row.isConnected || !container.contains(row)) return;
+        close(); btn.focus();
+        if (state === fast.state || btn.disabled) return;
+        btn.disabled = true;
+        Promise.resolve().then(function () { return fast.save(state); })
+          .then(function (saved) {
+            if (saved === false) return;
+            fast.state = state;
+            paintButton();
+            Array.from(pop.querySelectorAll(".fast-opt")).forEach(function (item) {
+              var active = item === row;
+              item.classList.toggle("active", active);
+              item.setAttribute("aria-selected", active ? "true" : "false");
+            });
+          })
+          .catch(function (err) { toastError(err); })
+          .finally(function () { btn.disabled = false; });
+      });
+      pop.appendChild(row);
+    });
+  }
   btn.addEventListener("click", function () {
     if (!pop.hidden) { close(); return; }
     closeOrchPickerPopups({ target: btn });
@@ -1586,7 +1604,7 @@ function supercliEffortPicker(container, knob, onSave, values, emptyKey) {
     if (e.key === "Escape") { close(); btn.focus(); e.stopPropagation(); }
     if (!pop.hidden && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
       e.preventDefault();
-      var rows = Array.from(pop.children), index = rows.indexOf(document.activeElement);
+      var rows = Array.from(pop.querySelectorAll("button")), index = rows.indexOf(document.activeElement);
       rows[(index + (e.key === "ArrowDown" ? 1 : rows.length - 1)) % rows.length].focus();
     }
   });

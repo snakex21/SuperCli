@@ -238,6 +238,8 @@ func (m Model) menuEnter() (tea.Model, tea.Cmd) {
 		return m.projectsMenuEnter()
 	case menuReasoning:
 		return m.selectReasoningEffort()
+	case menuRoleEffort:
+		return m.selectRoleEffort()
 	case menuSettings:
 		return m.settingsEnter()
 	}
@@ -323,6 +325,8 @@ func (m Model) renderMenuContent() string {
 		return m.renderContextLimitMenu()
 	case menuReasoning:
 		return m.renderReasoningMenu()
+	case menuRoleEffort:
+		return m.renderRoleEffortMenu()
 	case menuSettings:
 		return m.renderSettingsMenu()
 	case menuCheckpoint:

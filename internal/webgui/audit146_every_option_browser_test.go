@@ -24,6 +24,10 @@ import (
 // audit146TextValue is typed into a text/number knob. A knob that is not
 // listed gets "3", which suits every count; text knobs that need a model or
 // a list say so here (a new one that rejects "3" fails until it is listed).
+// audit146InThinkingPicker: knobs without a row of their own - a role's
+// fast mode is picked inside that role's thinking select.
+var audit146InThinkingPicker = map[string]bool{"task_fast_mode": true, "advisor_fast_mode": true, "review_fast_mode": true, "darwin_fast_mode": true}
+
 var audit146TextValue = map[string]string{
 	"darwin_models":                    "echo/echo-test",
 	"darwin_judge_model":               "echo/echo-test",
@@ -151,6 +155,9 @@ func TestAudit146EveryKnobRendersChangesAndPersists(t *testing.T) {
 	app.eval(`appConfirm=async()=>true`, nil)
 	after := map[string]string{}
 	for _, d := range knobDefs() {
+		if audit146InThinkingPicker[d.key] {
+			continue // no row: a "Tryb szybki" group of the role's thinking select (fast_mode_rows_browser_test.go)
+		}
 		text := audit146TextValue[d.key]
 		if text == "" {
 			text = "3"

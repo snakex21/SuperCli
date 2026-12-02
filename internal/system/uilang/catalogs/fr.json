@@ -537,6 +537,7 @@
   "tui.setting_task_max_steps.8214ac6f43": "Budget d'étapes du sous-agent",
   "tui.fast.option_on": "Mode rapide : activé",
   "tui.fast.option_off": "Mode rapide : désactivé",
+  "tui.fast.option_inherit": "Mode rapide : comme le principal",
   "tui.fast.desc": "Réponses plus rapides au niveau prioritaire. Consomme plus vite les limites d'utilisation de votre forfait. Enregistré pour ce modèle.",
   "tui.fast.unsupported": "Le mode rapide n'est pas disponible pour ce modèle.",
   "tui.fast.status_on": "Mode rapide activé pour ce modèle — il consomme les limites plus vite.",

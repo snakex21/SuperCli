@@ -374,7 +374,6 @@
   "stats.orchTooltip": "Da li prepuštam posao pomoćnim agentima.",
   "stats.taskModelTooltip": "Model na kome rade pomoćni agenti.",
   "stats.taskEffortTooltip": "Nivo razmišljanja pomoćnih agenata; prazno nasleđuje glavni model.",
-  "stats.taskFast": "brzi režim pomoćnih agenata",
   "setting.task_reasoning_effort.label": "Razmišljanje pomoćnih agenata",
   "setting.task_reasoning_effort.desc": "Nivo razmišljanja pomoćnih agenata; prazno nasleđuje glavni model (none, minimal, low, medium, high, xhigh, max).",
   "modes.desc.task_reasoning_effort": "Nivo razmišljanja pomoćnih agenata; prazno nasleđuje glavni model.",

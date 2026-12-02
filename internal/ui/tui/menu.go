@@ -47,6 +47,7 @@ const (
 	menuPhone
 	menuInstructions
 	menuInstructionEditor
+	menuRoleEffort // a role's thinking level and fast mode (from /settings)
 )
 
 // CheckpointPreview is intentionally presentation-sized metadata. It contains

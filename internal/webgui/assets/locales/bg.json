@@ -374,7 +374,6 @@
   "stats.orchTooltip": "Дали делегирам работа на подагентите.",
   "stats.taskModelTooltip": "Моделът, който използват подагентите.",
   "stats.taskEffortTooltip": "Ниво на разсъждение на подагентите; празната стойност наследява настройката на основния модел.",
-  "stats.taskFast": "бърз режим на помощните агенти",
   "setting.task_reasoning_effort.label": "Ниво на разсъждение на подагентите",
   "setting.task_reasoning_effort.desc": "Ниво на разсъждение на подагентите; празно наследява основния модел (none, minimal, low, medium, high, xhigh, max).",
   "modes.desc.task_reasoning_effort": "Ниво на разсъждение на подагентите; празно наследява основния модел.",

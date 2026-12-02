@@ -374,7 +374,6 @@
   "stats.orchTooltip": "Ar perduodu darbą subagentams.",
   "stats.taskModelTooltip": "Modelis, kurį naudoja subagentai.",
   "stats.taskEffortTooltip": "Subagentų mąstymo lygis; tuščias laukas paveldi pagrindinio modelio nustatymą.",
-  "stats.taskFast": "pagalbinių agentų greitasis režimas",
   "setting.task_reasoning_effort.label": "Subagentų mąstymas",
   "setting.task_reasoning_effort.desc": "Subagentų mąstymo lygis; tuščias laukas paveldi pagrindinio modelio nustatymą (none, minimal, low, medium, high, xhigh, max).",
   "modes.desc.task_reasoning_effort": "Subagentų mąstymo lygis; tuščias laukas paveldi pagrindinio modelio nustatymą.",

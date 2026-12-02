@@ -374,7 +374,6 @@
   "stats.orchTooltip": "Передаю ли я работу субагентам.",
   "stats.taskModelTooltip": "Модель, на которой работают субагенты.",
   "stats.taskEffortTooltip": "Уровень рассуждений субагентов; пустое значение — как у основной модели.",
-  "stats.taskFast": "быстрый режим вспомогательных агентов",
   "setting.task_reasoning_effort.label": "Рассуждения субагентов",
   "setting.task_reasoning_effort.desc": "Уровень рассуждений субагентов; пусто — как у основной модели (none, minimal, low, medium, high, xhigh, max).",
   "modes.desc.task_reasoning_effort": "Уровень рассуждений субагентов; пустое значение — как у основной модели.",
