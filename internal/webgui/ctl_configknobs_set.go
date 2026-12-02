@@ -146,6 +146,8 @@ func knobSet(c *config.TomlConfig, key, val string) error {
 		return setInt(&c.MemoryBriefingTokens)
 	case "task_max_steps":
 		return setInt(&c.TaskMaxSteps)
+	case "task_max_minutes":
+		return setInt(&c.TaskMaxMinutes)
 	case "max_parallel_agents":
 		n, err := config.ParseMaxParallelAgents(val)
 		if err != nil {

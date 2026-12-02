@@ -59,6 +59,19 @@ func workerNotStartedReason(err error) string {
 // (app restart, crash): it is not running and can be resumed.
 const WorkerStatusInterrupted = "interrupted"
 
+// WorkerStatusPaused: the run reached a budget or the internal step
+// backstop (run_budget.go). Not a failure; it can be continued.
+const WorkerStatusPaused = "paused"
+
+// WorkerStatusPausedLoop: the loop detectors suspect a loop; the worker is
+// paused with its context and the coordinator decides (loop_escalation.go).
+const WorkerStatusPausedLoop = "paused_loop"
+
+// workerPaused reports either kind of pause.
+func workerPaused(status string) bool {
+	return status == WorkerStatusPaused || status == WorkerStatusPausedLoop
+}
+
 // SetStore enables worker persistence. existingIDs are ids already saved by
 // earlier processes; new ids are allocated above them so a resumable worker's
 // id never names a different worker.

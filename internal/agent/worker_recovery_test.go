@@ -136,7 +136,7 @@ func TestWorkerRecoveryPreservesExhaustedBudget(t *testing.T) {
 	cause := budget.Record(context.Background(), 2, 0, "fixture")
 	w := &Worker{ID: "worker-4", Agent: "code", Status: "failed", Loop: &Loop{creditTracker: budget}}
 	got := workerResult(w, "", cause).ModelContent()
-	if !strings.Contains(got, "token budget exceeded") || strings.Contains(got, "send_message") {
+	if !strings.Contains(got, "token budget of 1 tokens") || strings.Contains(got, "send_message") {
 		t.Fatalf("exhausted worker should not be invited to retry: %s", got)
 	}
 	used, _ := budget.Used()

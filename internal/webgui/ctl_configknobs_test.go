@@ -56,7 +56,7 @@ func TestConfigKnobs_DefaultsMirrorTUI(t *testing.T) {
 	wantOrder := []string{
 		"queue_merge", "orchestrator", "show_generation_speed", "update_notify", "assistant_edit", "assistant_edit_model_sees", "cost_currency", "allow_all", "discard_previous_reasoning", "thinking", "navigator", "stable_toolset",
 		"cache_prompt", "darwin", "darwin_parallel", "darwin_models", "darwin_judge_model", "darwin_pool_size", "darwin_auto_merge", "task_parallel",
-		"context_policy", "context_window", "prune_protect_tokens", "memory", "memory_briefing_tokens", "task_max_steps", "task_max_tokens",
+		"context_policy", "context_window", "prune_protect_tokens", "memory", "memory_briefing_tokens", "task_max_steps", "task_max_minutes", "task_max_tokens", // task_max_minutes: GUI and TUI (budgets, off by default)
 		"max_parallel_agents", "background_wake_delegate", "background_wake_max_auto", // background_wake_*: GUI-only (1.0.38)
 		"worker_idle_minutes", "worker_max_hours", "auto_resume_workers", "auto_resume_per_day", "bench_slot_max_minutes", "max_parallel_agents_per_provider", // worker limits, auto resume: GUI-only
 		"task_model", "task_reasoning_effort", "advisor_reasoning_effort", "review_reasoning_effort", "darwin_reasoning_effort", "advisor_model", "review_model", "orchestrator_model", "compact_model", "fallback_models", "fallback_cooldown_seconds",
@@ -83,6 +83,12 @@ func TestConfigKnobs_DefaultsMirrorTUI(t *testing.T) {
 	}
 	if k := findKnob(t, knobs, "auto_resume_workers"); k.Value != "off" || k.Source != "default" || k.Default != "off" {
 		t.Errorf("auto_resume_workers must default to off: %+v", k)
+	}
+	// Worker budgets are off by default: no step cap, loops are detected.
+	for _, key := range []string{"task_max_steps", "task_max_minutes", "task_max_tokens"} {
+		if k := findKnob(t, knobs, key); k.Source != "default" || !strings.Contains(k.Value, "off") && !strings.Contains(k.Value, "no cap") {
+			t.Errorf("%s must default to off: %+v", key, k)
+		}
 	}
 	if k := findKnob(t, knobs, "worker_idle_minutes"); k.Default != "30" {
 		t.Errorf("worker_idle_minutes default: %+v", k)

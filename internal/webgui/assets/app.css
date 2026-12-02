@@ -2787,6 +2787,8 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
 .task-row[data-task-status="done"] .tstat .tstat-label::before, .task-row[data-task-status="done"] .tstat:not(:has(.tstat-clock))::before { content: "\2713"; color: var(--ok); }
 .task-row[data-task-status="failed"] .tstat .tstat-label::before, .task-row[data-task-status="failed"] .tstat:not(:has(.tstat-clock))::before { content: "\2715"; color: var(--danger); }
 .task-row[data-task-status="interrupted"] .tstat .tstat-label::before, .task-row[data-task-status="interrupted"] .tstat:not(:has(.tstat-clock))::before { content: "\23F8"; color: var(--danger); }
+.task-row[data-task-status="paused"] .tstat .tstat-label::before, .task-row[data-task-status="paused"] .tstat:not(:has(.tstat-clock))::before,
+.task-row[data-task-status="paused_loop"] .tstat .tstat-label::before, .task-row[data-task-status="paused_loop"] .tstat:not(:has(.tstat-clock))::before { content: "\23F8"; color: var(--muted); }
 .task-row[data-task-status="review"] .tstat .tstat-label::before, .task-row[data-task-status="review"] .tstat:not(:has(.tstat-clock))::before { content: "!"; font-weight: 700; color: var(--status-pending); }
 .task-row[data-task-status="review"] { border-left-color: var(--status-pending); }
 .task-row[data-task-status="review"] .tstat { color: var(--status-pending); }

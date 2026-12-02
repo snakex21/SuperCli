@@ -1397,7 +1397,10 @@ function renderWorkerNetworkWait(row, since) {
   paint();
   row._networkTimer = setInterval(paint, 1000);
 }
-function workerStatusTerminal(status) { return status === "done" || status === "review" || status === "failed" || status === "stopped" || status === "interrupted"; }
+function workerStatusTerminal(status) { return status === "done" || status === "review" || status === "failed" || status === "stopped" || status === "interrupted" || workerPausedStatus(status); }
+// A paused worker (a budget, or a suspected loop the coordinator checks) is
+// not failed: shown neutrally and resumable with its context.
+function workerPausedStatus(status) { return status === "paused" || status === "paused_loop"; }
 // "done" with a review note (no file changes, red verify command) is shown as
 // "needs review": the run ended, the result still needs a look.
 // "unchecked: ..." is neutral (changes could not be checked): it stays "done".
@@ -1655,7 +1658,7 @@ function workerResumeAllIDs() {
   var ids = [];
   Object.keys(typeof workerOverview === "object" && workerOverview || {}).forEach(function (id) {
     var w = workerOverview[id], row = w && w.row, button = row && row._resumeButton;
-    if (!w || (w.status !== "failed" && w.status !== "interrupted")) return;
+    if (!w || (w.status !== "failed" && w.status !== "interrupted" && !workerPausedStatus(w.status))) return;
     if ((button && button.disabled) || (row && workerRows[id] && workerRows[id] !== row)) return;
     if (workerResumeAllSent[id] === w.status + ":" + (w.run || 0)) return;
     ids.push(id);
@@ -2032,7 +2035,7 @@ function pluralCount(key, n) {
 }
 function workerOverviewSummary(counts) {
   var parts = [t("task.workers")];
-  ["running", "failed", "review", "interrupted", "stopped", "done", "unknown"].forEach(function (status) {
+  ["running", "failed", "review", "paused_loop", "paused", "interrupted", "stopped", "done", "unknown"].forEach(function (status) {
     if (counts[status]) parts.push(pluralCount("task.sum." + status, counts[status]));
   });
   return parts.join(" · ");
@@ -2044,7 +2047,7 @@ function renderWorkerOverviewSummary(node, counts) {
   if (node.textContent === text && node.querySelector(".wo-sum-title")) return;
   node.textContent = "";
   node.appendChild(el("span", "wo-sum-title", t("task.workers")));
-  ["running", "failed", "review", "interrupted", "stopped", "done", "unknown"].forEach(function (status) {
+  ["running", "failed", "review", "paused_loop", "paused", "interrupted", "stopped", "done", "unknown"].forEach(function (status) {
     if (!counts[status]) return;
     node.appendChild(el("span", "wo-sum-sep", " · "));
     var part = el("span", "wo-sum-count", pluralCount("task.sum." + status, counts[status]));
@@ -3349,6 +3352,8 @@ function taskStatusLabel(status) {
   if (status === "failed") return t("task.failed");
   if (status === "stopped") return t("task.stopped");
   if (status === "interrupted") return t("task.interrupted");
+  if (status === "paused") return t("task.pausedBudget");
+  if (status === "paused_loop") return t("task.pausedLoop");
   if (status === "review") return t("task.needsReview");
   if (status === "done" || status === "completed") return t("task.done");
   return t("task.statusUnconfirmed");
@@ -3538,7 +3543,7 @@ function renderTaskResult(row, note, elapsed, prompt, err, history) {
   if (row._stopButton && row._stopButton.parentNode) row._stopButton.remove();
   row._stopButton = null;
   renderTaskOutcome(row, note, err);
-  if ((err || note.status === "failed" || note.status === "stopped" || note.status === "interrupted") && note.id) addWorkerResumeAction(row, note.id);
+  if ((err || note.status === "failed" || note.status === "stopped" || note.status === "interrupted" || workerPausedStatus(note.status)) && note.id) addWorkerResumeAction(row, note.id);
   if ((note.status === "running" || note.status === "created") && note.id) addWorkerStopAction(row, note.id);
 }
 
@@ -3655,6 +3660,12 @@ function humanWorkerError(text) {
   if (/^network stop: /.test(s.replace(/^(agent: )?/i, ""))) return t("task.networkStop");
   stop = /max steps safety net \((\d+)\) tripped/.exec(s);
   if (stop) return tnv("task.maxSteps", Number(stop[1]));
+  stop = /paused at the (?:internal safety backstop|step budget) of (\d+) steps/.exec(s);
+  if (stop) return t("task.budgetSteps").replace("{n}", stop[1]);
+  stop = /paused at the token budget of (\d+) tokens/.exec(s);
+  if (stop) return t("task.budgetTokens").replace("{n}", stop[1]);
+  stop = /paused at the time budget of (\d+) minutes/.exec(s);
+  if (stop) return t("task.budgetTime").replace("{min}", stop[1]);
   stop = /SuperCli stopped this worker: (\d+) file changes in a row failed/.exec(s);
   if (stop) return tnv("task.deadEnd", Number(stop[1]));
   var m = s.match(/http (\d{3}):\s*(\{[\s\S]*\})/i);

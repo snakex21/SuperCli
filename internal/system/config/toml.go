@@ -151,8 +151,8 @@ type TomlConfig struct {
 
 	// Agent.
 	MaxSteps int `toml:"max_steps"`
-	// MaxStepsOr (below) is how consumers read it: 0 = the shared
-	// built-in runaway safety net (agent.DefaultMaxSteps).
+	// MaxStepsOr (below) is how consumers read it: 0 = no step budget, only
+	// the internal crash-safety backstop (agent.DefaultMaxSteps).
 
 	// ReflectEvery controls F5.a mid-run reflection. 0 selects the
 	// adaptive signal-driven policy, a positive value forces a fixed
@@ -313,11 +313,15 @@ type TomlConfig struct {
 	// false restores the legacy "rebuild the tail at the end" placement.
 	ContextTailPinning *bool `toml:"context_tail_pinning"`
 
-	// TaskMaxSteps caps how many model turns a delegated worker (the
-	// `task` tool) may take before it is stopped. 0 = built-in default
-	// (the per-agent spec value, else 10). Only applied when a spec does
-	// not set its own step budget.
+	// TaskMaxSteps is an optional step budget of one delegated worker run
+	// (the `task` tool). 0 = no budget (only the internal crash-safety
+	// backstop). Reaching it pauses the worker; it can be continued. Only
+	// applied when a spec does not set its own step budget.
 	TaskMaxSteps int `toml:"task_max_steps"`
+
+	// TaskMaxMinutes is an optional time budget of one delegated worker
+	// run in minutes. 0 = no budget. Reaching it pauses the worker.
+	TaskMaxMinutes int `toml:"task_max_minutes,omitzero"`
 
 	// MaxParallelAgents caps how many delegated workers run at the same
 	// time. nil = built-in default (DefaultMaxParallelAgents); 0 = no limit.
@@ -385,10 +389,10 @@ type TomlConfig struct {
 	// Empty preserves the current behaviour and uses the active chat model.
 	CompactModel string `toml:"compact_model"`
 
-	// TaskMaxTokens caps a delegated worker's total token spend
+	// TaskMaxTokens is an optional token budget of a delegated worker
 	// (input+output across turns). Once a turn pushes the running total
-	// past this, the worker is stopped and its partial report is
-	// returned with a failed status. 0 = no token cap.
+	// past it, the worker is paused (not failed) with its partial report;
+	// a resume grants a new budget. 0 = no token budget.
 	TaskMaxTokens int64 `toml:"task_max_tokens"`
 
 	// DraftVerify turns on the draft-verify ladder for delegated `task`

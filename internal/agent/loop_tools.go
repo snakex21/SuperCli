@@ -799,6 +799,7 @@ func (l *Loop) invoke(ctx context.Context, tc llm.ToolCall, out chan<- Event) (r
 		if toolCallKind(tc.Name, tc.Arguments) == "mutation" && !res.Inert {
 			l.runMutations.Add(1)
 			l.noteCompletionMutation(tc.Name, tc.Arguments, res)
+			l.loopWin.noteChanged(mutationPaths(tc.Name, tc.Arguments, res))
 			l.identicalFails.workspaceChanged()
 			l.checkCycles.touch(l.baseDir, tc.Arguments)
 			l.forwardWorkerMutation(ctx)

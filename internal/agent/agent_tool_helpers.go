@@ -344,7 +344,7 @@ func (a *AgentTool) startBackgroundRun(parentCtx context.Context, w *Worker, pro
 			handoff, err = runWorkerInvocation(ctx, w, prompt, nil)
 		}
 		err = workerRunLimitError(ctx, err, timeout, w.ID)
-		if err == nil && after != nil {
+		if err == nil && after != nil && !workerPaused(handoff.snapshot.Status) {
 			handoff = after(ctx, handoff)
 		}
 		borrow.Close() // Fn/event drain ended; persistence is outside the turn.

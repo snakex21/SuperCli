@@ -106,10 +106,10 @@ func (a *AgentTool) execute(ctx context.Context, args json.RawMessage) (tools.Re
 	// remain binding. Pin them now, including for detached background runs.
 	system, instructions, instructionsForRun := a.workerInstructions(ctx, spec.System)
 
-	// Step budget: custom specs may set their own ceiling. Built-in workers
-	// leave it unset so an explicit task_max_steps applies uniformly; with no
-	// explicit worker limit, use the same high runaway safety net as the main
-	// loop. Repeat/cycle detection remains the normal way a broken loop stops.
+	// Step budget: custom specs may set their own. Built-in workers leave it
+	// unset so an optional task_max_steps applies uniformly; with none, only
+	// the internal crash-safety backstop applies (run_budget.go). Loop
+	// detection is how a broken run stops; a budget only pauses it.
 	maxSteps := spec.MaxSteps
 	if maxSteps <= 0 {
 		maxSteps = a.MaxSteps
@@ -320,7 +320,7 @@ func (a *AgentTool) execute(ctx context.Context, args json.RawMessage) (tools.Re
 	// = this is a no-op and the worker report returns exactly as before.
 	// A read-only advisor call (Task B) never enters the ladder: it makes no
 	// changes to sieve or diff, so there is nothing to verify.
-	if a.draftVerifyEnabled() && !ar.Advise {
+	if a.draftVerifyEnabled() && !ar.Advise && !workerPaused(handoff.snapshot.Status) {
 		handoff = a.runDraftVerify(childCtx, w, ar, workerPrompt, handoff, maxSteps)
 	}
 	a.emitPreparedWorkerNotification(handoff)

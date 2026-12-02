@@ -127,22 +127,23 @@ func TestTask_WorkerCannotNest(t *testing.T) {
 	}
 }
 
-// TestTask_TokenBudgetStopsWorker: with a tiny MaxTokens the worker stops
-// after the first turn and returns a partial report with a failed status.
-func TestTask_TokenBudgetStopsWorker(t *testing.T) {
+// TestTask_TokenBudgetPausesWorker: with a tiny MaxTokens the worker stops
+// after the first turn and returns its partial report, paused (a budget is
+// not a failure) and resumable.
+func TestTask_TokenBudgetPausesWorker(t *testing.T) {
 	reg := NewSubAgentRegistry()
 	MustRegisterAll(reg, BuiltinSubAgents())
 	at, _ := NewAgentTool(reg, nil, newTestBaseRegistry(), &stubReplyProvider{name: "t"}, nil, passthroughFactory("partial answer", nil, nil))
 	at.MaxTokens = 1 // any turn (5 in / 3 out) blows the cap
 
 	res, _ := at.execute(context.Background(), json.RawMessage(`{"prompt":"work forever"}`))
-	if res.Err == nil {
-		t.Fatal("expected a budget error")
+	if res.Err != nil {
+		t.Fatalf("a budget pause is not a failure: %v", res.Err)
 	}
-	if !strings.Contains(res.Text, "<status>failed</status>") {
-		t.Errorf("expected failed status, got: %q", res.Text)
+	if !strings.Contains(res.Text, "<status>paused</status>") {
+		t.Errorf("expected paused status, got: %q", res.Text)
 	}
-	if !strings.Contains(res.Text, "token budget exceeded") {
+	if !strings.Contains(res.Text, "token budget of 1 tokens") || !strings.Contains(res.Text, "send_message") {
 		t.Errorf("expected budget reason in summary, got: %q", res.Text)
 	}
 	if !strings.Contains(res.Text, "partial answer") {

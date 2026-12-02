@@ -305,8 +305,8 @@ func mergeToml(dst *TomlConfig, src TomlConfig) {
 }
 
 // MaxStepsOr returns the configured max_steps when positive, otherwise def —
-// the caller's built-in runaway safety net (agent.DefaultMaxSteps on every
-// surface). This keeps the documented `max_steps` knob honoured while an
+// the caller's internal crash-safety backstop (agent.DefaultMaxSteps on
+// every surface). This keeps the documented `max_steps` knob honoured while an
 // empty config gets the shared default.
 // CompletionCheckOr returns completion_check when set, otherwise def.
 func (t TomlConfig) CompletionCheckOr(def bool) bool {

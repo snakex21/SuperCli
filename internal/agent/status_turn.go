@@ -271,10 +271,18 @@ func (l *Loop) wakeResumeRefusal(tc llm.ToolCall) string {
 		return ""
 	}
 	var status, lastError string
+	if action == "stop" {
+		// A paused worker (budget, suspected loop) is not running: stopping
+		// it is one of the coordinator's decisions on its report, also in an
+		// automatic turn (loop_escalation.go).
+		if st, _ := l.workerStatusOf(target); workerPaused(st) {
+			return ""
+		}
+	}
 	if action == "resume" {
 		status, lastError = l.workerStatusOf(target)
 		switch status {
-		case "failed", "stopped", WorkerStatusInterrupted:
+		case "failed", "stopped", WorkerStatusInterrupted, WorkerStatusPaused, WorkerStatusPausedLoop:
 		default:
 			return "" // continuing a finished worker is ordinary delegation
 		}

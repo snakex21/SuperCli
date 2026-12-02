@@ -433,7 +433,7 @@ max_credits_per_session = 0
 max_credits_per_day = 0
 no_color = false
 provider = "openai"
-max_steps = 0     # 0 = built-in runaway safety net (300); not a work budget
+max_steps = 0     # 0 = no step budget (internal 10,000-step backstop only); >0 pauses the turn there
 debug = false
 
 [[providers]]

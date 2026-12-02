@@ -34,14 +34,18 @@ func TestRunWorkerLoop_RetainsFailedRunAccountingAndStripsThinking(t *testing.T)
 	}
 	worker := &Worker{ID: "worker-1", Agent: "code", Loop: loop}
 
+	// The step budget pauses the worker: a report, not a failure.
 	result, runErr := runWorkerLoop(context.Background(), worker, "do it")
-	if runErr == nil || !strings.Contains(runErr.Error(), "max steps") {
-		t.Fatalf("run error = %v, want max steps", runErr)
+	if runErr != nil || !strings.Contains(result, "paused at the step budget of 2 steps") {
+		t.Fatalf("run = %q / %v, want the step budget pause", result, runErr)
 	}
-	if result != "" || strings.Contains(result, "<thinking>") {
-		t.Fatalf("failed worker leaked reasoning as result: %q", result)
+	if strings.Contains(result, "<thinking>") || strings.Contains(result, "probing paths") {
+		t.Fatalf("paused worker leaked reasoning as result: %q", result)
 	}
 	snapshot := worker.Snapshot()
+	if snapshot.Status != WorkerStatusPaused {
+		t.Fatalf("status = %q, want paused", snapshot.Status)
+	}
 	if snapshot.Steps != 2 || snapshot.TokensIn != 6 || snapshot.TokensOut != 4 {
 		t.Fatalf("worker accounting = %+v", snapshot)
 	}

@@ -80,8 +80,9 @@ func knobDefs() []knobDef {
 		{"prune_protect_tokens", "recent tool-result tokens protected from pruning; 0 = default", knobInt, true},
 		{"memory", "persistent memory: briefing and recall in the prompt, remember/recall tools and automatic saves; off keeps stored memory untouched", knobTri, false},
 		{"memory_briefing_tokens", "hard token budget for the session-start memory briefing", knobInt, true},
-		{"task_max_steps", "cap on model turns a delegated worker may take", knobInt, true},
-		{"task_max_tokens", "cap on a delegated worker's total token spend", knobInt, true},
+		{"task_max_steps", "optional step budget of one worker run; empty = off (no step cap, loops are detected instead); reaching it pauses the worker, it can be continued", knobInt, true},
+		{"task_max_minutes", "optional time budget of one worker run in minutes; empty = off; reaching it pauses the worker, it can be continued", knobInt, true},
+		{"task_max_tokens", "optional token budget of a worker; empty = off; reaching it pauses the worker, a resume grants a new budget", knobInt, true},
 		{"max_parallel_agents", "how many delegated workers may run at the same time; empty = default 6, 0 or unlimited = no limit. High values multiply cost and provider rate limits (HTTP 429); a local LM Studio server answers one request at a time", knobText, true},
 		{"background_wake_delegate", "automatically assign next planned tasks when a worker slot frees up; never repeats a failed, interrupted or stopped worker and never resumes a stopped one; default on", knobTri, true},
 		{"background_wake_max_auto", "automatic wake-ups for finished background agents in a row that made no progress (no new worker, file change, command or goal update) before reports wait for you; a turn with progress resets the count; 0 = default 20", knobInt, true},
@@ -219,7 +220,9 @@ func knobValue(c *config.TomlConfig, key string) (value, source, raw string) {
 	case "memory_briefing_tokens":
 		return intKnob(c.MemoryBriefingTokens, "700/300 by tier")
 	case "task_max_steps":
-		return intKnob(c.TaskMaxSteps, "spec or 10")
+		return intKnob(c.TaskMaxSteps, "off")
+	case "task_max_minutes":
+		return intKnob(c.TaskMaxMinutes, "off")
 	case "task_max_tokens":
 		return intKnob(int(c.TaskMaxTokens), "no cap")
 	case "max_parallel_agents":

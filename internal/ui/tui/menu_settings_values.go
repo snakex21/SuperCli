@@ -154,6 +154,8 @@ func settingResetKey(c *config.TomlConfig, key string) {
 		c.PruneProtectTokens = 0
 	case "task_max_steps":
 		c.TaskMaxSteps = 0
+	case "task_max_minutes":
+		c.TaskMaxMinutes = 0
 	case "max_parallel_agents":
 		c.MaxParallelAgents = nil
 	case "max_parallel_agents_per_provider":
@@ -290,7 +292,9 @@ func (m Model) settingValueSource(r settingRow, c *config.TomlConfig) (value, so
 	case "prune_protect_tokens":
 		return m.intDisplay(c.PruneProtectTokens, m.tr("tui.setting_value.98f9ec1cd2"))
 	case "task_max_steps":
-		return m.intDisplay(c.TaskMaxSteps, m.tr("tui.setting_value.c5d9c16664"))
+		return m.intDisplay(c.TaskMaxSteps, m.tr("tui.setting_value.5b63281580"))
+	case "task_max_minutes":
+		return m.intDisplay(c.TaskMaxMinutes, m.tr("tui.setting_value.5b63281580"))
 	case "max_parallel_agents":
 		if c.MaxParallelAgents == nil || *c.MaxParallelAgents < 0 {
 			return m.tr("tui.setting_value.1a9561da73") + strconv.Itoa(config.DefaultMaxParallelAgents) + ")", "default"

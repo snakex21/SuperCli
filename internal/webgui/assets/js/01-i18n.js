@@ -198,6 +198,12 @@ var SYSTEM_TEXTS = [
   { key: "notice.steeringRejected", re: /^\[Steering \S* rejected: [^\]]*\]\nUndelivered instruction: "([\s\S]*)"$/, args: ["text"], detail: 0 },
   { key: "error.loopUnchanged", re: /^agent: stopped — the last (\d+) consecutive tool rounds returned only previously observed successful results/, args: ["n"] },
   { key: "error.loopSource", re: /^agent: stopped — the last (\d+) source-reading rounds only revisited unchanged lines/, args: ["n"] },
+  // Keep in sync with agent.BudgetError and agent.LoopError (run_budget.go,
+  // loop_window.go): a budget pauses, it is not a failure.
+  { key: "task.budgetSteps", re: /^agent: paused at the (?:internal safety backstop|step budget) of (\d+) steps[\s\S]*$/, args: ["n"], detail: 0 },
+  { key: "task.budgetTokens", re: /^agent: paused at the token budget of (\d+) tokens[\s\S]*$/, args: ["n"], detail: 0 },
+  { key: "task.budgetTime", re: /^agent: paused at the time budget of (\d+) minutes[\s\S]*$/, args: ["min"], detail: 0 },
+  { key: "error.loopWindow", re: /^agent: stopped — loop: ([\s\S]*?)\. The work so far is kept in this conversation$/, args: ["what"], detail: 0 },
   { key: "error.loopFailure", re: /^agent: stopped — the same tool call failed (\d+) consecutive times/, args: ["n"] },
 ];
 // systemTextDetail returns the raw technical part of a known backend text

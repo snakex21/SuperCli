@@ -19,6 +19,16 @@ import (
 const serverTruncatedReason = "server-truncated"
 
 func (l *Loop) maybeAutoCompact(ctx context.Context, out chan<- Event, reason string) error {
+	if err := l.maybeAutoCompactHistory(ctx, out, reason); err != nil {
+		return err
+	}
+	// One very long turn (a worker with no step cap) cannot be helped by
+	// compacting older turns: compact the oldest steps of the running turn
+	// itself once it no longer fits (running_turn_compact.go).
+	return l.maybeCompactRunningTurn(ctx, out)
+}
+
+func (l *Loop) maybeAutoCompactHistory(ctx context.Context, out chan<- Event, reason string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}

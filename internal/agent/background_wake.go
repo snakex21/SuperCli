@@ -518,6 +518,10 @@ const wakeReportOnlyHint = "[automatic wake-up — not user input] Background ag
 	"Tell the user the outcome concisely: what finished, what failed or needs review, what remains. " +
 	"This turn cannot start or stop workers and cannot resume workers that failed, finished or were stopped by the user; propose the next step and wait for the user's decision. " +
 	"A worker interrupted because the app or the computer stopped while it worked (status interrupted, runner ended without a final report) may be resumed with send_message to finish the task the user ordered. " +
+	"So may a worker paused at its budget (status paused); a pause is not a failure. " +
+	"A worker paused on a suspected loop (status paused, its report starts with the evidence: what repeated, its last actions, files changed, its progress file) waits for your decision: " +
+	"resume it with send_message and concrete guidance, resume it as is if it was a false positive, stop it with task_stop, or report to the user and reassign the task; " +
+	"after 2 such resumes of one task, report to the user instead of resuming. " +
 	"A report shown only as a preview can be read in full with read_output using its handle."
 
 func (l *Loop) prepareWakeRoute() {

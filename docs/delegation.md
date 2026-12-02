@@ -23,11 +23,25 @@ with a short system prompt and a tool allowlist (builtin.go).
   `task`/`send_message`/`task_stop` from every worker registry, including
   the inherit-everything case — a worker can never spawn a worker, no
   matter what a spec says.
-- **Step safety net**: custom-spec value, else config `task_max_steps`, else
-  the shared 300-step runaway ceiling. Builtin workers do not carry small
-  6/8/12-step work budgets; repeat/cycle detection stops real loops.
-- **Token budget**: config `task_max_tokens` stops the child loop
-  mid-flight; the partial report still returns (failed status).
+- **No step cap.** A worker runs until its task is done, it is stopped, or
+  the loop detectors find it is not progressing (the same call with the same
+  arguments and result, the same error, no file change over a relative
+  window; `loop_window.go`, `loop_reflect.go`). A suspected loop does not
+  stop the worker: it is paused (`paused_loop`, "paused - possible loop, the
+  coordinator is checking") with its context, and its report gives the
+  coordinator the evidence (what repeated, last actions, files changed, its
+  progress file). That report starts an automatic turn; the coordinator
+  resumes it with guidance or as is, stops it, or reports to the user. An
+  automatic turn may resume it at most 2 times per task.
+- **Optional budgets, off by default**: `task_max_steps` (steps of one run),
+  `task_max_minutes` (time of one run), `task_max_tokens` (tokens; a resume
+  grants a new budget). Reaching one pauses the worker (`paused`, "paused -
+  budget"), not a failure; an automatic turn may continue it (at most 2 times
+  per pause). Only an internal backstop of 10,000 steps per run remains,
+  treated like a budget; normal work never reaches it.
+- **Long turns** do not overflow the context: when one running turn no
+  longer fits, its oldest steps are summarized (the task message and the
+  newest steps stay verbatim; `running_turn_compact.go`).
 - **Timeout**: `TimeoutPerStep × MaxSteps` (30 s/step default), additionally
   bounded by cancellation of the parent task.
 

@@ -574,6 +574,15 @@ func (l *Loop) runStep(
 			*reflectionProgress = adaptiveReflectionProgress{}
 		}
 	}
+	if interjections > 0 {
+		l.loopWin.reset()
+	}
+	l.loopWin.observe(toolCalls, toolOutcomes, toolResultTexts(l.Messages, toolCalls), l.runMutations.Load())
+	if what := l.loopWin.verdict(); what != "" {
+		l.statsEndStep(stepStart)
+		out <- ErrorEvent{Err: &LoopError{What: what}, Usage: *totalUsage, Steps: step + 1}
+		return stepAbort
+	}
 	warnInjected := false
 	if warn := l.noteSleepPolling(toolCalls); warn != "" {
 		msg := llm.Message{Role: llm.RoleSystem, Content: warn}
@@ -600,7 +609,7 @@ func (l *Loop) runStep(
 			// different reads. Retain the partial work without claiming Done.
 			l.statsEndStep(stepStart)
 			out <- ErrorEvent{
-				Err:   fmt.Errorf("%s", repeatProg.repeatAbortText()),
+				Err:   &LoopError{Text: repeatProg.repeatAbortText()},
 				Usage: *totalUsage,
 				Steps: step + 1,
 			}

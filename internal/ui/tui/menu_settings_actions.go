@@ -164,6 +164,8 @@ func (m Model) settingsCommitInt() (tea.Model, tea.Cmd) {
 			c.PruneProtectTokens = n
 		case "task_max_steps":
 			c.TaskMaxSteps = n
+		case "task_max_minutes":
+			c.TaskMaxMinutes = n
 		case "task_max_tokens":
 			c.TaskMaxTokens = int64(n)
 		case "fallback_cooldown_seconds":

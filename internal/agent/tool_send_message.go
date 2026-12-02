@@ -230,6 +230,16 @@ func runWorkerInvocationHeld(ctx context.Context, w *Worker, prompt string, work
 		before = w.reviewSnapshot(ctx, w)
 	}
 	text, err := runWorkerLoopLocked(ctx, w, prompt, workers)
+	if be, ok := AsBudget(err); ok && w.status() == WorkerStatusPaused {
+		// A budget pause is a report, not a failure: the coordinator (also
+		// in an automatic turn) may continue it (run_budget.go).
+		text, err = pausedWorkerReport(w.ID, text, be), nil
+	} else if le, ok := AsLoop(err); ok && w.status() == WorkerStatusPausedLoop {
+		// A suspected loop goes to the coordinator with its evidence; the
+		// report starts an automatic turn (loop_escalation.go).
+		text, err = loopEscalationReport(w, text, le), nil
+		w.setState(func(w *Worker) { w.LastResult = text })
+	}
 	// A run that says "done" is checked against cheap facts (any file
 	// change? the project's verify command?) while runMu is still held, so
 	// the handoff below carries the verdict.
@@ -275,6 +285,7 @@ func observedWorkerActivity(kind, callID string, call ToolCallEvent) WorkerActiv
 
 // Caller owns runMu through cancellation cleanup and handoff capture.
 func runWorkerLoopLocked(ctx context.Context, w *Worker, prompt string, workers *WorkerRegistry) (string, error) {
+	prevError := w.Snapshot().LastError
 	scope := "worker:" + w.ID
 	if w.Loop != nil && w.Loop.runID != "" {
 		scope += ":" + w.Loop.runID
@@ -394,7 +405,19 @@ func runWorkerLoopLocked(ctx context.Context, w *Worker, prompt string, workers 
 		w.Loop.stepUsageObserver = nil
 		w.setState(func(w *Worker) { w.runTokensIn, w.runTokensOut, w.runSteps = 0, 0, 0 })
 	}()
-	events, err := w.Loop.Run(runCtx, prompt)
+	// Optional time budget of one run (task_max_minutes, off by default):
+	// reaching it pauses the worker, it is not a failure (run_budget.go).
+	loopCtx := runCtx
+	if d := WorkerTimeBudget(); d > 0 {
+		var cancelBudget context.CancelFunc
+		loopCtx, cancelBudget = context.WithTimeoutCause(runCtx, d, &BudgetError{Kind: "time", Limit: int64(max(d/time.Minute, 1))})
+		defer cancelBudget()
+	}
+	// A resume after a token-budget pause grants a new budget.
+	if budget, ok := w.Loop.creditTracker.(*tokenBudget); ok && strings.HasPrefix(prevError, "agent: paused at the token budget") {
+		budget.reset()
+	}
+	events, err := w.Loop.Run(loopCtx, prompt)
 	if err != nil {
 		stopped := w.clearCancel()
 		if stopped {
@@ -571,6 +594,9 @@ func runWorkerLoopLocked(ctx context.Context, w *Worker, prompt string, workers 
 	if stall := watchdog.err(); stall != nil && !stopped {
 		runErr = stall
 	}
+	if be, ok := context.Cause(loopCtx).(*BudgetError); ok && runErr != nil && !stopped {
+		runErr = be
+	}
 	result := strings.TrimSpace(stripThinking(text.String()))
 	if len(rejectedSteering) > 0 {
 		result += "\n[Steering delivery: " + strings.Join(rejectedSteering, "; ") + "]"
@@ -579,18 +605,35 @@ func runWorkerLoopLocked(ctx context.Context, w *Worker, prompt string, workers 
 		if stopped {
 			runErr = fmt.Errorf("worker %s stopped by request", w.ID)
 		}
+		lastError := runErr.Error()
+		_, atBudget := AsBudget(runErr)
+		atBudget = atBudget && !stopped
+		_, looping := AsLoop(runErr)
+		looping = looping && !stopped
+		if looping {
+			lastError = loopPausePrefix + strings.TrimPrefix(lastError, "agent: ")
+		}
 		w.setState(func(w *Worker) {
 			w.Status = "failed"
 			if IsNetworkStop(runErr) {
 				// The network stayed away: resumable, not a failed task.
 				w.Status = WorkerStatusInterrupted
 			}
+			if atBudget {
+				// A budget or the backstop, not a failure (run_budget.go).
+				w.Status = WorkerStatusPaused
+			}
+			if looping {
+				// A suspected loop waits for the coordinator
+				// (loop_escalation.go).
+				w.Status = WorkerStatusPausedLoop
+			}
 			if stopped {
 				w.Status = "stopped"
 			}
 			w.UpdatedAt = time.Now()
 			w.LastResult = result
-			w.LastError = runErr.Error()
+			w.LastError = lastError
 			noteUsageLimit(workerRunModel(w), runErr, time.Now())
 			if len(rejectedSteering) > 0 {
 				w.LastError += "; " + strings.Join(rejectedSteering, "; ")
@@ -716,7 +759,7 @@ func workerSummaryFromSnapshot(s Snapshot) string {
 	}
 	if s.LastError != "" {
 		summary += ": " + s.LastError
-		if strings.Contains(strings.ToLower(s.LastError), "max steps") {
+		if strings.Contains(strings.ToLower(s.LastError), "max steps") || strings.HasPrefix(s.LastError, "agent: paused at") {
 			summary += fmt.Sprintf("; continue this worker with send_message to %s instead of starting over", s.ID)
 		}
 	}

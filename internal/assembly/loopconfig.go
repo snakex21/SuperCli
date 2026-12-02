@@ -87,8 +87,8 @@ func BuildLoopConfig(s LoopSpec) agent.LoopConfig {
 		UserInstructionsForRun: s.UserInstructionsForRun,
 		LiveContextBlocks:      s.LiveContextBlocks,
 		RefreshContextWindow:   s.RefreshContextWindow,
-		// One shared runaway safety net (agent.DefaultMaxSteps) on every
-		// surface; an explicit max_steps in config.toml stays a strict cap.
+		// No step budget by default: only the internal crash-safety backstop
+		// (agent.DefaultMaxSteps); an explicit max_steps is a user budget.
 		MaxSteps:        s.Toml.MaxStepsOr(agent.DefaultMaxSteps),
 		InitialMessages: s.InitialMessages,
 		EnableNavigator: s.Profile.EnableNavigator,

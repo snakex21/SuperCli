@@ -191,7 +191,7 @@ func (a *AgentTool) repeatedBrief(ctx context.Context, agentName, prompt string)
 		}
 		exact := strings.Join(strings.Fields(desc), " ") == strings.Join(strings.Fields(prompt), " ")
 		switch status {
-		case "failed", "stopped", WorkerStatusInterrupted:
+		case "failed", "stopped", WorkerStatusInterrupted, WorkerStatusPaused, WorkerStatusPausedLoop:
 			if sameTask(desc, prompt) {
 				return fmt.Sprintf("refused: this automatic turn (no user message) would repeat %s's task (%s). Failed or stopped tasks are not delegated again automatically: report its outcome and let the user decide; the user resumes it with the Resume button or a message naming it.", id, status)
 			}

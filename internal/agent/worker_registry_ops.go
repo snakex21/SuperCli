@@ -311,6 +311,17 @@ func (r *WorkerRegistry) Stop(id string) error {
 		return fmt.Errorf("unknown worker %q", id)
 	}
 	if !w.Stop() {
+		if workerPaused(w.status()) && w.runMu.TryLock() {
+			// A paused worker has no run to cancel: the decision to stop it
+			// is saved as its final state (loop_escalation.go).
+			w.setState(func(w *Worker) {
+				w.Status, w.UpdatedAt = "stopped", time.Now()
+				w.LastError = "stopped by the coordinator while paused: " + w.LastError
+			})
+			r.persist(w)
+			w.runMu.Unlock()
+			return nil
+		}
 		return fmt.Errorf("worker %s is not running (status: %s)", id, w.status())
 	}
 	return nil

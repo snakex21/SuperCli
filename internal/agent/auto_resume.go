@@ -133,7 +133,8 @@ func (l *Loop) autoResumeGranted() bool {
 // it (and records it), otherwise the refusal text. handled is false when the
 // grant does not apply at all (the usual refusal follows).
 func (l *Loop) autoResumeRefusal(target, status, lastError string) (refusal string, handled bool) {
-	if !l.autoResumeGranted() {
+	if workerPaused(status) || !l.autoResumeGranted() {
+		// A step-limit pause has its own rule (interrupted_resume.go).
 		return "", false
 	}
 	reason := autoResumeReason(status, lastError)

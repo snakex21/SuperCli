@@ -45,27 +45,43 @@ func interruptedExternally(status, lastError string) bool {
 // interruptedResumeRefusal decides an automatic turn's resume of an
 // externally interrupted worker: "" allows it (and records it), else the
 // refusal. handled is false for any other worker.
+//
+// A worker paused at a budget or the internal step backstop (run_budget.go)
+// is resumable the same way, within the same cap: it has not finished the
+// task the user ordered either.
 func (l *Loop) interruptedResumeRefusal(target, status, lastError string) (string, bool) {
-	if !interruptedExternally(status, lastError) {
+	paused := workerPaused(status)
+	if !paused && !interruptedExternally(status, lastError) {
 		return "", false
 	}
 	now := autoResumeNow()
 	sum := sha256.Sum256([]byte(lastError))
-	window := fmt.Sprintf("interrupted:%s:%x", now.Format("2006-01-02"), sum[:4])
+	kind := "interrupted"
+	if paused {
+		kind = "budget"
+	}
+	window := fmt.Sprintf("%s:%s:%x", kind, now.Format("2006-01-02"), sum[:4])
+	limit := MaxInterruptedResumes
+	loop := status == WorkerStatusPausedLoop
+	if loop {
+		// Per task, whatever the evidence: the coordinator and the worker
+		// must not ping-pong (loop_escalation.go).
+		window, limit = "loop", MaxLoopResumes
+	}
 	var count int
 	ok := true
 	if store, sid := l.autoResumeStore, sessionIDOf(l); store != nil && sid != "" {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
 		var err error
-		count, ok, err = store.TakeAutoResume(ctx, sid, target, window, MaxInterruptedResumes)
+		count, ok, err = store.TakeAutoResume(ctx, sid, target, window, limit)
 		if err != nil {
 			return fmt.Sprintf("refused: the automatic resume of %s could not be recorded (%v); let the user resume it.", target, err), true
 		}
 	} else {
 		key := sessionIDOf(l) + "|" + target + "|" + window
 		interruptedResumes.Lock()
-		if interruptedResumes.n[key] >= MaxInterruptedResumes {
+		if interruptedResumes.n[key] >= limit {
 			ok = false
 		} else {
 			interruptedResumes.n[key]++
@@ -73,11 +89,26 @@ func (l *Loop) interruptedResumeRefusal(target, status, lastError string) (strin
 		count = interruptedResumes.n[key]
 		interruptedResumes.Unlock()
 	}
+	if !ok && loop {
+		return fmt.Sprintf("refused: %s was already resumed automatically %d times after suspected loops (limit %d per task). "+
+			"Do not resume it again in an automatic turn: report to the user what repeated and what it finished; stop it with task_stop if it is no use. "+
+			"The user decides with the Resume button or by naming the worker.", target, MaxLoopResumes, MaxLoopResumes), true
+	}
+	if !ok && paused {
+		return fmt.Sprintf("refused: %s was already resumed automatically %d times after this budget pause (limit %d). "+
+			"Report how far it got; the user decides with the Resume button or by naming the worker.", target, MaxInterruptedResumes, MaxInterruptedResumes), true
+	}
 	if !ok {
 		return fmt.Sprintf("refused: %s was already resumed automatically %d times after this interruption (limit %d); it may be crashing. "+
 			"Report it; the user decides with the Resume button or by naming the worker.", target, MaxInterruptedResumes, MaxInterruptedResumes), true
 	}
 	text := fmt.Sprintf("auto-resume: %s resumed automatically after an interruption (the app or the computer stopped while it worked), %d/%d", target, count, MaxInterruptedResumes)
+	if paused {
+		text = fmt.Sprintf("auto-resume: %s resumed automatically after pausing at its budget, %d/%d", target, count, MaxInterruptedResumes)
+	}
+	if loop {
+		text = fmt.Sprintf("auto-resume: %s resumed by the coordinator after a suspected loop, %d/%d", target, count, MaxLoopResumes)
+	}
 	log.Printf("%s (session %s)", text, sessionIDOf(l))
 	l.persistNotify(text)
 	return "", true

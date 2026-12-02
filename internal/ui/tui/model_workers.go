@@ -149,6 +149,11 @@ func (m Model) workerPanelLines() []string {
 			state, icon, style = m.tr("tui.model_workers.5d28a90f44"), "×", m.palette.Error
 		case "stopped":
 			state, icon, style = m.tr("tui.model_workers.8322e87d24"), "–", m.palette.InputHint
+		case "paused":
+			// A budget pause is not a failure: neutral, resumable.
+			state, icon, style = m.tr("tui.model_workers.paused_budget"), "⏸", m.palette.InputHint
+		case "paused_loop":
+			state, icon, style = m.tr("tui.model_workers.paused_loop"), "⏸", m.palette.InputHint
 		}
 		line := fmt.Sprintf("%s %s · %s · %s", icon, workerDisplayName(w.id, m.language), w.agent, state)
 		if w.activity != "" {

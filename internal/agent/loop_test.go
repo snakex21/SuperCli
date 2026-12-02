@@ -812,8 +812,8 @@ func TestLoop_MaxStepsEmitsError(t *testing.T) {
 	if !ok {
 		t.Fatalf("last = %#v, want ErrorEvent", last)
 	}
-	if !contains(errEv.Err.Error(), "max steps") {
-		t.Fatalf("err = %v, want max steps", errEv.Err)
+	if be, ok := AsBudget(errEv.Err); !ok || be.Kind != "steps" || be.Limit != 5 || be.Backstop || !contains(errEv.Err.Error(), "step budget of 5 steps") {
+		t.Fatalf("err = %v, want the step budget pause", errEv.Err)
 	}
 	if errEv.Steps != 5 || errEv.Usage.Input != 10 || errEv.Usage.Output != 5 {
 		t.Fatalf("partial accounting = steps:%d usage:%+v, want 5 steps and 10/5 tokens", errEv.Steps, errEv.Usage)

@@ -139,7 +139,7 @@ LiveContextForRun: nil
 LiveContextBlocks: set
 RefreshContextWindow: nil
 UserDownloadsDir: set
-MaxSteps: 300
+MaxSteps: 10000
 InitialMessages: nil
 KeepThinking: false
 EnableNavigator: true

@@ -2,7 +2,6 @@ package agent
 
 import (
 	"context"
-	"fmt"
 	"sync"
 )
 
@@ -38,7 +37,8 @@ func (b *tokenBudget) Record(_ context.Context, in, out int64, _ string) error {
 	total := b.used
 	b.mu.Unlock()
 	if b.limit > 0 && total > b.limit {
-		return fmt.Errorf("worker token budget exceeded (%d > %d)", total, b.limit)
+		// A budget, not a failure: the worker is paused (run_budget.go).
+		return &BudgetError{Kind: "tokens", Limit: b.limit}
 	}
 	return nil
 }
@@ -55,4 +55,11 @@ func (b *tokenBudget) Used() (session, daily int64) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return b.used, b.used
+}
+
+// reset starts a new budget (a resume after a budget pause).
+func (b *tokenBudget) reset() {
+	b.mu.Lock()
+	b.used = 0
+	b.mu.Unlock()
 }

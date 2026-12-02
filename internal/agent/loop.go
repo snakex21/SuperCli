@@ -414,6 +414,8 @@ type Loop struct {
 	// runMutations counts successful, non-inert file mutations of the
 	// current run (a worker's "done" with none of them needs review).
 	runMutations atomic.Int64
+	// loopWin is the relative-window loop detector (loop_window.go).
+	loopWin loopWindow
 	// workerStatusSource lists this conversation's workers for a status
 	// turn. Bound by NewAgentTool; nil without delegation.
 	workerStatusSource func() []Snapshot
@@ -657,10 +659,11 @@ type LoopConfig struct {
 	// Workers leave it nil: generated task text must never grant filesystem access.
 	// A worker can still inherit a grant from its parent's authorized run context.
 	UserDownloadsDir func() (string, error)
-	// MaxSteps is the runaway safety net: how many model calls one Run may
-	// make before the loop stops. It is NOT a work budget — a healthy long
-	// task must never reach it. Zero means DefaultMaxSteps. Negative means
-	// no cap (dangerous).
+	// MaxSteps is how many model calls one Run may make. Zero means
+	// DefaultMaxSteps, the internal crash-safety backstop that normal work
+	// never reaches; a positive value is a user budget. Reaching either
+	// pauses the run (BudgetError), it is not a failure. Negative means no
+	// limit at all (dangerous).
 	MaxSteps int
 	// InitialMessages seeds the conversation. Used for tests and
 	// for resuming a session. The session writer, if any, is
@@ -1217,6 +1220,7 @@ func (l *Loop) run(ctx context.Context, prompt string, out chan<- Event) {
 	l.identicalFails = identicalFailureGate{}
 	l.identicalWrites = identicalSuccessGate{}
 	l.runMutations.Store(0)
+	l.loopWin.reset()
 	// F11: reset the policy's per-Run "drafted" set
 	// at the start of every Run so a ModeBalanced
 	// "draft once" rule applies to THIS Run, not to
@@ -1234,11 +1238,10 @@ func (l *Loop) run(ctx context.Context, prompt string, out chan<- Event) {
 			return
 		}
 	}
+	// Only an explicit step budget or the internal backstop ends here: a
+	// pause, not a failure (run_budget.go).
 	out <- ErrorEvent{
-		Err: fmt.Errorf("agent: max steps safety net (%d) tripped in a single turn — the work so far is kept in this "+
-			"conversation. This ceiling is a runaway guard, not a work budget; change it with max_steps in "+
-			"config.toml (current: %d)",
-			stepLimit, stepLimit),
+		Err:   stepBudgetError(stepLimit),
 		Usage: totalUsage,
 		Steps: stepLimit,
 	}

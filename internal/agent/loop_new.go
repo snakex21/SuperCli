@@ -38,12 +38,13 @@ func newRunID() string {
 
 // NewLoop returns a configured Loop. Provider and Registry are
 // required; an error is returned if either is nil.
-// DefaultMaxSteps is the built-in runaway safety net for one Run, shared by
-// every surface (TUI, WebGUI, batch). It is deliberately far above anything a
-// real task needs: the old 25-step ceiling was a work budget, and it ended the
-// turn mid-task and made the user type "continue". Real loops are caught by
-// repeatProgress, not by this number.
-const DefaultMaxSteps = 300
+// DefaultMaxSteps is the step limit of one Run when nothing stricter is set:
+// the internal crash-safety backstop (run_budget.go), never reached in normal
+// work. There is no fixed work budget in steps: a run ends when its task is
+// done, when it is stopped, or when the loop detectors (loop_reflect.go,
+// loop_window.go) find it is not progressing. An explicit max_steps or
+// task_max_steps is a user budget; reaching either pauses the run.
+const DefaultMaxSteps = HardStepBackstop
 
 func NewLoop(cfg LoopConfig) (*Loop, error) {
 	if cfg.Provider == nil {
