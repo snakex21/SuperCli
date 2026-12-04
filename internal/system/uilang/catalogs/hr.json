@@ -1152,6 +1152,8 @@
   "tui.setting_loop_error_share_percent.desc": "Prozor bez promjene datoteka u kojem ista pogreška čini barem toliki postotak koraka smatra se petljom. 0 = zadano (50).",
   "tui.setting_auto_stop_per_day.label": "Automatska zaustavljanja po agentu dnevno",
   "tui.setting_auto_stop_per_day.desc": "Automatski potez smije zaustaviti pomoćnog agenta koji radi samo kad to podupire upozorenje nadzora ili otkrivanja petlje, i to najviše toliko puta po agentu dnevno. 0 = zadano (1).",
+  "tui.setting_auto_resume_failed_per_day.label": "Automatski nastavci nakon pogreške po radniku dnevno",
+  "tui.setting_auto_resume_failed_per_day.desc": "Automatski krug smije nastaviti radnika koji je završio pogreškom najviše ovoliko puta po radniku dnevno. Dobiva informaciju zašto je radnik završio (prekinuta veza, pogreška poslužitelja ili neuspjeli zadatak) i sam odlučuje. 0 = zadano (2).",
   "tui.setting_bench_slot_wait_minutes.label": "Mjesto za mjerenje: najdulje čekanje (min)",
   "tui.setting_bench_slot_wait_minutes.desc": "Koliko dugo preuzimanje mjesta za mjerenje – ili build ili test drugog pomoćnog agenta dok je mjesto zauzeto – čeka prije nego što se vrati s položajem u redu i očekivanim čekanjem, kako bi agent u međuvremenu mogao raditi nešto drugo. 0 = zadano (5).",
   "tui.setting_bench_slot_idle_minutes.label": "Mjesto za mjerenje: oslobađanje pri neaktivnosti (min)",

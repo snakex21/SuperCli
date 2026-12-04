@@ -129,7 +129,8 @@ func NewOpenAI(cfg OpenAIConfig) (*OpenAIProvider, error) {
 		} else {
 			transport := http.DefaultTransport.(*http.Transport).Clone()
 			transport.DialContext = (&net.Dialer{Timeout: cfg.ConnectTimeout, KeepAlive: 30 * time.Second}).DialContext
-			transport.ResponseHeaderTimeout = 0                 // bounded per request below so custom clients behave the same
+			transport.ResponseHeaderTimeout = 0 // bounded per request below so custom clients behave the same
+			withConnectionHealthCheck(transport)
 			cfg.HTTPClient = &http.Client{Transport: transport} // no Client.Timeout: streaming body must not be capped
 		}
 	}

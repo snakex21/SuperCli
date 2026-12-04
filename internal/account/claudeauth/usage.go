@@ -11,6 +11,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"supercli/internal/account/authnet"
 	"supercli/internal/system/atomicfile"
 	"time"
 )
@@ -152,7 +153,7 @@ func (m *Manager) RefreshUsage(ctx context.Context) (*UsageSnapshot, error) {
 		req.Header.Set("Accept", "application/json")
 		resp, err := m.opts.HTTPClient.Do(req)
 		if err != nil {
-			return nil, fmt.Errorf("Claude subscription usage unavailable")
+			return nil, authnet.FromTransport(ctx, "Claude", "the subscription usage could not be read", err)
 		}
 		b, readErr := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 		resp.Body.Close()

@@ -53,33 +53,50 @@ var autoResumeWorkers = map[string][2]string{
 	"worker-7": {"failed", "http 503: overloaded_error"},
 }
 
-// Off by default: with no setting and no grant an automatic turn resumes
-// nothing, as before.
+// The grant is off by default: its own path (auto_resume_per_day) is not
+// used. A worker that ended with an error is then the coordinator's decision
+// on the facts, within auto_resume_failed_per_day (failed_resume.go); a
+// worker the user stopped is never restarted by an automatic turn.
 func TestAutoResumeOffByDefault(t *testing.T) {
 	if on, perDay := AutoResumeSettings(); on || perDay != DefaultAutoResumePerDay {
 		t.Fatalf("default setting = %v/%d", on, perDay)
 	}
 	l, store, sid := autoResumeLoop(t, autoResumeWorkers)
+	ext := make(chan Event, 32)
+	l.SetExternalSink(ext)
 	for id := range autoResumeWorkers {
-		if id == "worker-6" {
-			continue // interrupted from outside: interrupted_resume_test.go
+		r := l.wakeResumeRefusal(resumeCall(id))
+		if id == "worker-3" {
+			if !strings.Contains(r, "stopped by the user") {
+				t.Fatalf("a user-stopped worker: %q", r)
+			}
+			continue
 		}
-		if r := l.wakeResumeRefusal(resumeCall(id)); !strings.Contains(r, "automatic turn") {
-			t.Fatalf("resumed %s without the setting: %q", id, r)
+		if r != "" {
+			t.Fatalf("%s ended without finishing and was refused instead of left to the coordinator: %q", id, r)
 		}
 	}
-	// A grant alone (setting off) is not enough either.
+	for len(ext) > 0 {
+		if n, ok := (<-ext).(NoticeEvent); ok && strings.Contains(n.Text, "resumed automatically (stopped by") {
+			t.Fatalf("the grant's path was used without the setting: %q", n.Text)
+		}
+	}
+	// A grant alone (setting off) changes nothing: the daily cap still holds.
 	if err := store.SetAutoResumeGrant(context.Background(), sid, true); err != nil {
 		t.Fatal(err)
 	}
-	if r := l.wakeResumeRefusal(resumeCall("worker-1")); !strings.Contains(r, "automatic turn") {
-		t.Fatalf("resumed with the setting off: %q", r)
+	if r := l.wakeResumeRefusal(resumeCall("worker-1")); r != "" {
+		t.Fatalf("second resume refused: %q", r)
+	}
+	if r := l.wakeResumeRefusal(resumeCall("worker-1")); !strings.Contains(r, "auto_resume_failed_per_day") {
+		t.Fatalf("third resume in a day: %q", r)
 	}
 }
 
 // With the setting and the conversation's grant, limit, network, watchdog,
-// restart and transient provider stops are resumed; user stops and genuine
-// task failures never are.
+// restart and transient provider stops are resumed under the grant; a task
+// failure is left to the general rule (the facts and a daily cap); user
+// stops never are.
 func TestAutoResumeResumesOnlyTransientStops(t *testing.T) {
 	withAutoResumeSetting(t, true, 3)
 	l, store, sid := autoResumeLoop(t, autoResumeWorkers)
@@ -97,15 +114,16 @@ func TestAutoResumeResumesOnlyTransientStops(t *testing.T) {
 	if r := l.wakeResumeRefusal(resumeCall("worker-3")); !strings.Contains(r, "stopped on request") {
 		t.Fatalf("a user-stopped worker: %q", r)
 	}
-	if r := l.wakeResumeRefusal(resumeCall("worker-5")); !strings.Contains(r, "failed on its task") {
-		t.Fatalf("a task failure: %q", r)
+	if r := l.wakeResumeRefusal(resumeCall("worker-5")); r != "" {
+		t.Fatalf("a task failure was refused instead of left to the coordinator: %q", r)
 	}
 	for len(ext) > 0 {
 		if n, ok := (<-ext).(NoticeEvent); ok {
 			notices = append(notices, n.Text)
 		}
 	}
-	if len(notices) != 5 || !strings.Contains(notices[0], "auto-resume: worker-1 resumed automatically (stopped by usage limit), 1/3 today") {
+	if len(notices) != 6 || !strings.Contains(notices[0], "auto-resume: worker-1 resumed automatically (stopped by usage limit), 1/3 today") ||
+		!strings.Contains(notices[5], "worker-5 resumed by the coordinator after it ended because its task failed") {
 		t.Fatalf("notices = %q", notices)
 	}
 	if !strings.Contains(l.implementationHintForRun+autoResumeWakeHint(), "granted automatic resumes") {

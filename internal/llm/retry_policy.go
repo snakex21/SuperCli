@@ -198,7 +198,7 @@ func ClassifyProviderError(err error) RetryClass {
 	// connection are provider-side faults: the same request can succeed when
 	// sent again. Checked before the cancellation veto because the watchdog
 	// stops the request through its context.
-	if IsStreamTransportFailure(err) {
+	if IsStreamTransportFailure(err) || IsAuthOffline(err) {
 		return RetryTransient
 	}
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {

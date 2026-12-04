@@ -1152,6 +1152,8 @@
   "tui.setting_loop_error_share_percent.desc": "Ett fönster utan filändringar där samma fel utgör minst denna procentandel av stegen räknas som en loop. 0 = standard (50).",
   "tui.setting_auto_stop_per_day.label": "Automatiska stopp per hjälpagent och dag",
   "tui.setting_auto_stop_per_day.desc": "En automatisk tur får bara stoppa en hjälpagent som körs när en bevaknings- eller loopvarning talar för det, och högst så många gånger per hjälpagent och dag. 0 = standard (1).",
+  "tui.setting_auto_resume_failed_per_day.label": "Automatiska återupptaganden efter fel per arbetare och dag",
+  "tui.setting_auto_resume_failed_per_day.desc": "En automatisk tur får återuppta en arbetare som slutade med ett fel högst så här många gånger per arbetare och dag. Den får veta varför arbetaren slutade (bruten anslutning, serverfel eller misslyckad uppgift) och beslutar själv. 0 = standard (2).",
   "tui.setting_bench_slot_wait_minutes.label": "Mätplatsen: längsta väntan (min)",
   "tui.setting_bench_slot_wait_minutes.desc": "Hur länge det att ta mätplatsen – eller en annan hjälpagents bygge eller test medan platsen är upptagen – väntar innan det återkommer med platsen i kön och förväntad väntetid, så att hjälpagenten kan göra annat under tiden. 0 = standard (5).",
   "tui.setting_bench_slot_idle_minutes.label": "Mätplatsen: släpp vid inaktivitet (min)",

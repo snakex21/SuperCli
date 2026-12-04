@@ -174,7 +174,23 @@ continue that worker with `send_message`.
   grant and revokes it), automatic turns may resume workers stopped by a
   usage limit, network error, the watchdog, a restart or a transient provider
   error, at most `auto_resume_per_day` (3) times per worker per day. Never a
-  worker the user stopped, never a task failure. Each resume is a chat notice.
+  worker the user stopped. Each resume is a chat notice.
+- **Workers that ended with an error** (without the grant): an automatic
+  turn is told, for each failed or interrupted worker, why it ended and how
+  many automatic resumes it has left today. A cut stream or connection
+  (HTTP/2 `INTERNAL_ERROR`, GOAWAY, reset, EOF), a lost network, a 5xx or
+  overload, and a login that could not be renewed offline are external, not
+  failures of the task; the cause is classified from the typed error when the
+  run ends and from the saved error text after a restart. The coordinator
+  decides whether to resume; the only rule is a cap against loops,
+  `auto_resume_failed_per_day` (default 2) automatic resumes per worker per
+  day. A worker the user stopped is never restarted by an automatic turn.
+- **No network during a token refresh** (Claude, ChatGPT, rotation): a
+  transient failure, not a rejected login. The account stays signed in and in
+  the rotation, the error says "no network connection", a model call waits
+  for the network and continues, statistics retry after 5 s, 10 s, … (up to a
+  minute), and the account's refresh button always makes a new request on a
+  fresh connection. A rejected refresh token says "sign in again".
 - **Waiting**: wait for a command with `process_session wait` or let a
   background command's notification arrive. Three steps in a row that only
   sleep (`sleep`, `Start-Sleep`, `time.sleep`) get a loop warning.

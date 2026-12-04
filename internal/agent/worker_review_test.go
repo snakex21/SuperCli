@@ -161,33 +161,6 @@ func TestWakeTurnResumesInterruptedWorkerKnownOnlyFromDatabase(t *testing.T) {
 	}
 }
 
-// Deliberate decision: SuperCli keeps no record of an approved plan (plan
-// mode is a prompt-only instruction; the goal tool tracks progress, not
-// approval), so even a standing "resume them automatically" in the chat does
-// not let an automatic turn resume a failed worker. Only the user does.
-func TestStandingInstructionDoesNotAuthorizeAutomaticResume(t *testing.T) {
-	f, _ := contractFixture(t, true,
-		[][]llm.Delta{
-			callStep(tcall("t1", "task", `{"prompt":"spider"}`)), say("Delegated."),
-			callStep(tcall("s1", "send_message", `{"to":"worker-1","message":"continue"}`)), say("worker-1 failed."),
-		},
-		[][]llm.Delta{say("partial")})
-	runTurnWithin(t, f.parent, "Dodaj pająka i wznawiaj workery automatycznie po każdym błędzie.", 3*time.Second)
-	w := f.task.Workers.List()[0]
-	waitWorker(t, w, "first run should end", func(s Snapshot) bool { return s.Status == "done" })
-	w.setState(func(w *Worker) { w.Status, w.LastError = "failed", "stream error" })
-	f.parent.DeliverWorkerReport(context.Background(), "<task-notification><task-id>worker-1</task-id><status>failed</status></task-notification>")
-	events, err := f.parent.RunWake(context.Background(), true)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for range events {
-	}
-	if s := w.Snapshot(); s.Runs != 1 {
-		t.Fatalf("an automatic turn resumed the worker on a standing instruction: runs=%d", s.Runs)
-	}
-}
-
 // A worker that changes files through a command (git commit, go generate,
 // sed) has changed the workspace even without a file tool: no false
 // "needs review" (review 4). The fingerprint sees it.

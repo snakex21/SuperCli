@@ -47,15 +47,17 @@ func TestAutomaticTurnResumesExternallyInterruptedWorker(t *testing.T) {
 	if !strings.Contains(notice, "worker-526 resumed automatically after an interruption") {
 		t.Fatalf("no notice of the automatic resume: %q", notice)
 	}
-	// Still refused in an automatic turn.
+	// Still refused in an automatic turn: a worker the user stopped.
 	if r := l.wakeResumeRefusal(resumeCall("worker-3")); !strings.Contains(r, "stopped by the user") {
 		t.Fatalf("a worker the user stopped: %q", r)
 	}
-	if r := l.wakeResumeRefusal(resumeCall("worker-5")); !strings.Contains(r, "failure of its task") {
+	// A task failure and a network stop are the coordinator's decision on
+	// the facts, within auto_resume_failed_per_day (failed_resume.go).
+	if r := l.wakeResumeRefusal(resumeCall("worker-5")); r != "" {
 		t.Fatalf("a task failure: %q", r)
 	}
-	if r := l.wakeResumeRefusal(resumeCall("worker-2")); !strings.Contains(r, "automatic turn") {
-		t.Fatalf("a network stop without the grant: %q", r)
+	if r := l.wakeResumeRefusal(resumeCall("worker-2")); r != "" {
+		t.Fatalf("a network stop: %q", r)
 	}
 	if r := l.wakeResumeRefusal(resumeCall("worker-4")); r != "" {
 		t.Fatalf("continuing a finished worker is ordinary delegation, judged elsewhere: %q", r)

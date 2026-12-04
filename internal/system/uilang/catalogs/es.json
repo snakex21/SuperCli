@@ -1152,6 +1152,8 @@
   "tui.setting_loop_error_share_percent.desc": "Una ventana sin cambios en archivos en la que el mismo error supone al menos este porcentaje de los pasos se considera un bucle. 0 = predeterminado (50).",
   "tui.setting_auto_stop_per_day.label": "Detenciones automáticas por subagente y día",
   "tui.setting_auto_stop_per_day.desc": "Un turno automático solo puede detener un subagente en ejecución cuando lo respalda una alerta de supervisión o de bucle, y como mucho esta cantidad de veces por subagente y día. 0 = predeterminado (1).",
+  "tui.setting_auto_resume_failed_per_day.label": "Reanudaciones automáticas tras un error por agente y día",
+  "tui.setting_auto_resume_failed_per_day.desc": "Un turno automático puede reanudar un agente que terminó con un error como máximo estas veces por agente y día. Se le informa de por qué terminó el agente (conexión cortada, error del servidor o tarea fallida) y decide. 0 = predeterminado (2).",
   "tui.setting_bench_slot_wait_minutes.label": "Exclusiva de medición: espera máxima (min)",
   "tui.setting_bench_slot_wait_minutes.desc": "Cuánto espera la toma de la exclusiva de medición —o la compilación o prueba de otro subagente mientras está ocupada— antes de volver con la posición en la cola y la espera prevista, para que el subagente pueda hacer otra cosa mientras tanto. 0 = predeterminado (5).",
   "tui.setting_bench_slot_idle_minutes.label": "Exclusiva de medición: liberar por inactividad (min)",

@@ -1152,6 +1152,8 @@
   "tui.setting_loop_error_share_percent.desc": "Az az ablak, amelyben nem változott fájl, és ugyanaz a hiba a lépések legalább ennyi százalékát teszi ki, ciklusnak számít. 0 = alapértelmezett (50).",
   "tui.setting_auto_stop_per_day.label": "Automatikus leállítások alügynökönként naponta",
   "tui.setting_auto_stop_per_day.desc": "Egy automatikus kör csak akkor állíthat le egy futó alügynököt, ha egy felügyeleti vagy ciklusriasztás alátámasztja, és legfeljebb ennyiszer alügynökönként naponta. 0 = alapértelmezett (1).",
+  "tui.setting_auto_resume_failed_per_day.label": "Automatikus folytatások hiba után munkásonként naponta",
+  "tui.setting_auto_resume_failed_per_day.desc": "Egy automatikus kör egy hibával leállt munkást legfeljebb ennyiszer folytathat munkásonként naponta. Megtudja, miért állt le a munkás (megszakadt kapcsolat, szerverhiba vagy sikertelen feladat), és maga dönt. 0 = alapértelmezett (2).",
   "tui.setting_bench_slot_wait_minutes.label": "Mérési hely: leghosszabb várakozás (perc)",
   "tui.setting_bench_slot_wait_minutes.desc": "Meddig vár a mérési hely lefoglalása – vagy egy másik alügynök buildje vagy tesztje, amíg a hely foglalt –, mielőtt visszatér a sorban elfoglalt hellyel és a várható várakozási idővel, hogy az alügynök közben mással foglalkozhasson. 0 = alapértelmezett (5).",
   "tui.setting_bench_slot_idle_minutes.label": "Mérési hely: felszabadítás tétlenség esetén (perc)",

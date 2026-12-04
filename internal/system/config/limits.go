@@ -42,6 +42,7 @@ const (
 	DefaultLoopWindowDistinct    = 2
 	DefaultLoopErrorSharePercent = 50
 	DefaultAutoStopPerDay        = 1
+	DefaultAutoResumeFailedDay   = 2
 	DefaultBenchSlotWaitMinutes  = 5
 	DefaultBenchSlotIdleMinutes  = 3
 	DefaultFastModeRetryMinutes  = 60
@@ -64,6 +65,9 @@ func LimitKnobs() []LimitKnob {
 		{"loop_error_share_percent", DefaultLoopErrorSharePercent, 100, "agent",
 			"a window with no file change where the same error is at least this % of the steps counts as a loop; 0 = default 50",
 			func(c *TomlConfig) *int { return &c.LoopErrorSharePercent }},
+		{"auto_resume_failed_per_day", DefaultAutoResumeFailedDay, 0, "agent",
+			"an automatic turn may resume a worker that ended with an error (a broken connection, a server error or a failed task; it is told which) at most this many times per worker per day; 0 = default 2",
+			func(c *TomlConfig) *int { return &c.AutoResumeFailedPerDay }},
 		{"auto_stop_per_day", DefaultAutoStopPerDay, 0, "agent",
 			"an automatic turn may stop a running worker when a watchdog or loop alert supports it, at most this many times per worker per day; 0 = default 1",
 			func(c *TomlConfig) *int { return &c.AutoStopPerDay }},

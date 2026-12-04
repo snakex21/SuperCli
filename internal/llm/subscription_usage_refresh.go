@@ -25,6 +25,12 @@ const (
 	// application stays open. Missing, stale or expired snapshots are due at once.
 	SubscriptionRefreshMaxAge  = 5 * time.Minute
 	subscriptionRefreshTimeout = 30 * time.Second
+	// SubscriptionOfflineRetryBase is the first wait after a request that
+	// failed for lack of network (authnet.OfflineError); each further offline
+	// failure doubles it, up to SubscriptionRefreshMinInterval. So a
+	// connection that comes back is noticed within seconds, and a network
+	// that stays away is not polled more than once a minute.
+	SubscriptionOfflineRetryBase = 5 * time.Second
 )
 
 // SubscriptionUsageRefresher is a single-flight, per-account throttled
@@ -39,6 +45,9 @@ type SubscriptionUsageRefresher struct {
 	// failed: the last automatic refresh of an account failed (short reason),
 	// shown under its usage bars; cleared by the next success.
 	failed map[string]string
+	// offline counts consecutive offline failures per throttle key (the
+	// retry backoff); a success or another kind of failure resets it.
+	offline map[string]int
 
 	// Test seams; nil uses the wall clock and real account refreshes.
 	Now    func() time.Time
@@ -68,6 +77,13 @@ func (r *SubscriptionUsageRefresher) noteResult(key string, err error) {
 		msg = msg[:160] + "…"
 	}
 	r.failed[key] = msg
+}
+
+// NoteCodexResult records the outcome of a user-requested ChatGPT/Codex
+// refresh (token or usage) of account label: a success clears the error the
+// panel shows, a failure replaces it.
+func (r *SubscriptionUsageRefresher) NoteCodexResult(label string, err error) {
+	r.noteResult("codex:"+label, err)
 }
 
 // LastError is the reason the last automatic refresh of a ChatGPT/Codex
@@ -108,11 +124,49 @@ func (r *SubscriptionUsageRefresher) NoteClaudeResult(identity string, err error
 	r.noteResult("claude:"+identity, err)
 }
 
+// retryInterval is the throttle window of key: the minimum interval, or the
+// offline backoff after requests that failed for lack of network. r.mu held.
+func (r *SubscriptionUsageRefresher) retryInterval(key string) time.Duration {
+	n := r.offline[key]
+	if n <= 0 {
+		return SubscriptionRefreshMinInterval
+	}
+	wait := SubscriptionOfflineRetryBase << min(n-1, 8)
+	if wait > SubscriptionRefreshMinInterval {
+		wait = SubscriptionRefreshMinInterval
+	}
+	return wait
+}
+
+// noteAttempt updates the offline backoff of throttle key with err.
+func (r *SubscriptionUsageRefresher) noteAttempt(key string, err error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if err == nil || !IsAuthOffline(err) {
+		delete(r.offline, key)
+		return
+	}
+	if r.offline == nil {
+		r.offline = map[string]int{}
+	}
+	r.offline[key]++
+}
+
+// hasFailed reports a remembered failure of failure key: the account is due
+// again (within the throttle), so an error is not shown until the snapshot
+// happens to age out.
+func (r *SubscriptionUsageRefresher) hasFailed(key string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	_, ok := r.failed[key]
+	return ok
+}
+
 // allow records an attempt for key when it is outside the throttle window.
 func (r *SubscriptionUsageRefresher) allow(key string, now time.Time) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if last, ok := r.last[key]; ok && !now.Before(last) && now.Sub(last) < SubscriptionRefreshMinInterval {
+	if last, ok := r.last[key]; ok && !now.Before(last) && now.Sub(last) < r.retryInterval(key) {
 		return false
 	}
 	if r.last == nil {
@@ -176,10 +230,13 @@ func (r *SubscriptionUsageRefresher) RefreshDue(ctx context.Context, dataDir str
 			snapshot := a.Usage.At(now)
 			captured, stale = snapshot.CapturedAt, snapshot.Stale
 		}
-		if !SubscriptionRefreshDue(captured, stale, forceProvider == subscriptionProviderCodex, now) || !r.allow("codex:"+a.AccountID, now) {
+		due := SubscriptionRefreshDue(captured, stale, forceProvider == subscriptionProviderCodex, now) || r.hasFailed("codex:"+a.Label)
+		if !due || !r.allow("codex:"+a.AccountID, now) {
 			continue
 		}
-		if err := refreshCodex(ctx, dataDir, a.Label, opts); err == nil {
+		err := refreshCodex(ctx, dataDir, a.Label, opts)
+		r.noteAttempt("codex:"+a.AccountID, err)
+		if err == nil {
 			refreshed = true
 			r.noteResult("codex:"+a.Label, nil)
 		} else {
@@ -202,7 +259,8 @@ func (r *SubscriptionUsageRefresher) RefreshDue(ctx context.Context, dataDir str
 		// Throttle and errors are per login: a new sign-in is refreshed at
 		// once and never inherits the previous login's failure.
 		identity := mgr.Identity()
-		if SubscriptionRefreshDue(captured, stale, forceProvider == subscriptionProviderClaude, now) && r.allow("claude:"+identity, now) {
+		due := SubscriptionRefreshDue(captured, stale, forceProvider == subscriptionProviderClaude, now) || r.hasFailed("claude:"+identity)
+		if due && r.allow("claude:"+identity, now) {
 			refreshClaude := r.Claude
 			if refreshClaude == nil {
 				refreshClaude = func(ctx context.Context, _ string) error {
@@ -211,6 +269,7 @@ func (r *SubscriptionUsageRefresher) RefreshDue(ctx context.Context, dataDir str
 				}
 			}
 			err := refreshClaude(ctx, dataDir)
+			r.noteAttempt("claude:"+identity, err)
 			r.NoteClaudeResult(identity, err)
 			if err == nil {
 				refreshed = true

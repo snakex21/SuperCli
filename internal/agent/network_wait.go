@@ -95,7 +95,9 @@ func isNetworkDrop(err error) bool {
 	if errors.As(err, &response) || errors.As(err, &certificate) || errors.As(err, &authority) || errors.As(err, &hostname) || isContextLimitErr(err) {
 		return false
 	}
-	if isShortNetworkOutage(err) || isTransientCompletionError(err) || llm.IsStreamTransportFailure(err) {
+	// A login that could not be renewed because the token server was out of
+	// reach is the same lost network (authnet), never a rejected login.
+	if isShortNetworkOutage(err) || isTransientCompletionError(err) || llm.IsStreamTransportFailure(err) || llm.IsAuthOffline(err) {
 		return true
 	}
 	// A refused connection is a server that is down, not a lost network.

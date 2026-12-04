@@ -1152,6 +1152,8 @@
   "tui.setting_loop_error_share_percent.desc": "Okno brez sprememb datotek, v katerem ista napaka predstavlja vsaj tolikšen odstotek korakov, šteje za zanko. 0 = privzeto (50).",
   "tui.setting_auto_stop_per_day.label": "Samodejne ustavitve na agenta na dan",
   "tui.setting_auto_stop_per_day.desc": "Samodejna poteza lahko ustavi delujočega pomožnega agenta le, kadar to podpira opozorilo nadzora ali zaznavanja zanke, in največ tolikokrat na agenta na dan. 0 = privzeto (1).",
+  "tui.setting_auto_resume_failed_per_day.label": "Samodejna nadaljevanja po napaki na delavca na dan",
+  "tui.setting_auto_resume_failed_per_day.desc": "Samodejni krog sme nadaljevati delavca, ki se je končal z napako, največ tolikokrat na delavca na dan. Izve, zakaj se je delavec končal (prekinjena povezava, napaka strežnika ali neuspela naloga), in se odloči sam. 0 = privzeto (2).",
   "tui.setting_bench_slot_wait_minutes.label": "Mesto za merjenje: najdaljše čakanje (min)",
   "tui.setting_bench_slot_wait_minutes.desc": "Kako dolgo prevzem mesta za merjenje – ali gradnja oziroma test drugega pomožnega agenta, medtem ko je mesto zasedeno – čaka, preden se vrne s položajem v čakalni vrsti in pričakovanim čakanjem, da lahko agent medtem dela kaj drugega. 0 = privzeto (5).",
   "tui.setting_bench_slot_idle_minutes.label": "Mesto za merjenje: sprostitev ob nedejavnosti (min)",

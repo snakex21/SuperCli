@@ -211,12 +211,14 @@ func statusClip(s string, max int) string {
 }
 
 // Worker continuation guard (1.0.39). Whether a worker that failed, lost its
-// connection, was interrupted or was stopped should run again is the user's
-// call, and so is stopping a running one:
+// connection, was interrupted or was stopped should run again:
 //
-//   - in an automatic turn (structural: no user message at all) it is
-//     refused (a task resembling earlier work only carries the fact, see
-//     AgentTool.repeatedBrief);
+//   - in an automatic turn (structural: no user message at all) a worker the
+//     user stopped is never restarted; a worker interrupted from outside or
+//     paused is resumed within its caps (interrupted_resume.go); a worker
+//     that ended with an error is the coordinator's decision on the facts
+//     (why it ended, how many automatic resumes it had), within
+//     auto_resume_failed_per_day (failed_resume.go);
 //   - stopping in a user turn is the coordinator's call, like
 //     resuming: whatever the wording ("zatrzymaj je wszystkie", "stop them
 //     all", "worker 7 wystarczy"); a wrong stop is resumable;
@@ -225,10 +227,6 @@ func statusClip(s string, max int) string {
 //     better than word lists did (the 1.0.40-1.0.47 parser refused real
 //     requests such as "możesz wznowić innych agentów"). Only technical
 //     checks remain: the worker must exist and not be busy (send_message).
-//
-// Deliberate decision: SuperCli keeps no record of an approved plan (plan
-// mode is a prompt-only instruction; the goal tool tracks progress, not
-// approval), so no plan can authorize an automatic resume. Only the user can.
 func (l *Loop) wakeResumeRefusal(tc llm.ToolCall) string {
 	var args struct {
 		To     string `json:"to"`
@@ -295,20 +293,22 @@ func (l *Loop) wakeResumeRefusal(tc llm.ToolCall) string {
 			return refusal
 		}
 		// A worker whose process went away (PC shut down, crash, SuperCli
-		// closed) never finished the work the user ordered: continuing it is
-		// not a new decision (interrupted_resume.go).
+		// closed, the network stayed away) never finished the work the user
+		// ordered: continuing it is not a new decision (interrupted_resume.go).
 		if refusal, handled := l.interruptedResumeRefusal(target, status, lastError); handled {
 			return refusal
+		}
+		// A worker that ended with an error: the coordinator decides on the
+		// facts (why it ended - a cut stream is not a failed task - and its
+		// automatic resumes so far), within a daily cap (failed_resume.go).
+		if status == "failed" {
+			return l.failedResumeRefusal(target, lastError, l.workerEndCause(target, status, lastError))
 		}
 	}
 	if l.wakeTurnForRun {
 		if action == "resume" && status == "stopped" {
 			return fmt.Sprintf("refused: this is an automatic turn without a user message, and %s was stopped by the user; an automatic turn never restarts it. "+
 				"Report it; the user decides with the Resume button or by naming the worker.", target)
-		}
-		if action == "resume" && status == "failed" {
-			return fmt.Sprintf("refused: this is an automatic turn without a user message, and %s ended with a failure of its task; an automatic turn does not retry it. "+
-				"Report what failed; the user decides with the Resume button or by naming the worker.", target)
 		}
 		return fmt.Sprintf("refused: this is an automatic turn without a user message, and %s %s is the user's decision. "+
 			"Report what happened and offer it; the user uses the %s button or names the worker in a message.", action, target, map[string]string{"resume": "Resume", "stop": "Stop"}[action])

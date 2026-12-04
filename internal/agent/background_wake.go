@@ -448,8 +448,10 @@ const wakeTurnHint = "[automatic wake-up — not user input] Background agent(s)
 	"Keep pursuing the user's stated goal and standing instructions (below and in the goal state) without waiting for a new message: " +
 	"if more steps remain, start them now (e.g. refill freed worker slots when the user asked to keep agents busy); " +
 	"when the goal is reached or blocked, tell the user the outcome concisely. Do not restart finished tasks, " +
-	"do not delegate a failed, interrupted or stopped task again (not even reworded): report why it failed and let the user decide, " +
+	"do not delegate a failed, interrupted or stopped task again as a new worker (not even reworded), " +
 	"and do not resume a worker that was canceled or stopped (\"context canceled\", stopped by request): report it and let the user decide. " +
+	"A worker that ended with an error or was interrupted may be resumed with send_message when that serves the goal: the facts below say why it ended " +
+	"(a broken connection or a server error is not a failure of its task) and how many automatic resumes it has left today. " +
 	"A report shown only as a preview can be read in full with read_output using its handle."
 
 // wakeGoalBudget bounds the user's recent instructions repeated in a wake-up
@@ -516,8 +518,11 @@ const wakeRunPrompt = "[automatic wake-up: background agents finished]"
 // start workers (the default): report, propose, let the user decide.
 const wakeReportOnlyHint = "[automatic wake-up — not user input] Background agent(s) have finished; their reports are the task-notification messages above. " +
 	"Tell the user the outcome concisely: what finished, what failed or needs review, what remains. " +
-	"This turn cannot start or stop workers and cannot resume workers that failed, finished or were stopped by the user; propose the next step and wait for the user's decision. " +
-	"A worker interrupted because the app or the computer stopped while it worked (status interrupted, runner ended without a final report) may be resumed with send_message to finish the task the user ordered. " +
+	"This turn cannot start workers, cannot restart finished ones or ones the user stopped, and stops a running one only on a watchdog or loop alert; propose the next step and wait for the user's decision. " +
+	"A worker interrupted because the app or the computer stopped or the network went away while it worked (status interrupted) may be resumed with send_message to finish the task the user ordered. " +
+	"A worker that ended with an error (status failed) may be resumed with send_message when that is the right next step: the facts below say why it ended " +
+	"(a broken connection, a lost network or a server error is not a failure of its task; a task failure usually needs a changed approach, or the user) " +
+	"and how many automatic resumes it has left today; otherwise report what failed and offer it. " +
 	"So may a worker paused at its budget (status paused); a pause is not a failure. " +
 	"A worker paused on a suspected loop (status paused, its report starts with the evidence: what repeated, its last actions, files changed, its progress file) waits for your decision: " +
 	"resume it with send_message and concrete guidance, resume it as is if it was a false positive, stop it with task_stop, or report to the user and reassign the task; " +
@@ -532,6 +537,7 @@ func (l *Loop) prepareWakeRoute() {
 	if l.autoResumeGranted() {
 		hint += autoResumeWakeHint()
 	}
+	hint += l.endedWorkersWakeFacts()
 	l.implementationHintForRun = hint + l.unseenReportsHint() + reportStatusCheckHint + wakeUserGoal(l.Messages) + machineLoadHint()
 	l.statusOnlyForRun = false
 	l.wakeTurnForRun = true

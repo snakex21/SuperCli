@@ -60,7 +60,7 @@ func TestConfigKnobs_DefaultsMirrorTUI(t *testing.T) {
 		"max_parallel_agents", "background_wake_delegate", "background_wake_max_auto", // background_wake_*: GUI-only (1.0.38)
 		"worker_idle_minutes", "worker_max_hours", "auto_resume_workers", "auto_resume_per_day", "bench_slot_max_minutes",
 		"bg_command_max_hours", "bg_hang_minutes", "bg_hang_min_minutes", "bg_busy_minutes", "bg_quiet_factor", "bg_idle_cpu_percent", "bg_busy_cpu_percent", "bg_anomaly_factor", "bg_anomaly_min_runs", // background-command monitor: GUI-only
-		"loop_escalation_resumes", "loop_window_steps", "loop_window_distinct", "loop_error_share_percent", "auto_stop_per_day", "bench_slot_wait_minutes", "bench_slot_idle_minutes", "darwin_max_steps", "darwin_max_minutes", "fast_mode_retry_minutes", // work limits (config.LimitKnobs)
+		"loop_escalation_resumes", "loop_window_steps", "loop_window_distinct", "loop_error_share_percent", "auto_resume_failed_per_day", "auto_stop_per_day", "bench_slot_wait_minutes", "bench_slot_idle_minutes", "darwin_max_steps", "darwin_max_minutes", "fast_mode_retry_minutes", // work limits (config.LimitKnobs)
 		"max_parallel_agents_per_provider", // worker limits, auto resume: GUI-only
 		"task_model", "task_reasoning_effort", "task_fast_mode", "advisor_reasoning_effort", "advisor_fast_mode", "review_reasoning_effort", "review_fast_mode", "darwin_reasoning_effort", "darwin_fast_mode", "consult_fast_mode", "advisor_model", "review_model", "orchestrator_model", "compact_model", "compact_fast_mode", "fallback_models", "fallback_cooldown_seconds",
 		"max_retries", "retry_unknown_errors", "requests_per_minute", "auto_reset_credits", "auto_reset_threshold", // auto_reset_*: GUI-only

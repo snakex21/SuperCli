@@ -44,15 +44,18 @@ type Worker struct {
 	Status     string
 	LastResult string
 	LastError  string
-	TokensIn   int
-	TokensOut  int
-	Steps      int // model turns consumed across all runs
+	// endCause: why the last run ended, classified from its typed error
+	// (worker_end_cause.go); "" while running or after success.
+	endCause  string
+	TokensIn  int
+	TokensOut int
+	Steps     int // model turns consumed across all runs
 	// run* count the run in progress (added to the totals above when it
 	// ends); Snapshot reports totals plus these, so a running worker's
 	// steps and tokens grow live instead of reading 0 until it finishes.
 	runTokensIn, runTokensOut, runSteps int
-	ToolNames  []string
-	Runs       int
+	ToolNames                           []string
+	Runs                                int
 	// CommandsRun / ChecksRun count the commands (and recognisable checks:
 	// tests, builds, linters) the worker ran over its whole life. Saved with
 	// the worker and never cleared by a resume, unlike ToolNames.
@@ -68,12 +71,12 @@ type Worker struct {
 	// fingerprint reviewSnapshot took when it started (set by AgentTool).
 	reviewHook     func(context.Context, *Worker, string) string
 	reviewSnapshot func(context.Context, *Worker) string
-	uiActivity     json.RawMessage   // immutable latest-run UI trail; guarded by stateMu
-	live           WorkerLiveness    // current run's liveness; guarded by stateMu
+	uiActivity     json.RawMessage // immutable latest-run UI trail; guarded by stateMu
+	live           WorkerLiveness  // current run's liveness; guarded by stateMu
 	// runStartedAt/runEndedAt bound the current (or last) run; guarded by
 	// stateMu. Zero end while the run is in progress.
 	runStartedAt, runEndedAt time.Time
-	liveUI         *workerUIActivity // current run's UI journal; guarded by stateMu
+	liveUI                   *workerUIActivity // current run's UI journal; guarded by stateMu
 	// diskFreeStart/diskFreeEnd: free bytes on the workspace drive when the
 	// last run started and ended (0 = unknown); guarded by stateMu.
 	diskFreeStart, diskFreeEnd int64
@@ -197,6 +200,9 @@ type Snapshot struct {
 	// (auto_stop.go); "" when none.
 	Alert   string
 	AlertAt time.Time
+	// EndCause: why the last run ended (worker_end_cause.go); "" while it
+	// runs, after success and for a worker loaded from storage.
+	EndCause string
 }
 
 // Snapshot returns the current reportable state. It takes stateMu (not
@@ -226,6 +232,7 @@ func (w *Worker) Snapshot() Snapshot {
 		CreatedAt:       w.CreatedAt,
 		UpdatedAt:       w.UpdatedAt,
 		LastError:       w.LastError,
+		EndCause:        w.endCause,
 		TokensIn:        w.TokensIn + w.runTokensIn,
 		TokensOut:       w.TokensOut + w.runTokensOut,
 		Steps:           w.Steps + w.runSteps,

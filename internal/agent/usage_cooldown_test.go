@@ -85,11 +85,18 @@ func TestTaskToolDescribesWorkerKindCapabilities(t *testing.T) {
 // A steer to a stopped worker: in an automatic turn it is refused like any
 // resume, with a clear reason.
 func TestSteerOnStoppedWorkerInAutomaticTurnIsRefused(t *testing.T) {
-	l := resumeLoop("", map[string][2]string{"worker-5": {"failed", "http 429"}})
+	l := resumeLoop("", map[string][2]string{"worker-5": {"stopped", "worker worker-5 stopped by request"}})
 	l.wakeTurnForRun = true
 	r := l.wakeResumeRefusal(llm.ToolCall{Name: "send_message", Arguments: `{"to":"worker-5","message":"fix","mode":"steer"}`})
 	if !strings.Contains(r, "automatic turn") {
 		t.Fatalf("steer on a stopped worker in an automatic turn: %q", r)
+	}
+	// A steer to a worker that failed on a provider error is a resume: the
+	// same facts and cap apply as to send_message (failed_resume.go).
+	failed := resumeLoop("", map[string][2]string{"worker-7": {"failed", "http 429"}})
+	failed.wakeTurnForRun = true
+	if r := failed.wakeResumeRefusal(llm.ToolCall{Name: "send_message", Arguments: `{"to":"worker-7","message":"fix","mode":"steer"}`}); r != "" {
+		t.Fatalf("steer on a worker stopped by a provider error: %q", r)
 	}
 	running := resumeLoop("", map[string][2]string{"worker-6": {"running", ""}})
 	running.wakeTurnForRun = true

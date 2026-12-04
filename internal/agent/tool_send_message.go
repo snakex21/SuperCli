@@ -363,6 +363,7 @@ func runWorkerLoopLocked(ctx context.Context, w *Worker, prompt string, workers 
 		w.Status = "running"
 		w.UpdatedAt = time.Now()
 		w.LastError = ""
+		w.endCause = ""
 		w.LastResult = ""
 		w.lastEvidence = ""
 		w.uiActivity = nil
@@ -437,6 +438,10 @@ func runWorkerLoopLocked(ctx context.Context, w *Worker, prompt string, workers 
 			}
 			w.UpdatedAt = time.Now()
 			w.LastError = err.Error()
+			w.endCause = classifyWorkerEnd(err)
+			if stopped {
+				w.endCause = EndCauseStopped
+			}
 			noteUsageLimit(workerRunModel(w), err, time.Now())
 			w.liveRunEnded()
 		})
@@ -646,6 +651,10 @@ func runWorkerLoopLocked(ctx context.Context, w *Worker, prompt string, workers 
 			w.UpdatedAt = time.Now()
 			w.LastResult = result
 			w.LastError = lastError
+			w.endCause = classifyWorkerEnd(runErr)
+			if stopped {
+				w.endCause = EndCauseStopped
+			}
 			noteUsageLimit(workerRunModel(w), runErr, time.Now())
 			if len(rejectedSteering) > 0 {
 				w.LastError += "; " + strings.Join(rejectedSteering, "; ")

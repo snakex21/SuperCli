@@ -17,10 +17,10 @@ import (
 // interrupted from outside - its process went away because the PC shut
 // down, SuperCli crashed or was closed - and so never finished the task the
 // user ordered. The "interrupted" state is saved with the worker, so it
-// survives a restart. Still refused in automatic turns: new workers and new
-// tasks, workers that finished, workers the user stopped, task failures, and
-// workers that stopped on the network (they have their own opt-in,
-// auto_resume.go).
+// survives a restart. A worker stopped by a network that stayed away is
+// resumable too, within auto_resume_failed_per_day (failed_resume.go), like
+// a worker that ended with an error. Never resumed by an automatic turn:
+// workers the user stopped.
 //
 // At most MaxInterruptedResumes automatic resumes per worker per
 // interruption (the same reason text on the same day), so a worker whose
@@ -36,8 +36,8 @@ var interruptedResumes = struct {
 	n map[string]int
 }{n: map[string]int{}}
 
-// interruptedExternally: interrupted because its runner disappeared (not a
-// network stop, which is its own case).
+// interruptedExternally: interrupted because its runner disappeared (a
+// network stop is counted per day instead, see interruptedResumeRefusal).
 func interruptedExternally(status, lastError string) bool {
 	return status == WorkerStatusInterrupted && autoResumeReason(status, lastError) == "restart"
 }
@@ -51,6 +51,13 @@ func interruptedExternally(status, lastError string) bool {
 // task the user ordered either.
 func (l *Loop) interruptedResumeRefusal(target, status, lastError string) (string, bool) {
 	paused := workerPaused(status)
+	if status == WorkerStatusInterrupted && autoResumeReason(status, lastError) == "network" {
+		// The network stayed away for the whole network wait: external, not
+		// a failure. Counted per day (auto_resume_failed_per_day), not per
+		// interruption: each stop's text differs, and a network that stays
+		// away must not be retried without end.
+		return l.failedResumeRefusal(target, lastError, EndCauseNetwork), true
+	}
 	if !paused && !interruptedExternally(status, lastError) {
 		return "", false
 	}

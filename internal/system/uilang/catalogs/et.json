@@ -1152,6 +1152,8 @@
   "tui.setting_loop_error_share_percent.desc": "Aken, kus faile ei muudetud ja sama viga moodustab vähemalt sellise protsendi sammudest, loetakse tsükliks. 0 = vaikimisi (50).",
   "tui.setting_auto_stop_per_day.label": "Automaatsed peatamised alamagendi kohta päevas",
   "tui.setting_auto_stop_per_day.desc": "Automaatne käik võib töötava alamagendi peatada ainult siis, kui seda toetab valvuri või tsükli hoiatus, ja kõige rohkem nii mitu korda alamagendi kohta päevas. 0 = vaikimisi (1).",
+  "tui.setting_auto_resume_failed_per_day.label": "Automaatsed jätkamised pärast viga ühe töötaja kohta päevas",
+  "tui.setting_auto_resume_failed_per_day.desc": "Automaatne käik võib veaga lõppenud töötajat jätkata kõige rohkem nii mitu korda töötaja kohta päevas. Talle öeldakse, miks töötaja lõppes (katkenud ühendus, serveri viga või ebaõnnestunud ülesanne), ja ta otsustab ise. 0 = vaikimisi (2).",
   "tui.setting_bench_slot_wait_minutes.label": "Mõõtmise ainuõigus: pikim ootamine (min)",
   "tui.setting_bench_slot_wait_minutes.desc": "Kui kaua mõõtmise ainuõiguse võtmine — või teise alamagendi ehitus või test ainuõiguse kehtimise ajal — ootab, enne kui naaseb järjekorrakoha ja eeldatava ooteajaga, et alamagent saaks vahepeal muud tööd teha. 0 = vaikimisi (5).",
   "tui.setting_bench_slot_idle_minutes.label": "Mõõtmise ainuõigus: vabastamine jõudeolekus (min)",

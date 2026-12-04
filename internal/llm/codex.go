@@ -398,6 +398,7 @@ func NewCodex(cfg CodexConfig) (*CodexProvider, error) {
 		transport := http.DefaultTransport.(*http.Transport).Clone()
 		transport.DialContext = (&net.Dialer{Timeout: cfg.ConnectTimeout, KeepAlive: 30 * time.Second}).DialContext
 		transport.ResponseHeaderTimeout = 0 // bounded per request below so custom clients behave the same
+		withConnectionHealthCheck(transport)
 		// Keep more idle conns per host than Go's default (2) so agent
 		// turns (and parallel tool round-trips) reuse warm sockets instead
 		// of paying a fresh TLS handshake each time.

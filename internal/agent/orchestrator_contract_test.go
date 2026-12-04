@@ -314,38 +314,48 @@ func TestContractParallelContinuationsStartOnce(t *testing.T) {
 	}
 }
 
-// An automatic turn never resumes a failed or stopped worker (the session:
-// "Wznowienie po błędzie połączenia: kontynuuj..." with no user message).
-func TestContractWakeTurnDoesNotResumeFailedWorker(t *testing.T) {
-	f, _ := contractFixture(t, true,
+// worker-612 (two days of real use): in the coordinator's automatic turn, a
+// worker whose stream the server cut ("sse: stream error: stream ID 977;
+// INTERNAL_ERROR; received from peer") was refused a resume as "a failure of
+// its task". A cut stream is external: the automatic turn resumes it, the
+// chat says why, and nothing reads it as a task failure.
+func TestContractWakeTurnResumesWorkerCutByStreamError(t *testing.T) {
+	f, ext := contractFixture(t, true,
 		[][]llm.Delta{
 			callStep(tcall("t1", "task", `{"prompt":"spider, skeleton, creeper"}`)), say("Delegated."),
-			// The automatic turn tries to resume the failed worker.
+			// The automatic turn resumes the worker whose stream was cut.
 			callStep(tcall("s1", "send_message", `{"to":"worker-1","message":"Wznowienie po błędzie połączenia: kontynuuj."}`)),
-			say("worker-1 zakończył się błędem połączenia. Mogę go wznowić, jeśli chcesz."),
+			say("worker-1 wznowiony po zerwanym strumieniu."),
 		},
-		[][]llm.Delta{{{Content: "partial", FinishReason: "stop"}}})
+		[][]llm.Delta{{{Content: "partial", FinishReason: "stop"}}, {{Content: "finished", FinishReason: "stop"}}})
 	runTurnWithin(t, f.parent, "Dodaj moby.", 3*time.Second)
 	w := f.task.Workers.List()[0]
 	waitWorker(t, w, "first run should end", func(s Snapshot) bool { return s.Status == "done" })
-	w.setState(func(w *Worker) { w.Status, w.LastError = "failed", "sse: stream error: INTERNAL_ERROR" })
-	childCalls := atomic.LoadInt32(&f.child.calls)
+	w.setState(func(w *Worker) {
+		w.Status, w.LastError = "failed", "sse: stream error: stream ID 977; INTERNAL_ERROR; received from peer"
+	})
 	f.parent.DeliverWorkerReport(context.Background(), "<task-notification><task-id>worker-1</task-id><status>failed</status></task-notification>")
 	events, err := f.parent.RunWake(context.Background(), true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	refused := false
 	for ev := range events {
-		if r, ok := ev.(ToolResultEvent); ok && r.Err != nil && strings.Contains(r.Err.Error(), "automatic turn without a user message") {
-			refused = true
+		if r, ok := ev.(ToolResultEvent); ok && r.Err != nil && strings.Contains(r.Err.Error(), "refused") {
+			t.Fatalf("the automatic turn's resume was refused: %v", r.Err)
 		}
 	}
-	if !refused {
-		t.Fatal("the automatic turn's resume was not refused")
+	if !strings.Contains(f.parent.implementationHintForRun, "worker-1 (failed): ended because the connection to the model broke") {
+		t.Fatalf("the automatic turn was not told why worker-1 ended: %s", f.parent.implementationHintForRun)
 	}
-	if s := w.Snapshot(); s.Runs != 1 || atomic.LoadInt32(&f.child.calls) != childCalls {
-		t.Fatalf("the automatic turn resumed the worker: runs=%d", s.Runs)
+	waitWorker(t, w, "the resumed run should end", func(s Snapshot) bool { return s.Runs == 2 && s.Status == "done" })
+	notice := ""
+	for len(ext) > 0 {
+		if n, ok := (<-ext).(NoticeEvent); ok && strings.Contains(n.Text, "auto-resume: worker-1") {
+			notice = n.Text
+		}
+	}
+	if !strings.Contains(notice, "the connection to the model broke (stream or transport error, external, not the task)") {
+		t.Fatalf("no notice of why worker-1 was resumed: %q", notice)
 	}
 }
 

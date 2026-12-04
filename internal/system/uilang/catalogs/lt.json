@@ -1152,6 +1152,8 @@
   "tui.setting_loop_error_share_percent.desc": "Langas be failų pakeitimų, kuriame ta pati klaida sudaro bent tokią žingsnių procentinę dalį, laikomas ciklu. 0 = numatytasis (50).",
   "tui.setting_auto_stop_per_day.label": "Automatiniai sustabdymai vienam subagentui per dieną",
   "tui.setting_auto_stop_per_day.desc": "Automatinis ėjimas gali sustabdyti veikiantį subagentą tik tada, kai tai pagrindžia priežiūros ar ciklo įspėjimas, ir ne daugiau kaip tiek kartų vienam subagentui per dieną. 0 = numatytasis (1).",
+  "tui.setting_auto_resume_failed_per_day.label": "Automatiniai pratęsimai po klaidos vienam darbuotojui per dieną",
+  "tui.setting_auto_resume_failed_per_day.desc": "Automatinis ėjimas gali pratęsti klaida pasibaigusį darbuotoją ne daugiau kaip tiek kartų vienam darbuotojui per dieną. Jam pasakoma, kodėl darbuotojas sustojo (nutrūko ryšys, serverio klaida ar nepavyko užduotis), ir jis sprendžia pats. 0 = numatytasis (2).",
   "tui.setting_bench_slot_wait_minutes.label": "Matavimo vieta: ilgiausias laukimas (min.)",
   "tui.setting_bench_slot_wait_minutes.desc": "Kiek laiko matavimo vietos užėmimas – arba kito subagento kompiliavimas ar testas, kol vieta užimta – laukia, prieš grąžindamas vietą eilėje ir numatomą laukimo laiką, kad subagentas tuo metu galėtų dirbti ką nors kita. 0 = numatytasis (5).",
   "tui.setting_bench_slot_idle_minutes.label": "Matavimo vieta: atlaisvinimas neveikiant (min.)",

@@ -1152,6 +1152,8 @@
   "tui.setting_loop_error_share_percent.desc": "A window with no file change in which the same error makes up at least this percentage of the steps counts as a loop. 0 = default (50).",
   "tui.setting_auto_stop_per_day.label": "Automatic stops per worker per day",
   "tui.setting_auto_stop_per_day.desc": "An automatic turn may stop a running worker only when a watchdog or loop alert supports it, at most this many times per worker per day. 0 = default (1).",
+  "tui.setting_auto_resume_failed_per_day.label": "Automatic resumes after an error per worker per day",
+  "tui.setting_auto_resume_failed_per_day.desc": "An automatic turn may resume a worker that ended with an error at most this many times per worker per day. It is told why the worker ended (a broken connection, a server error or a failed task) and decides. 0 = default (2).",
   "tui.setting_bench_slot_wait_minutes.label": "Benchmark slot: longest wait (min)",
   "tui.setting_bench_slot_wait_minutes.desc": "How long taking the benchmark slot, or another worker's build or test while the slot is held, waits before it returns with the queue position and the expected wait, so the worker can do other work meanwhile. 0 = default (5).",
   "tui.setting_bench_slot_idle_minutes.label": "Benchmark slot: release when idle (min)",

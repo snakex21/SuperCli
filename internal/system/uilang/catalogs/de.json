@@ -1152,6 +1152,8 @@
   "tui.setting_loop_error_share_percent.desc": "Ein Fenster ohne Dateiänderung, in dem derselbe Fehler mindestens diesen Prozentsatz der Schritte ausmacht, gilt als Schleife. 0 = Standard (50).",
   "tui.setting_auto_stop_per_day.label": "Automatische Stopps pro Worker und Tag",
   "tui.setting_auto_stop_per_day.desc": "Eine automatische Runde darf einen laufenden Worker nur stoppen, wenn eine Überwachungs- oder Schleifenwarnung dafür spricht, und höchstens so oft pro Worker und Tag. 0 = Standard (1).",
+  "tui.setting_auto_resume_failed_per_day.label": "Automatische Fortsetzungen nach einem Fehler pro Worker und Tag",
+  "tui.setting_auto_resume_failed_per_day.desc": "Eine automatische Runde darf einen Worker, der mit einem Fehler endete, höchstens so oft pro Worker und Tag fortsetzen. Sie erfährt, warum der Worker endete (abgebrochene Verbindung, Serverfehler oder fehlgeschlagene Aufgabe), und entscheidet selbst. 0 = Standard (2).",
   "tui.setting_bench_slot_wait_minutes.label": "Messplatz: längste Wartezeit (Min.)",
   "tui.setting_bench_slot_wait_minutes.desc": "Wie lange das Belegen des Messplatzes – oder ein Build oder Test eines anderen Workers, während der Platz belegt ist – wartet, bevor es mit der Position in der Warteschlange und der voraussichtlichen Wartezeit zurückkehrt, damit der Worker in der Zwischenzeit anderes erledigen kann. 0 = Standard (5).",
   "tui.setting_bench_slot_idle_minutes.label": "Messplatz: Freigabe bei Untätigkeit (Min.)",

@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"supercli/internal/account/authnet"
 	"supercli/internal/system/atomicfile"
 	"sync"
 	"time"
@@ -117,7 +118,9 @@ func NewManagerFor(dataDir, label string, opts Options) *Manager {
 		opts.TokenURL = TokenURL
 	}
 	if opts.HTTPClient == nil {
-		opts.HTTPClient = &http.Client{Timeout: 30 * time.Second}
+		// A fresh connection per request: after a network outage a pooled,
+		// silently dead connection would make every new attempt fail too.
+		opts.HTTPClient = authnet.NewClient(30 * time.Second)
 	}
 	m := &Manager{opts: opts, label: sanitizeLabel(label)}
 	if dataDir == "" {
@@ -316,7 +319,9 @@ func (m *Manager) exchange(ctx context.Context, payload map[string]any) (Tokens,
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := m.opts.HTTPClient.Do(req)
 	if err != nil {
-		return Tokens{}, fmt.Errorf("Claude: token exchange unavailable")
+		// No network is not a rejected login: the saved login stays usable
+		// and the next attempt is a real new request (authnet).
+		return Tokens{}, authnet.FromTransport(ctx, "Claude", "the login could not be renewed", err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {

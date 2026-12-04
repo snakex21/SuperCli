@@ -105,6 +105,11 @@ func autoResumeReason(status, lastError string) string {
 	case autoResumeTransientRe.MatchString(lastError):
 		return "provider error"
 	}
+	// A cut stream or connection (HTTP/2 INTERNAL_ERROR, GOAWAY, reset) is
+	// a transport stop, the same as a network error (worker_end_cause.go).
+	if workerEndCauseFromText(status, lastError) == EndCauseConnection {
+		return "network"
+	}
 	for _, marker := range networkDropMarkers {
 		if strings.Contains(low, marker) {
 			return "network"
@@ -142,7 +147,9 @@ func (l *Loop) autoResumeRefusal(target, status, lastError string) (refusal stri
 		if status == "stopped" {
 			return fmt.Sprintf("refused: %s was stopped on request; automatic resume never restarts a worker the user stopped. Report it and let the user decide.", target), true
 		}
-		return fmt.Sprintf("refused: %s failed on its task (not a limit, network, watchdog, restart or transient provider stop); automatic resume does not retry task failures. Report it and let the user decide.", target), true
+		// Not covered by the grant: the general rule for workers that ended
+		// with an error decides (failed_resume.go).
+		return "", false
 	}
 	_, perDay := AutoResumeSettings()
 	store, now := l.autoResumeStore, autoResumeNow()

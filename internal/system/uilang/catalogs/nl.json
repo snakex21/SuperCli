@@ -1152,6 +1152,8 @@
   "tui.setting_loop_error_share_percent.desc": "Een venster zonder bestandswijziging waarin dezelfde fout minstens dit percentage van de stappen uitmaakt, geldt als lus. 0 = standaard (50).",
   "tui.setting_auto_stop_per_day.label": "Automatische stops per subagent per dag",
   "tui.setting_auto_stop_per_day.desc": "Een automatische beurt mag een lopende subagent alleen stoppen als een bewakings- of lusmelding daarvoor pleit, en hoogstens zo vaak per subagent per dag. 0 = standaard (1).",
+  "tui.setting_auto_resume_failed_per_day.label": "Automatische hervattingen na een fout per worker per dag",
+  "tui.setting_auto_resume_failed_per_day.desc": "Een automatische beurt mag een worker die met een fout eindigde hoogstens zo vaak per worker per dag hervatten. Hij hoort waarom de worker stopte (verbroken verbinding, serverfout of mislukte taak) en beslist zelf. 0 = standaard (2).",
   "tui.setting_bench_slot_wait_minutes.label": "Benchmarkslot: langste wachttijd (min)",
   "tui.setting_bench_slot_wait_minutes.desc": "Hoe lang het nemen van het benchmarkslot – of een build of test van een andere subagent terwijl het slot bezet is – wacht voordat het terugkomt met de plaats in de wachtrij en de verwachte wachttijd, zodat de subagent intussen ander werk kan doen. 0 = standaard (5).",
   "tui.setting_bench_slot_idle_minutes.label": "Benchmarkslot: vrijgeven bij inactiviteit (min)",

@@ -336,19 +336,35 @@ func (s *Server) handleCodexRefresh(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
+	// Always a real new request (a fresh connection, authnet.NewClient): an
+	// earlier failure - e.g. while the network was away - is never replayed.
 	if _, err := mgr.Refresh(ctx); err != nil {
+		// The panel shows the latest outcome: "no network" (transient, the
+		// login is kept) reads differently from a rejected login.
+		s.eng.subUsage.NoteCodexResult(label, err)
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 	if err := s.eng.reloadCodexAccounts(); err != nil {
 		log.Printf("webgui: codex refresh: provider rebuild failed")
 	}
+	// The renewed token reads the usage now, so the panel's numbers and its
+	// error line are current (an error from the outage is cleared).
+	var usageErr error
+	if info, err := mgr.Account(); err == nil && info.AccountID != "" {
+		_, _, usageErr = llm.RefreshCodexAccountUsageWithOptions(ctx, s.eng.dataDir, label, false, s.eng.providerManager().CodexAuthOptions())
+	}
+	s.eng.subUsage.NoteCodexResult(label, usageErr)
 	info, _ := mgr.Account()
 	v := codexAccountView{Label: label, LoggedIn: info.LoggedIn, AccountID: info.AccountID, Email: info.Email, PlanType: info.PlanType}
 	if !info.LastRefresh.IsZero() {
 		v.LastRefresh = info.LastRefresh.Format(time.RFC3339)
 	}
-	writeJSON(w, map[string]any{"ok": true, "account": v})
+	out := map[string]any{"ok": true, "account": v}
+	if usageErr != nil {
+		out["usage_error"] = usageErr.Error()
+	}
+	writeJSON(w, out)
 }
 
 // logWriter is a thin io.Writer adapter around the standard logger.

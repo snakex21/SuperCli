@@ -1152,6 +1152,8 @@
   "tui.setting_loop_error_share_percent.desc": "Ikkuna, jossa tiedostoja ei ole muutettu ja jossa sama virhe muodostaa vähintään tämän prosenttiosuuden askelista, katsotaan silmukaksi. 0 = oletus (50).",
   "tui.setting_auto_stop_per_day.label": "Automaattiset pysäytykset aliagenttia kohden päivässä",
   "tui.setting_auto_stop_per_day.desc": "Automaattinen vuoro saa pysäyttää käynnissä olevan aliagentin vain, kun valvonnan tai silmukan hälytys tukee sitä, ja enintään näin monta kertaa aliagenttia kohden päivässä. 0 = oletus (1).",
+  "tui.setting_auto_resume_failed_per_day.label": "Automaattiset jatkamiset virheen jälkeen työntekijää kohden päivässä",
+  "tui.setting_auto_resume_failed_per_day.desc": "Automaattinen vuoro voi jatkaa virheeseen päättynyttä työntekijää enintään näin monta kertaa työntekijää kohden päivässä. Se saa tietää, miksi työntekijä päättyi (katkennut yhteys, palvelinvirhe tai epäonnistunut tehtävä), ja päättää itse. 0 = oletus (2).",
   "tui.setting_bench_slot_wait_minutes.label": "Mittausvuoro: pisin odotus (min)",
   "tui.setting_bench_slot_wait_minutes.desc": "Kuinka kauan mittausvuoron varaaminen – tai toisen aliagentin käännös tai testi vuoron ollessa varattuna – odottaa ennen kuin palaa jonon sijainnin ja arvioidun odotusajan kanssa, jotta aliagentti voi sillä välin tehdä muuta. 0 = oletus (5).",
   "tui.setting_bench_slot_idle_minutes.label": "Mittausvuoro: vapautus toimettomana (min)",

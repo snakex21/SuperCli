@@ -1152,6 +1152,8 @@
   "tui.setting_loop_error_share_percent.desc": "Uma janela sem alteração de arquivos em que o mesmo erro representa pelo menos esta porcentagem dos passos é considerada um loop. 0 = padrão (50).",
   "tui.setting_auto_stop_per_day.label": "Paradas automáticas por subagente por dia",
   "tui.setting_auto_stop_per_day.desc": "Um turno automático só pode parar um subagente em execução quando um alerta de supervisão ou de loop o justifica, e no máximo esta quantidade de vezes por subagente por dia. 0 = padrão (1).",
+  "tui.setting_auto_resume_failed_per_day.label": "Retomadas automáticas após erro por agente por dia",
+  "tui.setting_auto_resume_failed_per_day.desc": "Um turno automático pode retomar um agente que terminou com erro no máximo este número de vezes por agente por dia. Ele é informado do motivo do término (conexão interrompida, erro do servidor ou tarefa com falha) e decide. 0 = padrão (2).",
   "tui.setting_bench_slot_wait_minutes.label": "Exclusividade de medição: espera máxima (min)",
   "tui.setting_bench_slot_wait_minutes.desc": "Quanto tempo a tomada da exclusividade de medição — ou o build ou teste de outro subagente enquanto ela está ocupada — espera antes de retornar com a posição na fila e a espera prevista, para que o subagente possa fazer outra coisa nesse meio-tempo. 0 = padrão (5).",
   "tui.setting_bench_slot_idle_minutes.label": "Exclusividade de medição: liberar se ociosa (min)",

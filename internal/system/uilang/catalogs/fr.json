@@ -1152,6 +1152,8 @@
   "tui.setting_loop_error_share_percent.desc": "Une fenêtre sans modification de fichier dans laquelle la même erreur représente au moins ce pourcentage des étapes est considérée comme une boucle. 0 = par défaut (50).",
   "tui.setting_auto_stop_per_day.label": "Arrêts automatiques par sous-agent et par jour",
   "tui.setting_auto_stop_per_day.desc": "Un tour automatique ne peut arrêter un sous-agent en cours que si une alerte de surveillance ou de boucle le justifie, et au plus ce nombre de fois par sous-agent et par jour. 0 = par défaut (1).",
+  "tui.setting_auto_resume_failed_per_day.label": "Reprises automatiques après une erreur par agent et par jour",
+  "tui.setting_auto_resume_failed_per_day.desc": "Un tour automatique peut reprendre un agent qui s'est arrêté sur une erreur au plus ce nombre de fois par agent et par jour. Il sait pourquoi l'agent s'est arrêté (connexion coupée, erreur du serveur ou tâche échouée) et décide. 0 = par défaut (2).",
   "tui.setting_bench_slot_wait_minutes.label": "Exclusivité de mesure : attente max. (min)",
   "tui.setting_bench_slot_wait_minutes.desc": "Durée pendant laquelle la prise de l’exclusivité de mesure — ou la compilation ou le test d’un autre sous-agent pendant qu’elle est détenue — attend avant de revenir avec la position dans la file et l’attente prévue, pour que le sous-agent puisse faire autre chose entre-temps. 0 = par défaut (5).",
   "tui.setting_bench_slot_idle_minutes.label": "Exclusivité de mesure : libération si inactif (min)",

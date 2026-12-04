@@ -1152,6 +1152,8 @@
   "tui.setting_loop_error_share_percent.desc": "Okno bez zmiany plików, w którym ten sam błąd stanowi co najmniej taki procent kroków, jest uznawane za pętlę. 0 = domyślnie (50).",
   "tui.setting_auto_stop_per_day.label": "Automatyczne zatrzymania agenta na dzień",
   "tui.setting_auto_stop_per_day.desc": "Automatyczna tura może zatrzymać pracującego agenta pomocniczego tylko wtedy, gdy przemawia za tym alert nadzoru lub wykrycia pętli, najwyżej tyle razy na agenta dziennie. 0 = domyślnie (1).",
+  "tui.setting_auto_resume_failed_per_day.label": "Automatyczne wznowienia po błędzie na agenta dziennie",
+  "tui.setting_auto_resume_failed_per_day.desc": "Automatyczna tura może wznowić agenta pomocniczego, który zakończył się błędem, najwyżej tyle razy na agenta dziennie. Dostaje informację, dlaczego agent się zakończył (zerwane połączenie, błąd serwera albo nieudane zadanie), i sama decyduje. 0 = domyślnie (2).",
   "tui.setting_bench_slot_wait_minutes.label": "Wyłączność na pomiar: najdłuższe czekanie (min)",
   "tui.setting_bench_slot_wait_minutes.desc": "Jak długo przejęcie wyłączności na pomiar albo kompilacja lub test innego agenta pomocniczego w czasie wyłączności czeka, zanim wróci z miejscem w kolejce i spodziewanym czasem oczekiwania, aby agent mógł w tym czasie robić coś innego. 0 = domyślnie (5).",
   "tui.setting_bench_slot_idle_minutes.label": "Wyłączność na pomiar: zwolnienie po bezczynności (min)",

@@ -1152,6 +1152,8 @@
   "tui.setting_loop_error_share_percent.desc": "Logs bez failu izmaiņām, kurā tā pati kļūda veido vismaz šādu procentu no soļiem, tiek uzskatīts par cilpu. 0 = noklusējums (50).",
   "tui.setting_auto_stop_per_day.label": "Automātiskas apturēšanas vienam apakšaģentam dienā",
   "tui.setting_auto_stop_per_day.desc": "Automātisks gājiens drīkst apturēt strādājošu apakšaģentu tikai tad, ja to pamato uzraudzības vai cilpas brīdinājums, un ne vairāk kā tik reizes vienam apakšaģentam dienā. 0 = noklusējums (1).",
+  "tui.setting_auto_resume_failed_per_day.label": "Automātiskas atsākšanas pēc kļūdas vienam darbiniekam dienā",
+  "tui.setting_auto_resume_failed_per_day.desc": "Automātisks gājiens drīkst atsākt darbinieku, kas beidzās ar kļūdu, ne vairāk kā tik reižu vienam darbiniekam dienā. Tas uzzina, kāpēc darbinieks beidzās (pārtraukts savienojums, servera kļūda vai neizdevies uzdevums), un izlemj pats. 0 = noklusējums (2).",
   "tui.setting_bench_slot_wait_minutes.label": "Mērījumu vieta: ilgākā gaidīšana (min)",
   "tui.setting_bench_slot_wait_minutes.desc": "Cik ilgi mērījumu vietas aizņemšana — vai cita apakšaģenta būvēšana vai tests, kamēr vieta ir aizņemta — gaida, pirms atgriežas ar vietu rindā un paredzamo gaidīšanas laiku, lai apakšaģents tikmēr varētu darīt ko citu. 0 = noklusējums (5).",
   "tui.setting_bench_slot_idle_minutes.label": "Mērījumu vieta: atbrīvošana dīkstāvē (min)",

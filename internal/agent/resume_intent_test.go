@@ -83,22 +83,17 @@ func TestUserTurnResumesAnyWorkerTheCoordinatorPicks(t *testing.T) {
 	}
 }
 
-// Automatic and wake turns never resume a worker that failed; one that was
-// interrupted from outside (app or PC stopped while it worked) continues the
-// work the user ordered (interrupted_resume.go).
+// Automatic and wake turns: a worker interrupted from outside (app or PC
+// stopped while it worked) continues the work the user ordered
+// (interrupted_resume.go); a failed one is the coordinator's decision within
+// auto_resume_failed_per_day (failed_resume.go); a user-stopped one never.
 func TestAutomaticTurnNeverResumes(t *testing.T) {
 	l := resumeLoop("wznów je", reportedFive())
 	l.wakeTurnForRun = true
-	for id, state := range reportedFive() {
+	for id := range reportedFive() {
 		r := l.wakeResumeRefusal(llm.ToolCall{Name: "send_message", Arguments: fmt.Sprintf(`{"to":%q,"message":"continue"}`, id)})
-		if interruptedExternally(state[0], state[1]) {
-			if r != "" {
-				t.Fatalf("automatic turn refused the interrupted %s: %q", id, r)
-			}
-			continue
-		}
-		if !strings.Contains(r, "automatic turn") {
-			t.Fatalf("automatic turn resumed %s: %q", id, r)
+		if r != "" {
+			t.Fatalf("automatic turn refused %s: %q", id, r)
 		}
 	}
 	// A worker the user stopped stays stopped in an automatic turn.

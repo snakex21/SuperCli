@@ -1152,6 +1152,8 @@
   "tui.setting_loop_error_share_percent.desc": "Hiçbir dosyanın değişmediği ve aynı hatanın adımların en az bu yüzdesini oluşturduğu bir pencere döngü sayılır. 0 = varsayılan (50).",
   "tui.setting_auto_stop_per_day.label": "Alt ajan başına günlük otomatik durdurma",
   "tui.setting_auto_stop_per_day.desc": "Otomatik bir tur, çalışan bir alt ajanı yalnızca bir gözetim veya döngü uyarısı bunu destekliyorsa ve alt ajan başına günde en fazla bu kadar kez durdurabilir. 0 = varsayılan (1).",
+  "tui.setting_auto_resume_failed_per_day.label": "Hatadan sonra çalışan başına günlük otomatik devam ettirme",
+  "tui.setting_auto_resume_failed_per_day.desc": "Otomatik bir tur, hatayla biten bir çalışanı çalışan başına günde en fazla bu kadar kez devam ettirebilir. Çalışanın neden durduğu (kopan bağlantı, sunucu hatası veya başarısız görev) ona bildirilir ve kendisi karar verir. 0 = varsayılan (2).",
   "tui.setting_bench_slot_wait_minutes.label": "Ölçüm yuvası: en uzun bekleme (dk)",
   "tui.setting_bench_slot_wait_minutes.desc": "Ölçüm yuvasını almanın — ya da yuva tutulurken başka bir alt ajanın derleme veya testinin — kuyruk sırası ve tahmini bekleme süresiyle geri dönmeden önce ne kadar bekleyeceği; böylece alt ajan bu arada başka işler yapabilir. 0 = varsayılan (5).",
   "tui.setting_bench_slot_idle_minutes.label": "Ölçüm yuvası: boşta kalınca bırak (dk)",

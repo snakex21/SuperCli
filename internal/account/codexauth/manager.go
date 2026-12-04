@@ -9,8 +9,11 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
+
+	"supercli/internal/account/authnet"
 )
 
 // refreshInterval mirrors the Codex CLI: tokens older than this
@@ -42,7 +45,9 @@ func NewManagerFor(dataDir, label string, opts Options) *Manager {
 		path:  AuthFilePathFor(dataDir, label),
 		label: sanitizeLabel(label),
 		opts:  opts.WithDefaults(),
-		http:  &http.Client{Timeout: 30 * time.Second},
+		// A fresh connection per request: after a network outage a pooled,
+		// silently dead connection would make the next refresh fail too.
+		http: authnet.NewClient(30 * time.Second),
 	}
 }
 
@@ -195,12 +200,18 @@ func (m *Manager) refreshLocked(ctx context.Context, af *AuthFile) (*AuthFile, e
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := m.http.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("codexauth: refresh: %w", err)
+		// No network is not a rejected login: auth.json is left as it is and
+		// the next attempt is a real new request (authnet).
+		return nil, authnet.FromTransport(ctx, "ChatGPT", "the login could not be renewed", err)
 	}
 	defer resp.Body.Close()
 	respBody, _ := io.ReadAll(io.LimitReader(resp.Body, 64*1024))
 	if resp.StatusCode/100 != 2 {
-		return nil, fmt.Errorf("codexauth: refresh failed (http %d): %s", resp.StatusCode, string(respBody))
+		// Token responses may echo secrets: only the OAuth error code is read.
+		if refreshRejected(resp.StatusCode, respBody) {
+			return nil, &authnet.RejectedError{Provider: "ChatGPT", Status: resp.StatusCode}
+		}
+		return nil, fmt.Errorf("ChatGPT: token refresh failed (HTTP %d); try again later", resp.StatusCode)
 	}
 	var tok struct {
 		IDToken      string `json:"id_token"`
@@ -227,6 +238,38 @@ func (m *Manager) refreshLocked(ctx context.Context, af *AuthFile) (*AuthFile, e
 		return nil, err
 	}
 	return af, nil
+}
+
+// refreshRejected reports a token-endpoint answer saying the refresh token
+// itself is no longer valid (as opposed to a server problem).
+func refreshRejected(status int, body []byte) bool {
+	if status == http.StatusUnauthorized {
+		return true
+	}
+	if status != http.StatusBadRequest {
+		return false
+	}
+	var payload struct {
+		Error json.RawMessage `json:"error"`
+	}
+	if json.Unmarshal(body, &payload) != nil || len(payload.Error) == 0 {
+		return false
+	}
+	code := ""
+	var text string
+	var object struct {
+		Code string `json:"code"`
+	}
+	if json.Unmarshal(payload.Error, &text) == nil {
+		code = text
+	} else if json.Unmarshal(payload.Error, &object) == nil {
+		code = object.Code
+	}
+	switch strings.ToLower(code) {
+	case "invalid_grant", "refresh_token_expired", "refresh_token_reused", "refresh_token_invalidated":
+		return true
+	}
+	return false
 }
 
 func trimSlash(s string) string {

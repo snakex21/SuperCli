@@ -1152,6 +1152,8 @@
   "tui.setting_loop_error_share_percent.desc": "O fereastră fără modificări de fișiere în care aceeași eroare reprezintă cel puțin acest procent din pași este considerată buclă. 0 = implicit (50).",
   "tui.setting_auto_stop_per_day.label": "Opriri automate per subagent pe zi",
   "tui.setting_auto_stop_per_day.desc": "O tură automată poate opri un subagent care rulează doar când o susține o alertă de supraveghere sau de buclă, și de cel mult atâtea ori per subagent pe zi. 0 = implicit (1).",
+  "tui.setting_auto_resume_failed_per_day.label": "Reluări automate după o eroare pe agent pe zi",
+  "tui.setting_auto_resume_failed_per_day.desc": "O tură automată poate relua un agent care s-a încheiat cu o eroare de cel mult atâtea ori pe agent pe zi. Află de ce s-a oprit agentul (conexiune întreruptă, eroare de server sau sarcină eșuată) și decide singură. 0 = implicit (2).",
   "tui.setting_bench_slot_wait_minutes.label": "Slot de măsurare: așteptare maximă (min)",
   "tui.setting_bench_slot_wait_minutes.desc": "Cât așteaptă preluarea slotului de măsurare — sau build-ul ori testul altui subagent cât timp slotul este ocupat — înainte să revină cu poziția în coadă și timpul de așteptare estimat, ca subagentul să poată face altceva între timp. 0 = implicit (5).",
   "tui.setting_bench_slot_idle_minutes.label": "Slot de măsurare: eliberare la inactivitate (min)",

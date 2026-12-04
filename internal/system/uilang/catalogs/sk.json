@@ -1152,6 +1152,8 @@
   "tui.setting_loop_error_share_percent.desc": "Okno bez zmeny súborov, v ktorom rovnaká chyba tvorí aspoň takéto percento krokov, sa považuje za zacyklenie. 0 = predvolené (50).",
   "tui.setting_auto_stop_per_day.label": "Automatické zastavenia agenta za deň",
   "tui.setting_auto_stop_per_day.desc": "Automatické kolo smie zastaviť bežiaceho pomocného agenta len vtedy, keď to podporí upozornenie dohľadu alebo detekcie zacyklenia, a najviac toľkokrát na agenta za deň. 0 = predvolené (1).",
+  "tui.setting_auto_resume_failed_per_day.label": "Automatické obnovenia po chybe na pracovníka za deň",
+  "tui.setting_auto_resume_failed_per_day.desc": "Automatické kolo smie obnoviť pracovníka, ktorý skončil chybou, najviac toľkokrát na pracovníka za deň. Dozvie sa, prečo pracovník skončil (prerušené spojenie, chyba servera alebo neúspešná úloha), a rozhodne sám. 0 = predvolené (2).",
   "tui.setting_bench_slot_wait_minutes.label": "Slot na meranie: najdlhšie čakanie (min)",
   "tui.setting_bench_slot_wait_minutes.desc": "Ako dlho čaká prevzatie slotu na meranie – alebo build či test iného pomocného agenta, kým je slot obsadený –, kým sa vráti s pozíciou v rade a očakávaným čakaním, aby agent mohol medzitým robiť inú prácu. 0 = predvolené (5).",
   "tui.setting_bench_slot_idle_minutes.label": "Slot na meranie: uvoľnenie pri nečinnosti (min)",

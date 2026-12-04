@@ -19,9 +19,49 @@ import (
 type autoResumeState struct {
 	Granted   bool  `json:"granted"`
 	GrantedAt int64 `json:"granted_at,omitempty"`
-	// Day is the local date the counts belong to; another day starts at zero.
+	// Day/Counts: the single window of earlier versions (read once and moved
+	// into Windows).
 	Day    string         `json:"day,omitempty"`
 	Counts map[string]int `json:"counts,omitempty"`
+	// Windows are the per-worker counts of each counting window (a day, a
+	// kind and a day, an interruption, a loop mark). Each window counts on
+	// its own: a resume counted in one window never resets another's count
+	// (in 1.0.49 one shared window did, so alternating kinds reset the caps).
+	// Order lists the windows oldest first; at most autoResumeWindows kept.
+	Windows map[string]map[string]int `json:"windows,omitempty"`
+	Order   []string                  `json:"order,omitempty"`
+}
+
+// autoResumeWindows bounds the windows kept per conversation.
+const autoResumeWindows = 32
+
+// window returns the counts of window, created (and the oldest windows
+// dropped) when needed.
+func (st *autoResumeState) window(name string) map[string]int {
+	if st.Day != "" && len(st.Counts) > 0 {
+		if st.Windows == nil {
+			st.Windows = map[string]map[string]int{}
+		}
+		if _, ok := st.Windows[st.Day]; !ok {
+			st.Windows[st.Day] = st.Counts
+			st.Order = append(st.Order, st.Day)
+		}
+	}
+	st.Day, st.Counts = "", nil
+	if st.Windows == nil {
+		st.Windows = map[string]map[string]int{}
+	}
+	counts, ok := st.Windows[name]
+	if !ok {
+		counts = map[string]int{}
+		st.Windows[name] = counts
+		st.Order = append(st.Order, name)
+		for len(st.Order) > autoResumeWindows {
+			delete(st.Windows, st.Order[0])
+			st.Order = st.Order[1:]
+		}
+	}
+	return counts
 }
 
 func autoResumeHandle(sessionID string) string {
@@ -81,22 +121,36 @@ func (s *Store) SetAutoResumeGrant(ctx context.Context, sessionID string, on boo
 // false (nothing recorded) at the limit.
 func (s *Store) TakeAutoResume(ctx context.Context, sessionID, workerID, day string, limit int) (count int, ok bool, err error) {
 	err = s.updateAutoResume(ctx, sessionID, func(st *autoResumeState) error {
-		if st.Day != day {
-			st.Day, st.Counts = day, nil
-		}
-		if st.Counts == nil {
-			st.Counts = map[string]int{}
-		}
-		count = st.Counts[workerID]
+		counts := st.window(day)
+		count = counts[workerID]
 		if count >= limit {
 			return nil
 		}
 		count++
-		st.Counts[workerID] = count
+		counts[workerID] = count
 		ok = true
 		return nil
 	})
 	return count, ok, err
+}
+
+// PeekAutoResume is the count TakeAutoResume would start from: the worker's
+// automatic resumes in window so far (nothing recorded).
+func (s *Store) PeekAutoResume(ctx context.Context, sessionID, workerID, window string) (int, error) {
+	if s == nil || s.db == nil || sessionID == "" {
+		return 0, nil
+	}
+	st, err := s.loadAutoResume(ctx, s.db, sessionID)
+	if err != nil {
+		return 0, err
+	}
+	if counts, ok := st.Windows[window]; ok {
+		return counts[workerID], nil
+	}
+	if st.Day == window {
+		return st.Counts[workerID], nil
+	}
+	return 0, nil
 }
 
 func (s *Store) updateAutoResume(ctx context.Context, sessionID string, change func(*autoResumeState) error) error {

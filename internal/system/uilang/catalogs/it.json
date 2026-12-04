@@ -1152,6 +1152,8 @@
   "tui.setting_loop_error_share_percent.desc": "Una finestra senza modifiche ai file in cui lo stesso errore rappresenta almeno questa percentuale dei passi viene considerata un ciclo. 0 = predefinito (50).",
   "tui.setting_auto_stop_per_day.label": "Arresti automatici per sottoagente al giorno",
   "tui.setting_auto_stop_per_day.desc": "Un turno automatico può fermare un sottoagente in esecuzione solo quando lo giustifica un avviso di sorveglianza o di ciclo, e al massimo questo numero di volte per sottoagente al giorno. 0 = predefinito (1).",
+  "tui.setting_auto_resume_failed_per_day.label": "Riprese automatiche dopo un errore per agente al giorno",
+  "tui.setting_auto_resume_failed_per_day.desc": "Un turno automatico può riprendere un agente terminato con un errore al massimo questo numero di volte per agente al giorno. Gli viene detto perché l'agente si è fermato (connessione interrotta, errore del server o attività fallita) e decide. 0 = predefinito (2).",
   "tui.setting_bench_slot_wait_minutes.label": "Esclusiva benchmark: attesa massima (min)",
   "tui.setting_bench_slot_wait_minutes.desc": "Quanto attende la presa dell’esclusiva benchmark — o la build o il test di un altro sottoagente mentre l’esclusiva è occupata — prima di tornare con la posizione in coda e l’attesa prevista, così il sottoagente può fare altro nel frattempo. 0 = predefinito (5).",
   "tui.setting_bench_slot_idle_minutes.label": "Esclusiva benchmark: rilascio se inattiva (min)",

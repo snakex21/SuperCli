@@ -1152,6 +1152,8 @@
   "tui.setting_loop_error_share_percent.desc": "Et vindu uten filendringer der den samme feilen utgjør minst denne prosentandelen av trinnene, regnes som en løkke. 0 = standard (50).",
   "tui.setting_auto_stop_per_day.label": "Automatiske stopp per underagent per dag",
   "tui.setting_auto_stop_per_day.desc": "En automatisk runde kan bare stoppe en underagent som kjører, når et overvåkings- eller løkkevarsel taler for det, og høyst så mange ganger per underagent per dag. 0 = standard (1).",
+  "tui.setting_auto_resume_failed_per_day.label": "Automatiske gjenopptakelser etter feil per arbeider per dag",
+  "tui.setting_auto_resume_failed_per_day.desc": "En automatisk tur kan gjenoppta en arbeider som endte med en feil høyst så mange ganger per arbeider per dag. Den får vite hvorfor arbeideren stoppet (brutt forbindelse, serverfeil eller mislykket oppgave), og bestemmer selv. 0 = standard (2).",
   "tui.setting_bench_slot_wait_minutes.label": "Måleplassen: lengste ventetid (min)",
   "tui.setting_bench_slot_wait_minutes.desc": "Hvor lenge det å ta måleplassen – eller en annen underagents bygg eller test mens plassen er opptatt – venter før det kommer tilbake med plassen i køen og forventet ventetid, slik at underagenten kan gjøre annet arbeid imens. 0 = standard (5).",
   "tui.setting_bench_slot_idle_minutes.label": "Måleplassen: frigi ved inaktivitet (min)",

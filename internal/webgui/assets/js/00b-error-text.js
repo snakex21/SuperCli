@@ -14,6 +14,9 @@ var ERROR_TEXTS = [
   { key: "error.claudeSetup", re: /^Claude login saved; provider setup failed$/ },
   // account/claudeauth ErrSessionExpired.
   { key: "claude.sessionExpired", re: /^Claude session expired(?:; sign in again \(\/login claude\))?$/ },
+  // account/authnet OfflineError: a token or account request without a
+  // network (the login is kept; retried when the connection is back).
+  { key: "error.offline", re: /^(?:Claude|ChatGPT): no network connection; / },
   // fetch() / WebSocket failures: the local server is unreachable.
   { key: "error.network", re: /^(?:Failed to fetch|NetworkError when attempting to fetch resource\.?|Load failed|WebSocket connection failed|WebSocket disconnected \(\d+\))$/ },
 ];
