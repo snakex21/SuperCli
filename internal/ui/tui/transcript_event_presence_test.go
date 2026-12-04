@@ -80,7 +80,7 @@ func TestWorkerToolCallMarksPresenceWithoutAddingChatMessage(t *testing.T) {
 	if !m.hasTranscript || len(m.chat.msgs) != 0 {
 		t.Fatal("worker tool call lost presence or added a previously invisible transcript line")
 	}
-	if len(m.workerViews) != 1 || m.workerViews[0].status != "running" || m.workerViews[0].activity != "read_file" || !strings.Contains(strings.Join(m.workerPanelLines(), "\n"), "read_file") {
+	if len(m.workerViews) != 1 || m.workerViews[0].status != "running" || m.workerViews[0].activity != "read_file · portable/example.go" || !strings.Contains(strings.Join(m.workerPanelLines(), "\n"), "read_file") {
 		t.Fatal("worker tool call no longer updates the visible worker panel")
 	}
 }

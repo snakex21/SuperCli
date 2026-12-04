@@ -213,6 +213,7 @@ func (m *Model) applyResumedTranscript(h *resumedTranscript) {
 			if name == "" {
 				name = "tool"
 			}
+			noteBackgroundCommands(text)
 			m.chat.addToolResultLang(name, text, "", langs[item.ToolCallID])
 			m.markTranscriptPresent()
 		}

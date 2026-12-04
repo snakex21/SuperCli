@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Scos din rotație",
   "acct.exclude": "Scoate din rotație",
   "acct.include": "Readu în rotație",
-  "acct.rotationNote": "Toate conturile conectate sunt folosite pe rând. Un cont care și-a atins limita sau este deconectat este omis până poate fi folosit din nou."
+  "acct.rotationNote": "Toate conturile conectate sunt folosite pe rând. Un cont care și-a atins limita sau este deconectat este omis până poate fi folosit din nou.",
+  "tool.command_monitor": "Comenzi în fundal",
+  "tool.darwin": "Darwin (cel mai bun din N)",
+  "tool.mcp_bridge": "Instrumente MCP",
+  "toolHint.enableOn": "activează",
+  "toolHint.enableOff": "dezactivează",
+  "toolHint.monitorList": "comenzi în execuție",
+  "toolHint.monitorLoad": "încărcarea mașinii",
+  "toolHint.monitorStatus": "stare",
+  "toolHint.monitorOutput": "ieșire",
+  "toolHint.monitorWatch": "memento",
+  "toolHint.monitorKill": "oprește",
+  "toolHint.monitorAfter": "peste {min} min",
+  "toolHint.monitorMatch": "când ieșirea se potrivește cu {pattern}",
+  "toolHint.or": "sau"
 }

@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Hors rotation",
   "acct.exclude": "Retirer de la rotation",
   "acct.include": "Remettre en rotation",
-  "acct.rotationNote": "Tous les comptes connectés sont utilisés à tour de rôle. Un compte qui a atteint sa limite ou est déconnecté est ignoré jusqu’à ce qu’il soit de nouveau utilisable."
+  "acct.rotationNote": "Tous les comptes connectés sont utilisés à tour de rôle. Un compte qui a atteint sa limite ou est déconnecté est ignoré jusqu’à ce qu’il soit de nouveau utilisable.",
+  "tool.command_monitor": "Commandes en arrière-plan",
+  "tool.darwin": "Darwin (meilleur sur N)",
+  "tool.mcp_bridge": "Outils MCP",
+  "toolHint.enableOn": "activer",
+  "toolHint.enableOff": "désactiver",
+  "toolHint.monitorList": "commandes en cours",
+  "toolHint.monitorLoad": "charge de la machine",
+  "toolHint.monitorStatus": "état",
+  "toolHint.monitorOutput": "sortie",
+  "toolHint.monitorWatch": "rappel",
+  "toolHint.monitorKill": "arrêt",
+  "toolHint.monitorAfter": "dans {min} min",
+  "toolHint.monitorMatch": "quand la sortie correspond à {pattern}",
+  "toolHint.or": "ou"
 }

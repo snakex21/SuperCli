@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Rotatsioonist väljas",
   "acct.exclude": "Eemalda rotatsioonist",
   "acct.include": "Lisa tagasi rotatsiooni",
-  "acct.rotationNote": "Kõiki sisselogitud kontosid kasutatakse kordamööda. Konto, mille limiit on täis või mis on välja logitud, jäetakse vahele, kuni seda saab taas kasutada."
+  "acct.rotationNote": "Kõiki sisselogitud kontosid kasutatakse kordamööda. Konto, mille limiit on täis või mis on välja logitud, jäetakse vahele, kuni seda saab taas kasutada.",
+  "tool.command_monitor": "Taustakäsud",
+  "tool.darwin": "Darwin (parim N-st)",
+  "tool.mcp_bridge": "MCP tööriistad",
+  "toolHint.enableOn": "lülita sisse",
+  "toolHint.enableOff": "lülita välja",
+  "toolHint.monitorList": "töötavad käsud",
+  "toolHint.monitorLoad": "arvuti koormus",
+  "toolHint.monitorStatus": "olek",
+  "toolHint.monitorOutput": "väljund",
+  "toolHint.monitorWatch": "meeldetuletus",
+  "toolHint.monitorKill": "peata",
+  "toolHint.monitorAfter": "{min} min pärast",
+  "toolHint.monitorMatch": "kui väljund vastab mustrile {pattern}",
+  "toolHint.or": "või"
 }

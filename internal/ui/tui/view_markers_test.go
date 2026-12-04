@@ -101,8 +101,8 @@ func TestMarker_ToolCall(t *testing.T) {
 	p := DefaultPalette()
 	m := NewMarker(p)
 	rendered := m.ToolCall("read_image", `{"path":"x.png"}`)
-	if !strings.Contains(rendered, "read_image") {
-		t.Fatalf("missing tool name: %q", rendered)
+	if !strings.Contains(rendered, "◇ View image") || !strings.Contains(rendered, "x.png") {
+		t.Fatalf("missing tool label: %q", rendered)
 	}
 }
 

@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Ute av rotasjon",
   "acct.exclude": "Ta ut av rotasjon",
   "acct.include": "Sett inn i rotasjon igjen",
-  "acct.rotationNote": "Alle påloggede kontoer brukes etter tur. En konto som har nådd grensen eller er logget ut, hoppes over til den kan brukes igjen."
+  "acct.rotationNote": "Alle påloggede kontoer brukes etter tur. En konto som har nådd grensen eller er logget ut, hoppes over til den kan brukes igjen.",
+  "tool.command_monitor": "Bakgrunnskommandoer",
+  "tool.darwin": "Darwin (best av N)",
+  "tool.mcp_bridge": "MCP-verktøy",
+  "toolHint.enableOn": "slå på",
+  "toolHint.enableOff": "slå av",
+  "toolHint.monitorList": "kjørende kommandoer",
+  "toolHint.monitorLoad": "maskinbelastning",
+  "toolHint.monitorStatus": "tilstand",
+  "toolHint.monitorOutput": "utdata",
+  "toolHint.monitorWatch": "påminnelse",
+  "toolHint.monitorKill": "stopp",
+  "toolHint.monitorAfter": "om {min} min",
+  "toolHint.monitorMatch": "når utdata samsvarer med {pattern}",
+  "toolHint.or": "eller"
 }

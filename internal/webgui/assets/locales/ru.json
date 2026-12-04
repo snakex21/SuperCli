@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Исключён из ротации",
   "acct.exclude": "Исключить из ротации",
   "acct.include": "Вернуть в ротацию",
-  "acct.rotationNote": "Все подключённые аккаунты используются по очереди. Аккаунт, исчерпавший лимит или вышедший из системы, пропускается, пока его снова нельзя будет использовать."
+  "acct.rotationNote": "Все подключённые аккаунты используются по очереди. Аккаунт, исчерпавший лимит или вышедший из системы, пропускается, пока его снова нельзя будет использовать.",
+  "tool.command_monitor": "Фоновые команды",
+  "tool.darwin": "Darwin (лучший из N)",
+  "tool.mcp_bridge": "Инструменты MCP",
+  "toolHint.enableOn": "включить",
+  "toolHint.enableOff": "выключить",
+  "toolHint.monitorList": "запущенные команды",
+  "toolHint.monitorLoad": "загрузка компьютера",
+  "toolHint.monitorStatus": "состояние",
+  "toolHint.monitorOutput": "вывод",
+  "toolHint.monitorWatch": "напоминание",
+  "toolHint.monitorKill": "остановить",
+  "toolHint.monitorAfter": "через {min} мин",
+  "toolHint.monitorMatch": "когда вывод совпадёт с {pattern}",
+  "toolHint.or": "или"
 }

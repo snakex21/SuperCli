@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Uit rotatie",
   "acct.exclude": "Uit rotatie halen",
   "acct.include": "Terug in rotatie",
-  "acct.rotationNote": "Alle aangemelde accounts worden om de beurt gebruikt. Een account dat zijn limiet heeft bereikt of is afgemeld, wordt overgeslagen tot het weer bruikbaar is."
+  "acct.rotationNote": "Alle aangemelde accounts worden om de beurt gebruikt. Een account dat zijn limiet heeft bereikt of is afgemeld, wordt overgeslagen tot het weer bruikbaar is.",
+  "tool.command_monitor": "Achtergrondopdrachten",
+  "tool.darwin": "Darwin (beste van N)",
+  "tool.mcp_bridge": "MCP-hulpmiddelen",
+  "toolHint.enableOn": "inschakelen",
+  "toolHint.enableOff": "uitschakelen",
+  "toolHint.monitorList": "lopende opdrachten",
+  "toolHint.monitorLoad": "belasting van de computer",
+  "toolHint.monitorStatus": "toestand",
+  "toolHint.monitorOutput": "uitvoer",
+  "toolHint.monitorWatch": "herinnering",
+  "toolHint.monitorKill": "stoppen",
+  "toolHint.monitorAfter": "over {min} min",
+  "toolHint.monitorMatch": "als de uitvoer overeenkomt met {pattern}",
+  "toolHint.or": "of"
 }

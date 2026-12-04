@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Виключено з ротації",
   "acct.exclude": "Виключити з ротації",
   "acct.include": "Повернути в ротацію",
-  "acct.rotationNote": "Усі підключені акаунти використовуються по черзі. Акаунт, що вичерпав ліміт або вийшов із системи, пропускається, доки його знову не можна буде використати."
+  "acct.rotationNote": "Усі підключені акаунти використовуються по черзі. Акаунт, що вичерпав ліміт або вийшов із системи, пропускається, доки його знову не можна буде використати.",
+  "tool.command_monitor": "Фонові команди",
+  "tool.darwin": "Darwin (найкращий з N)",
+  "tool.mcp_bridge": "Інструменти MCP",
+  "toolHint.enableOn": "увімкнути",
+  "toolHint.enableOff": "вимкнути",
+  "toolHint.monitorList": "запущені команди",
+  "toolHint.monitorLoad": "навантаження комп'ютера",
+  "toolHint.monitorStatus": "стан",
+  "toolHint.monitorOutput": "вивід",
+  "toolHint.monitorWatch": "нагадування",
+  "toolHint.monitorKill": "зупинити",
+  "toolHint.monitorAfter": "через {min} хв",
+  "toolHint.monitorMatch": "коли вивід збігається з {pattern}",
+  "toolHint.or": "або"
 }

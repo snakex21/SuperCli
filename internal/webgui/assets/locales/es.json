@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Fuera de rotación",
   "acct.exclude": "Sacar de la rotación",
   "acct.include": "Volver a la rotación",
-  "acct.rotationNote": "Todas las cuentas con sesión iniciada se usan por turnos. Una cuenta que alcanzó su límite o cerró sesión se omite hasta que pueda volver a usarse."
+  "acct.rotationNote": "Todas las cuentas con sesión iniciada se usan por turnos. Una cuenta que alcanzó su límite o cerró sesión se omite hasta que pueda volver a usarse.",
+  "tool.command_monitor": "Comandos en segundo plano",
+  "tool.darwin": "Darwin (mejor de N)",
+  "tool.mcp_bridge": "Herramientas MCP",
+  "toolHint.enableOn": "activar",
+  "toolHint.enableOff": "desactivar",
+  "toolHint.monitorList": "comandos en curso",
+  "toolHint.monitorLoad": "carga del equipo",
+  "toolHint.monitorStatus": "estado",
+  "toolHint.monitorOutput": "salida",
+  "toolHint.monitorWatch": "aviso",
+  "toolHint.monitorKill": "detener",
+  "toolHint.monitorAfter": "en {min} min",
+  "toolHint.monitorMatch": "cuando la salida coincida con {pattern}",
+  "toolHint.or": "o"
 }

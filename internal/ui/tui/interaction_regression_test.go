@@ -142,7 +142,7 @@ func TestWorkerOverviewKeepsIdentityAndBounds(t *testing.T) {
 	}
 	view := strings.Join(m.workerPanelLines(), "\n")
 	if len(m.workerViews) != 2 || !strings.Contains(view, "Agenci pomocniczy · aktywni: 2 / 2") ||
-		!strings.Contains(view, "Agent pomocniczy 1 · code · pracuje · read_lines") {
+		!strings.Contains(view, "Agent pomocniczy 1 · code · pracuje · Odczyt pliku") {
 		t.Fatalf("bad worker overview: %s", view)
 	}
 	if strings.Index(view, "Agent pomocniczy 1") > strings.Index(view, "Agent pomocniczy 2") {

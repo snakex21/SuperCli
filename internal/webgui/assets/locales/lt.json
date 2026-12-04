@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Pašalinta iš rotacijos",
   "acct.exclude": "Pašalinti iš rotacijos",
   "acct.include": "Grąžinti į rotaciją",
-  "acct.rotationNote": "Visos prisijungusios paskyros naudojamos paeiliui. Paskyra, pasiekusi limitą arba atsijungusi, praleidžiama, kol vėl galės būti naudojama."
+  "acct.rotationNote": "Visos prisijungusios paskyros naudojamos paeiliui. Paskyra, pasiekusi limitą arba atsijungusi, praleidžiama, kol vėl galės būti naudojama.",
+  "tool.command_monitor": "Foninės komandos",
+  "tool.darwin": "Darwin (geriausias iš N)",
+  "tool.mcp_bridge": "MCP įrankiai",
+  "toolHint.enableOn": "įjungti",
+  "toolHint.enableOff": "išjungti",
+  "toolHint.monitorList": "vykdomos komandos",
+  "toolHint.monitorLoad": "kompiuterio apkrova",
+  "toolHint.monitorStatus": "būsena",
+  "toolHint.monitorOutput": "išvestis",
+  "toolHint.monitorWatch": "priminimas",
+  "toolHint.monitorKill": "sustabdyti",
+  "toolHint.monitorAfter": "po {min} min.",
+  "toolHint.monitorMatch": "kai išvestis atitinka {pattern}",
+  "toolHint.or": "arba"
 }

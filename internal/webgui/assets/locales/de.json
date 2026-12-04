@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Aus der Rotation genommen",
   "acct.exclude": "Aus der Rotation nehmen",
   "acct.include": "Wieder in die Rotation",
-  "acct.rotationNote": "Alle angemeldeten Konten werden abwechselnd verwendet. Ein Konto, das sein Limit erreicht hat oder abgemeldet ist, wird übersprungen, bis es wieder nutzbar ist."
+  "acct.rotationNote": "Alle angemeldeten Konten werden abwechselnd verwendet. Ein Konto, das sein Limit erreicht hat oder abgemeldet ist, wird übersprungen, bis es wieder nutzbar ist.",
+  "tool.command_monitor": "Hintergrundbefehle",
+  "tool.darwin": "Darwin (Bester von N)",
+  "tool.mcp_bridge": "MCP-Werkzeuge",
+  "toolHint.enableOn": "einschalten",
+  "toolHint.enableOff": "ausschalten",
+  "toolHint.monitorList": "laufende Befehle",
+  "toolHint.monitorLoad": "Rechnerauslastung",
+  "toolHint.monitorStatus": "Zustand",
+  "toolHint.monitorOutput": "Ausgabe",
+  "toolHint.monitorWatch": "Rückmeldung",
+  "toolHint.monitorKill": "anhalten",
+  "toolHint.monitorAfter": "in {min} Min.",
+  "toolHint.monitorMatch": "wenn die Ausgabe zu {pattern} passt",
+  "toolHint.or": "oder"
 }

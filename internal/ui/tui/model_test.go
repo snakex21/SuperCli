@@ -128,7 +128,7 @@ func TestCompletedTurnSummarizesToolsAndRefreshesContextHUD(t *testing.T) {
 	out, _ = m.handleAgentEvent(agent.DoneEvent{})
 	m = out.(Model)
 	view := m.chat.render(m.palette)
-	for _, want := range []string{"2 calls", "1 error", "1 repeat", "read_lines×2"} {
+	for _, want := range []string{"2 calls", "1 error", "1 repeat", "Read file×2"} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("tool summary missing %q: %q", want, view)
 		}
@@ -739,8 +739,8 @@ func TestUpdate_ToolCallAndResultRendered(t *testing.T) {
 	ch := cmd().(runStartMsg).ch
 	out, _ = mm.Update(runEventMsg{ev: <-ch})
 	mm = out.(Model)
-	if !strings.Contains(mm.completedLines(), "read_image") {
-		t.Fatalf("transcript missing tool name: %q", mm.completedLines())
+	if !strings.Contains(mm.completedLines(), "◇ View image") {
+		t.Fatalf("transcript missing tool label: %q", mm.completedLines())
 	}
 	out, _ = mm.Update(runEventMsg{ev: <-ch})
 	mm = out.(Model)

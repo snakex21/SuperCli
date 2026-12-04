@@ -65,6 +65,7 @@ func (m Model) handleAgentEvent(ev agent.Event) (tea.Model, tea.Cmd) {
 			name = m.lastToolName
 		}
 		delete(m.toolNames, e.ID)
+		noteBackgroundCommands(e.Output)
 		lang := m.toolLangs[e.ID]
 		delete(m.toolLangs, e.ID)
 		if e.Err != nil {
@@ -164,7 +165,7 @@ func (m Model) handleAgentEvent(ev agent.Event) (tea.Model, tea.Cmd) {
 			if name == "" {
 				name = m.lastToolName
 			}
-			m.toolProgress = name + " · " + e.Text
+			m.toolProgress = toolLabel(m.language, name) + " · " + e.Text
 		}
 		return m, m.waitForNextEvent()
 	case agent.WorkerProgressEvent:
@@ -180,11 +181,12 @@ func (m Model) handleAgentEvent(ev agent.Event) (tea.Model, tea.Cmd) {
 		case "tool_call":
 			m.markTranscriptPresent()
 		case "tool_result":
+			noteBackgroundCommands(e.Output)
 			if e.Err != "" {
 				m.appendLine(prefix + m.marker.ToolResultErr(e.Tool, e.Err))
 			}
 		case "steering_delivered":
-			m.appendLine(prefix + "send_message · " + m.tr("tui.model_workers.a4c3ed04a9") + ": " + compactWorkerText(e.Prompt, 160))
+			m.appendLine(prefix + toolLabel(m.language, "send_message") + " · " + m.tr("tui.model_workers.a4c3ed04a9") + ": " + compactWorkerText(e.Prompt, 160))
 		case "steering_rejected":
 			m.appendLine(prefix + m.marker.ToolResultErr("send_message", e.Err))
 		case "finished":

@@ -21,7 +21,7 @@ func TestWorkerStaleCompletionEventPath(t *testing.T) {
 		agent.WorkerNotificationEvent{TaskID: "worker-1", Status: "done", Summary: "LEGACY_REPORT"},
 	} {
 		emit(e)
-		if w := m.workerViews[0]; w.status != "running" || w.activity != "read_lines" {
+		if w := m.workerViews[0]; w.status != "running" || w.activity != "Read file" {
 			t.Errorf("stale %T clobbered live view: %+v", e, w)
 		}
 	}

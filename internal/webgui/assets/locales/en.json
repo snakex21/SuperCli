@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Out of rotation",
   "acct.exclude": "Take out of rotation",
   "acct.include": "Put back in rotation",
-  "acct.rotationNote": "All signed-in accounts are used in turn. An account that reached its limit or is signed out is skipped until it can be used again."
+  "acct.rotationNote": "All signed-in accounts are used in turn. An account that reached its limit or is signed out is skipped until it can be used again.",
+  "tool.command_monitor": "Background commands",
+  "tool.darwin": "Darwin (best of N)",
+  "tool.mcp_bridge": "MCP tools",
+  "toolHint.enableOn": "turn on",
+  "toolHint.enableOff": "turn off",
+  "toolHint.monitorList": "running commands",
+  "toolHint.monitorLoad": "machine load",
+  "toolHint.monitorStatus": "status",
+  "toolHint.monitorOutput": "output",
+  "toolHint.monitorWatch": "check-in",
+  "toolHint.monitorKill": "stop",
+  "toolHint.monitorAfter": "in {min} min",
+  "toolHint.monitorMatch": "when output matches {pattern}",
+  "toolHint.or": "or"
 }

@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Isključeno iz rotacije",
   "acct.exclude": "Isključi iz rotacije",
   "acct.include": "Uključi u rotaciju",
-  "acct.rotationNote": "Svi prijavljeni nalozi koriste se naizmenično. Nalog koji je dostigao ograničenje ili je odjavljen preskače se dok ponovo ne može da se koristi."
+  "acct.rotationNote": "Svi prijavljeni nalozi koriste se naizmenično. Nalog koji je dostigao ograničenje ili je odjavljen preskače se dok ponovo ne može da se koristi.",
+  "tool.command_monitor": "Komande u pozadini",
+  "tool.darwin": "Darwin (najbolji od N)",
+  "tool.mcp_bridge": "MCP alatke",
+  "toolHint.enableOn": "uključi",
+  "toolHint.enableOff": "isključi",
+  "toolHint.monitorList": "pokrenute komande",
+  "toolHint.monitorLoad": "opterećenje računara",
+  "toolHint.monitorStatus": "stanje",
+  "toolHint.monitorOutput": "izlaz",
+  "toolHint.monitorWatch": "podsetnik",
+  "toolHint.monitorKill": "zaustavi",
+  "toolHint.monitorAfter": "za {min} min",
+  "toolHint.monitorMatch": "kada izlaz odgovara {pattern}",
+  "toolHint.or": "ili"
 }

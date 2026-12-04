@@ -2430,6 +2430,7 @@ function setWorkerActivityDetail(item, args, output, error, handle, partial, ima
 // and a "show earlier" button for the rest (one page per click).
 var workerActivityPage = 200;
 function recordedWorkerActivityItem(call, expanded) {
+    if (call.output) noteBackgroundCommands(call.output);
     var item = el("div", "task-activity-item");
     item.dataset.workerCallId = call.id || "";
     applyActivityToolKind(item, call.tool);
@@ -2477,13 +2478,38 @@ function fillRecordedWorkerActivity(activity, log, expanded) {
   if (log.omitted > 0) activity.appendChild(i18nEl("div", "task-activity-note", "task.activityPartial"));
 }
 
-// Colour group of a tool row title: reading, writing, running or web.
+// Colour group (glyph and colour) of a tool row title. The same table is in
+// internal/ui/theme/toolkinds.go for the TUI; webgui's tool label test keeps
+// the two equal and requires an entry for every registered tool.
+var TOOL_KINDS = {
+  "read_lines": "read", "read_many": "read", "read_context": "read", "read_output": "read",
+  "read_image": "read", "load_session_image": "read", "read_docx": "read", "read_xlsx": "read",
+  "read_pdf": "read", "read_zip": "read", "list_dir": "read", "dir_size": "read",
+  "search_code": "read", "search_history": "read", "session_recall": "read", "recall": "read",
+  "code_intel": "read",
+  "write_file": "write", "create_file": "write", "patch_file": "write", "edit_files": "write",
+  "edit_docx": "write", "edit_xlsx": "write", "make_dir": "write", "move": "write", "copy": "write",
+  "trash": "write", "remember": "write", "edit_line": "write", "edit_lines": "write",
+  "insert_after": "write", "delete_lines": "write",
+  "ctx_execute": "run", "run_command": "run", "process_session": "run", "command_monitor": "run",
+  "bench_slot": "run", "host_power": "run", "headless_control": "run",
+  "web_fetch": "web", "web_search": "web", "web_lookup": "web", "web_download": "web",
+  "browser": "web", "mcp_bridge": "web", "check_library_alternatives": "web",
+  "outlook_mail": "web", "thunderbird_mail": "web",
+  "task": "agent", "send_message": "agent", "task_stop": "agent", "worker_auto_resume": "agent",
+  "darwin": "agent", "consult": "agent",
+  "goal": "plan", "scratchpad": "plan", "ask_user": "plan", "hide_messages": "plan",
+  "tool_search": "plan", "apply_skill": "plan", "invoke_tool": "plan",
+  "generate_image": "media", "generate_video": "media", "show_media": "media", "send_screenshot": "media"
+};
+var TOOL_KIND_CLASSES = ["tk-read", "tk-write", "tk-run", "tk-web", "tk-agent", "tk-plan", "tk-media"];
 function toolKind(name) {
   name = String(name || "");
-  if (superCliUI.fileMutationTools[name] || /^edit_/.test(name) || name === "remember") return "write";
-  if (name === "ctx_execute" || name === "process_session") return "run";
-  if (/^web_/.test(name) || name === "mcp_bridge") return "web";
-  if (/^(read_|search_|list_dir$|recall$|load_session_image$)/.test(name)) return "read";
+  if (Object.prototype.hasOwnProperty.call(TOOL_KINDS, name)) return TOOL_KINDS[name];
+  // Tools without an entry (an MCP server's own tool): by name.
+  if (superCliUI.fileMutationTools[name] || /^edit_/.test(name)) return "write";
+  if (/^web_/.test(name)) return "web";
+  if (/^(read_|search_)/.test(name)) return "read";
   return "";
 }
 function applyActivityToolKind(item, name) {
@@ -2492,7 +2518,7 @@ function applyActivityToolKind(item, name) {
   if (kind) item.classList.add("tk-" + kind);
 }
 function applyToolKind(row, name) {
-  row.classList.remove("tk-read", "tk-write", "tk-run", "tk-web");
+  row.classList.remove.apply(row.classList, TOOL_KIND_CLASSES);
   var kind = toolKind(name);
   if (kind) row.classList.add("tk-" + kind);
 }
@@ -2526,11 +2552,20 @@ function toolHint(name, args) {
     }
     var display = toolDisplayName(name);
     if (name === "goal") return { name: display, hint: clip(goalToolHint(a), 150) };
-    if (a.command) {
-      var action = name === "process_session" && a.action ? String(a.action) + " · " : "";
-      return { name: display, hint: clip(action + commandPreview(a.command), 150) };
+    if (name === "command_monitor") return { name: display, hint: clip(commandMonitorHint(a), 150) };
+    if (name === "worker_auto_resume" && typeof a.enable === "boolean") {
+      return { name: display, hint: t(a.enable ? "toolHint.enableOn" : "toolHint.enableOff") };
     }
-    if (a.cmd) return { name: display, hint: clip(commandPreview(a.cmd), 150) };
+    if (name === "invoke_tool" && a.tool) {
+      var inner = toolHint(String(a.tool), JSON.stringify(a.args && typeof a.args === "object" ? a.args : {}));
+      return { name: display, hint: clip(inner.name + (inner.hint ? " · " + inner.hint : ""), 150) };
+    }
+    // "click · #submit", "definition · main.go · 12": what the call does
+    // first (action, or op for the mail tools), then its subject.
+    var verb = typeof a.action === "string" && a.action ? a.action : typeof a.op === "string" && a.op ? a.op : "";
+    var lead = verb ? verb + " · " : "";
+    if (a.command) return { name: display, hint: clip(lead + commandPreview(a.command), 150) };
+    if (a.cmd) return { name: display, hint: clip(lead + commandPreview(a.cmd), 150) };
     if (a.reads || a.files || a.paths) return { name: display, hint: clip(fileListHint(a.reads || a.files || a.paths), 150) };
     if ((name === "move" || name === "copy") && a.src) {
       return { name: display, hint: clip(String(a.src) + " → " + String(a.dest || ""), 150) };
@@ -2544,13 +2579,46 @@ function toolHint(name, args) {
         var detail = String(a[keys[i]]);
         if (a.line) detail += " · " + a.line;
         else if (a.from) detail += " · " + a.from + (a.to ? "–" + a.to : "");
-        return { name: display, hint: clip(detail, 150) };
+        return { name: display, hint: clip(lead + detail, 150) };
       }
     }
     return { name: display, hint: clip(plainArgsHint(a), 150) };
   } catch (e) {
     return { name: toolDisplayName(name), hint: clip(partialArgsHint(args), 150) };
   }
+}
+
+// Background commands by id (bgcmd-...), from the notes a command leaves when
+// it moves to the background and from a worker's bg_commands list, so
+// command_monitor rows name the command instead of its id.
+var backgroundCommandNames = Object.create(null);
+function noteBackgroundCommands(text) {
+  var re = /<id>(bgcmd-[^<\s]+)<\/id>[\s\S]*?<command>([\s\S]*?)<\/command>/g, m;
+  String(text || "").replace(/\r/g, "").split("</background-command").forEach(function (part) {
+    re.lastIndex = 0;
+    if ((m = re.exec(part))) backgroundCommandNames[m[1]] = m[2].trim();
+  });
+}
+function noteBackgroundCommandList(list) {
+  (Array.isArray(list) ? list : []).forEach(function (c) {
+    if (c && typeof c.id === "string" && (c.command || c.pattern)) backgroundCommandNames[c.id] = String(c.command || c.pattern);
+  });
+}
+// "watch · go test ./... · in 5 min or at /FAIL/": the action, the command
+// (or its id) and, for a check-in, when it comes.
+function commandMonitorHint(a) {
+  var action = String(a.action || "");
+  var key = {list: "toolHint.monitorList", load: "toolHint.monitorLoad", status: "toolHint.monitorStatus",
+    output: "toolHint.monitorOutput", watch: "toolHint.monitorWatch", kill: "toolHint.monitorKill"}[action];
+  var parts = [key ? t(key) : action];
+  if (a.id) parts.push(backgroundCommandNames[a.id] ? "$ " + backgroundCommandNames[a.id] : String(a.id));
+  if (action === "watch") {
+    var when = [];
+    if (Number(a.after_minutes) > 0) when.push(t("toolHint.monitorAfter").replace("{min}", String(Math.round(Number(a.after_minutes) * 10) / 10)));
+    if (a.pattern) when.push(t("toolHint.monitorMatch").replace("{pattern}", "/" + String(a.pattern) + "/"));
+    if (when.length) parts.push(when.join(" " + t("toolHint.or") + " "));
+  }
+  return parts.filter(Boolean).join(" · ");
 }
 
 // goalVerificationText translates the goal tool's verification blocker
@@ -3970,6 +4038,7 @@ function addToolResult(id, output, err, at) {
   row._pendingApproval = false;
   row.classList.add(err && row._denied ? "denied" : err ? "failed" : "done");
   var ms = toolElapsed(row, at);
+  if ((row._toolName === "ctx_execute" || row._toolName === "process_session") && output) noteBackgroundCommands(output);
   var task = (row._toolName === "task" || row._toolName === "send_message") ? (parseTaskNotification(output || err) || parseTaskFailure(err || output)) : null;
   if (task) {
     if (task.id && !workerRows[task.id]) workerRows[task.id] = row;
@@ -4340,6 +4409,7 @@ function addWorkerProgress(ev) {
   if (ev.kind === "bg_commands") {
     var bgList = [];
     try { bgList = JSON.parse(ev.output || "[]") || []; } catch (e) { bgList = []; }
+    noteBackgroundCommandList(bgList);
     renderWorkerBgCommands(row, bgList);
     return true;
   }
@@ -4426,8 +4496,9 @@ function addWorkerProgress(ev) {
     item = row._workerCalls[receiptKey];
     if (!item) {
       item = el("div", "task-activity-item");
+      applyActivityToolKind(item, "send_message");
       item.appendChild(el("span", "activity-dot"));
-      item.appendChild(el("span", "activity-name", "send_message"));
+      item.appendChild(workerToolNameNode("send_message"));
       item.appendChild(el("span", "activity-hint"));
       item.appendChild(el("span", "activity-status"));
       row._activity.appendChild(item);
@@ -4480,6 +4551,7 @@ function addWorkerProgress(ev) {
     status.textContent = t(statusKey);
     status.dataset.i18nText = statusKey;
     status.i18nTextNode = status.firstChild;
+    if (ev.output) noteBackgroundCommands(ev.output);
     setWorkerActivityDetail(item, item._workerArgs, ev.output || "", ev.err || "", ev.detail_handle, ev.partial, ev.images);
     updateWorkerOverview(ev.id, ev.name, "running", null, row);
   }

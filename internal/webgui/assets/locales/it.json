@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Fuori rotazione",
   "acct.exclude": "Togli dalla rotazione",
   "acct.include": "Rimetti in rotazione",
-  "acct.rotationNote": "Tutti gli account connessi vengono usati a turno. Un account che ha raggiunto il limite o è disconnesso viene saltato finché non è di nuovo utilizzabile."
+  "acct.rotationNote": "Tutti gli account connessi vengono usati a turno. Un account che ha raggiunto il limite o è disconnesso viene saltato finché non è di nuovo utilizzabile.",
+  "tool.command_monitor": "Comandi in secondo piano",
+  "tool.darwin": "Darwin (migliore su N)",
+  "tool.mcp_bridge": "Strumenti MCP",
+  "toolHint.enableOn": "attiva",
+  "toolHint.enableOff": "disattiva",
+  "toolHint.monitorList": "comandi in esecuzione",
+  "toolHint.monitorLoad": "carico della macchina",
+  "toolHint.monitorStatus": "stato",
+  "toolHint.monitorOutput": "uscita",
+  "toolHint.monitorWatch": "promemoria",
+  "toolHint.monitorKill": "arresta",
+  "toolHint.monitorAfter": "tra {min} min",
+  "toolHint.monitorMatch": "quando l'uscita corrisponde a {pattern}",
+  "toolHint.or": "o"
 }

@@ -586,6 +586,7 @@ function buildHistoryFragment(messages, pager, prepend) {
           if (newerWorker) workerRows[task.id] = newerWorker;
           return;
         }
+        if ((persistedName === "ctx_execute" || persistedName === "process_session") && typeof noteBackgroundCommands === "function") noteBackgroundCommands(m.content);
         var persistedArgs = persistedCall ? persistedCall.arguments : "";
         var historyInfo = persistedArgs ? toolHint(persistedName, persistedArgs) :
           { name: toolDisplayName(persistedName), hint: clip(m.content || "", 90) };

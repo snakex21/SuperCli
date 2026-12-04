@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Rotáción kívül",
   "acct.exclude": "Kivétel a rotációból",
   "acct.include": "Vissza a rotációba",
-  "acct.rotationNote": "Minden bejelentkezett fiók felváltva használatos. A korlátját elérő vagy kijelentkezett fiókot kihagyjuk, amíg újra nem használható."
+  "acct.rotationNote": "Minden bejelentkezett fiók felváltva használatos. A korlátját elérő vagy kijelentkezett fiókot kihagyjuk, amíg újra nem használható.",
+  "tool.command_monitor": "Háttérparancsok",
+  "tool.darwin": "Darwin (N közül a legjobb)",
+  "tool.mcp_bridge": "MCP-eszközök",
+  "toolHint.enableOn": "bekapcsolás",
+  "toolHint.enableOff": "kikapcsolás",
+  "toolHint.monitorList": "futó parancsok",
+  "toolHint.monitorLoad": "gép terhelése",
+  "toolHint.monitorStatus": "állapot",
+  "toolHint.monitorOutput": "kimenet",
+  "toolHint.monitorWatch": "emlékeztető",
+  "toolHint.monitorKill": "leállítás",
+  "toolHint.monitorAfter": "{min} perc múlva",
+  "toolHint.monitorMatch": "ha a kimenet illeszkedik erre: {pattern}",
+  "toolHint.or": "vagy"
 }

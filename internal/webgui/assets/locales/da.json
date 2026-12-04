@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Ude af rotation",
   "acct.exclude": "Tag ud af rotation",
   "acct.include": "Sæt i rotation igen",
-  "acct.rotationNote": "Alle konti, der er logget ind, bruges på skift. En konto, der har nået sin grænse eller er logget ud, springes over, indtil den kan bruges igen."
+  "acct.rotationNote": "Alle konti, der er logget ind, bruges på skift. En konto, der har nået sin grænse eller er logget ud, springes over, indtil den kan bruges igen.",
+  "tool.command_monitor": "Baggrundskommandoer",
+  "tool.darwin": "Darwin (bedste af N)",
+  "tool.mcp_bridge": "MCP-værktøjer",
+  "toolHint.enableOn": "slå til",
+  "toolHint.enableOff": "slå fra",
+  "toolHint.monitorList": "kørende kommandoer",
+  "toolHint.monitorLoad": "maskinbelastning",
+  "toolHint.monitorStatus": "tilstand",
+  "toolHint.monitorOutput": "uddata",
+  "toolHint.monitorWatch": "påmindelse",
+  "toolHint.monitorKill": "stands",
+  "toolHint.monitorAfter": "om {min} min",
+  "toolHint.monitorMatch": "når uddata matcher {pattern}",
+  "toolHint.or": "eller"
 }

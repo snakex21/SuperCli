@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Rotasyon dışı",
   "acct.exclude": "Rotasyondan çıkar",
   "acct.include": "Rotasyona geri al",
-  "acct.rotationNote": "Oturum açılmış tüm hesaplar sırayla kullanılır. Sınırına ulaşan veya oturumu kapalı olan bir hesap, yeniden kullanılabilene kadar atlanır."
+  "acct.rotationNote": "Oturum açılmış tüm hesaplar sırayla kullanılır. Sınırına ulaşan veya oturumu kapalı olan bir hesap, yeniden kullanılabilene kadar atlanır.",
+  "tool.command_monitor": "Arka plan komutları",
+  "tool.darwin": "Darwin (N içinden en iyisi)",
+  "tool.mcp_bridge": "MCP araçları",
+  "toolHint.enableOn": "aç",
+  "toolHint.enableOff": "kapat",
+  "toolHint.monitorList": "çalışan komutlar",
+  "toolHint.monitorLoad": "makine yükü",
+  "toolHint.monitorStatus": "durum",
+  "toolHint.monitorOutput": "çıktı",
+  "toolHint.monitorWatch": "hatırlatma",
+  "toolHint.monitorKill": "durdur",
+  "toolHint.monitorAfter": "{min} dk sonra",
+  "toolHint.monitorMatch": "çıktı {pattern} ile eşleştiğinde",
+  "toolHint.or": "veya"
 }

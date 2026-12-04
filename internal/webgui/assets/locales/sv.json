@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Utanför rotation",
   "acct.exclude": "Ta ur rotation",
   "acct.include": "Lägg tillbaka i rotation",
-  "acct.rotationNote": "Alla inloggade konton används i tur och ordning. Ett konto som nått sin gräns eller är utloggat hoppas över tills det kan användas igen."
+  "acct.rotationNote": "Alla inloggade konton används i tur och ordning. Ett konto som nått sin gräns eller är utloggat hoppas över tills det kan användas igen.",
+  "tool.command_monitor": "Bakgrundskommandon",
+  "tool.darwin": "Darwin (bäst av N)",
+  "tool.mcp_bridge": "MCP-verktyg",
+  "toolHint.enableOn": "slå på",
+  "toolHint.enableOff": "slå av",
+  "toolHint.monitorList": "körande kommandon",
+  "toolHint.monitorLoad": "datorns belastning",
+  "toolHint.monitorStatus": "tillstånd",
+  "toolHint.monitorOutput": "utdata",
+  "toolHint.monitorWatch": "påminnelse",
+  "toolHint.monitorKill": "stoppa",
+  "toolHint.monitorAfter": "om {min} min",
+  "toolHint.monitorMatch": "när utdata matchar {pattern}",
+  "toolHint.or": "eller"
 }

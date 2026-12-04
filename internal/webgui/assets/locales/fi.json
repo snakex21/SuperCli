@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Pois kierrosta",
   "acct.exclude": "Poista kierrosta",
   "acct.include": "Palauta kiertoon",
-  "acct.rotationNote": "Kaikkia kirjautuneita tilejä käytetään vuorotellen. Tili, joka on saavuttanut rajansa tai on kirjautunut ulos, ohitetaan, kunnes sitä voi taas käyttää."
+  "acct.rotationNote": "Kaikkia kirjautuneita tilejä käytetään vuorotellen. Tili, joka on saavuttanut rajansa tai on kirjautunut ulos, ohitetaan, kunnes sitä voi taas käyttää.",
+  "tool.command_monitor": "Taustakomennot",
+  "tool.darwin": "Darwin (paras N:stä)",
+  "tool.mcp_bridge": "MCP-työkalut",
+  "toolHint.enableOn": "ota käyttöön",
+  "toolHint.enableOff": "poista käytöstä",
+  "toolHint.monitorList": "käynnissä olevat komennot",
+  "toolHint.monitorLoad": "koneen kuormitus",
+  "toolHint.monitorStatus": "tila",
+  "toolHint.monitorOutput": "tuloste",
+  "toolHint.monitorWatch": "muistutus",
+  "toolHint.monitorKill": "pysäytys",
+  "toolHint.monitorAfter": "{min} min kuluttua",
+  "toolHint.monitorMatch": "kun tuloste vastaa mallia {pattern}",
+  "toolHint.or": "tai"
 }

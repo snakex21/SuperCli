@@ -25,6 +25,8 @@ type Marker struct {
 // Keep only marker styles by value. Model copies avoid duplicating the full
 // palette while independently reassigned styles and zero-value markers work.
 type markerPalette struct {
+	// renderer builds the tool-kind colours (nil in a zero-value marker).
+	renderer   *lipgloss.Renderer
 	Dim        lipgloss.Style
 	Error      lipgloss.Style
 	Marker     lipgloss.Style
@@ -47,7 +49,8 @@ func NewMarker(p Palette, language ...string) Marker {
 	}
 	return Marker{
 		p: markerPalette{
-			Dim: p.Dim, Error: p.Error, Marker: p.Marker, MarkerDim: p.MarkerDim,
+			renderer: p.renderer,
+			Dim:      p.Dim, Error: p.Error, Marker: p.Marker, MarkerDim: p.MarkerDim,
 			Success: p.Success, ToolErr: p.ToolErr, ToolName: p.ToolName, ToolOutput: p.ToolOutput,
 			Bold: p.Bold, DiffAdd: p.Success, DiffDel: p.Error, DiffHunk: p.UserGutter,
 		},
@@ -135,11 +138,12 @@ func (m Marker) Error(err error) string {
 	return m.p.Error.Render(text)
 }
 
-// ToolCall renders a compact tool chip: ▸ tool_name  args
+// ToolCall renders a compact tool chip: the kind glyph, the translated label
+// and a summary of the arguments, "◇ Odczyt pliku  main.go · 1–40"
 // (collapsible — Shift+E expands the matching result block).
 func (m Marker) ToolCall(name, args string) string {
-	summary := summarizeToolArgs(args, m.language)
-	prefix := m.p.ToolName.Render("> " + name)
+	summary := summarizeToolCall(name, args, m.language)
+	prefix := m.toolTitle(name)
 	if summary == "" {
 		return prefix
 	}
@@ -220,7 +224,7 @@ func (m Marker) toolResultFull(toolName, output string, expanded bool, lang stri
 	// CLDR plural forms: "4 linie", not "4 linii" (Polish few/many).
 	meta := uilang.Plural(m.language, "tui.view_markers.doneLines", totalLines)
 	meta += " · " + humanSize(int64(len(output)))
-	b.WriteString(m.p.Success.Render("  + ") + m.p.ToolName.Render(toolName) + m.p.Dim.Render(" · "+meta))
+	b.WriteString(m.p.Success.Render("  + ") + m.toolStyle(toolName).Render(toolLabel(m.language, toolName)) + m.p.Dim.Render(" · "+meta))
 	shortened := false
 	highlight := numberedCodeTools[toolName] && m.colors.renderer != nil
 	for _, line := range lines {
@@ -263,7 +267,7 @@ func (m Marker) toolResultFull(toolName, output string, expanded bool, lang stri
 // ToolResultErr renders a tool error with the tool name.
 func (m Marker) ToolResultErr(toolName, errMsg string) string {
 	var b strings.Builder
-	b.WriteString(m.p.ToolErr.Render("  └ " + toolName + m.tr("tui.view_markers.fc80a47b5e")))
+	b.WriteString(m.p.ToolErr.Render("  └ " + toolLabel(m.language, toolName) + m.tr("tui.view_markers.fc80a47b5e")))
 	b.WriteByte('\n')
 	b.WriteString(m.p.ToolErr.Render("    " + errMsg))
 	return b.String()
@@ -292,7 +296,7 @@ func (m Marker) ToolActivity(calls, errors, repeats int, byName map[string]int) 
 		if i == 4 {
 			break
 		}
-		label := item.name
+		label := toolLabel(m.language, item.name)
 		if item.count > 1 {
 			label += fmt.Sprintf("×%d", item.count)
 		}
@@ -364,10 +368,16 @@ func summarizeToolArgs(args string, languages ...string) string {
 		parts = append(parts, reads)
 	} else if url := firstString("url"); url != "" {
 		parts = append(parts, url)
-	} else if task := firstString("task", "prompt", "task_id", "id", "name", "model", "provider", "server"); task != "" {
+	} else if task := firstString("task", "prompt", "question", "message", "title", "task_id", "id", "name", "tool", "library", "handle", "src", "model", "provider", "server"); task != "" {
+		task = strings.Join(strings.Fields(task), " ")
 		parts = append(parts, task)
 	}
 	if len(parts) == 0 {
+		// A note's own text (remember, scratchpad), only when nothing else
+		// names the call: a file tool's text is file content.
+		if text := firstString("text"); text != "" {
+			return truncateToolText(strings.Join(strings.Fields(text), " "), 88)
+		}
 		if args, ok := values["command"].([]any); ok {
 			var command []string
 			for _, arg := range args {

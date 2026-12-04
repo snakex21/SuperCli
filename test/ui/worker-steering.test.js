@@ -2,7 +2,7 @@ import {assert, test, readSource, sourcePath, testDir, createSandbox, runScript}
 
 function element(_tag,className='',text='') {
  const classes=new Set(className.split(' ').filter(Boolean));
- return {children:[],textContent:text,hidden:false,title:'',classList:{add(...names){names.forEach(n=>classes.add(n));},remove(...names){names.forEach(n=>classes.delete(n));},contains(name){return classes.has(name);}},appendChild(child){this.children.push(child);return child;},querySelector(selector){const name=selector.slice(1);for(const child of this.children){if(child.classList.contains(name))return child;const nested=child.querySelector(selector);if(nested)return nested;}return null;}};
+ return {children:[],dataset:{},textContent:text,hidden:false,title:'',classList:{add(...names){names.forEach(n=>classes.add(n));},remove(...names){names.forEach(n=>classes.delete(n));},contains(name){return classes.has(name);}},appendChild(child){this.children.push(child);return child;},querySelector(selector){const name=selector.slice(1);for(const child of this.children){if(child.classList.contains(name))return child;const nested=child.querySelector(selector);if(nested)return nested;}return null;}};
 }
 
 for(const language of ['en','pl']) {
@@ -22,7 +22,8 @@ for(const language of ['en','pl']) {
   assert.equal(context.addWorkerProgress(delivered),true);
   assert.equal(row._activity.children.length,1);
   const receipt=row._activity.children[0];
-  assert.equal(receipt.querySelector('.activity-name').textContent,'send_message');
+  assert.equal(receipt.querySelector('.activity-name').textContent,catalog['tool.send_message']);
+  assert.equal(receipt.classList.contains('tk-agent'),true);
   assert.equal(receipt.querySelector('.activity-status').textContent,catalog['task.done']);
   assert.equal(receipt.querySelector('.activity-hint').textContent,delivered.prompt);
   assert.equal(receipt.classList.contains('done'),true);

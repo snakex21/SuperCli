@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Εκτός εναλλαγής",
   "acct.exclude": "Αφαίρεση από την εναλλαγή",
   "acct.include": "Επαναφορά στην εναλλαγή",
-  "acct.rotationNote": "Όλοι οι συνδεδεμένοι λογαριασμοί χρησιμοποιούνται εκ περιτροπής. Ένας λογαριασμός που έφτασε το όριό του ή αποσυνδέθηκε παραλείπεται μέχρι να μπορεί να χρησιμοποιηθεί ξανά."
+  "acct.rotationNote": "Όλοι οι συνδεδεμένοι λογαριασμοί χρησιμοποιούνται εκ περιτροπής. Ένας λογαριασμός που έφτασε το όριό του ή αποσυνδέθηκε παραλείπεται μέχρι να μπορεί να χρησιμοποιηθεί ξανά.",
+  "tool.command_monitor": "Εντολές στο παρασκήνιο",
+  "tool.darwin": "Darwin (καλύτερο από N)",
+  "tool.mcp_bridge": "Εργαλεία MCP",
+  "toolHint.enableOn": "ενεργοποίηση",
+  "toolHint.enableOff": "απενεργοποίηση",
+  "toolHint.monitorList": "εντολές σε εκτέλεση",
+  "toolHint.monitorLoad": "φόρτος υπολογιστή",
+  "toolHint.monitorStatus": "κατάσταση",
+  "toolHint.monitorOutput": "έξοδος",
+  "toolHint.monitorWatch": "υπενθύμιση",
+  "toolHint.monitorKill": "διακοπή",
+  "toolHint.monitorAfter": "σε {min} λεπτά",
+  "toolHint.monitorMatch": "όταν η έξοδος ταιριάζει με {pattern}",
+  "toolHint.or": "ή"
 }

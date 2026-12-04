@@ -23,6 +23,7 @@ type workerView struct {
 }
 
 type workerBgCommand struct {
+	ID        string `json:"id"`
 	Pattern   string `json:"pattern"`
 	Command   string `json:"command"`
 	StartedMS int64  `json:"started_ms"`
@@ -122,19 +123,29 @@ func (m *Model) updateWorkerView(e agent.WorkerProgressEvent) {
 		w.activity = compactWorkerText(e.Prompt, 140)
 	case "tool_call":
 		w.status = "running"
-		w.activity = e.Tool
+		w.activity = toolLabel(m.language, e.Tool)
+		if summary := summarizeToolCall(e.Tool, e.Args, m.language); summary != "" {
+			w.activity += " · " + compactWorkerText(summary, 120)
+		}
 	case "tool_result":
 		w.activity = m.tr("tui.model_workers.f048140d0f")
 		if e.Err != "" {
 			w.activity = compactWorkerText(e.Err, 140)
 		}
 	case "steering_delivered":
-		w.activity = "send_message · " + m.tr("tui.model_workers.a4c3ed04a9")
+		w.activity = toolLabel(m.language, "send_message") + " · " + m.tr("tui.model_workers.a4c3ed04a9")
 	case "steering_rejected":
-		w.activity = "send_message · " + m.tr("tui.model_workers.5d28a90f44")
+		w.activity = toolLabel(m.language, "send_message") + " · " + m.tr("tui.model_workers.5d28a90f44")
 	case "bg_commands":
 		w.bg = nil
 		_ = json.Unmarshal([]byte(e.Output), &w.bg)
+		for _, c := range w.bg {
+			name := c.Command
+			if name == "" {
+				name = c.Pattern
+			}
+			noteBackgroundCommand(c.ID, name)
+		}
 	case "waiting_slot":
 		// Worker limit reached: queued, not refused (agent/worker_queue.go).
 		w.status = "created"

@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Изключен от ротацията",
   "acct.exclude": "Изключи от ротацията",
   "acct.include": "Включи в ротацията",
-  "acct.rotationNote": "Всички влезли акаунти се използват последователно. Акаунт, достигнал лимита си или излязъл, се пропуска, докато не може да се използва отново."
+  "acct.rotationNote": "Всички влезли акаунти се използват последователно. Акаунт, достигнал лимита си или излязъл, се пропуска, докато не може да се използва отново.",
+  "tool.command_monitor": "Фонови команди",
+  "tool.darwin": "Darwin (най-добрият от N)",
+  "tool.mcp_bridge": "MCP инструменти",
+  "toolHint.enableOn": "включване",
+  "toolHint.enableOff": "изключване",
+  "toolHint.monitorList": "изпълнявани команди",
+  "toolHint.monitorLoad": "натоварване на машината",
+  "toolHint.monitorStatus": "състояние",
+  "toolHint.monitorOutput": "изход",
+  "toolHint.monitorWatch": "напомняне",
+  "toolHint.monitorKill": "спиране",
+  "toolHint.monitorAfter": "след {min} мин",
+  "toolHint.monitorMatch": "когато изходът съвпадне с {pattern}",
+  "toolHint.or": "или"
 }

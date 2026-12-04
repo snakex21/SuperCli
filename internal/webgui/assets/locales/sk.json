@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Vyradené z rotácie",
   "acct.exclude": "Vyradiť z rotácie",
   "acct.include": "Zaradiť do rotácie",
-  "acct.rotationNote": "Všetky prihlásené účty sa používajú striedavo. Účet, ktorý vyčerpal limit alebo je odhlásený, sa preskakuje, kým ho nebude možné znova použiť."
+  "acct.rotationNote": "Všetky prihlásené účty sa používajú striedavo. Účet, ktorý vyčerpal limit alebo je odhlásený, sa preskakuje, kým ho nebude možné znova použiť.",
+  "tool.command_monitor": "Príkazy na pozadí",
+  "tool.darwin": "Darwin (najlepší z N)",
+  "tool.mcp_bridge": "Nástroje MCP",
+  "toolHint.enableOn": "zapnúť",
+  "toolHint.enableOff": "vypnúť",
+  "toolHint.monitorList": "bežiace príkazy",
+  "toolHint.monitorLoad": "zaťaženie počítača",
+  "toolHint.monitorStatus": "stav",
+  "toolHint.monitorOutput": "výstup",
+  "toolHint.monitorWatch": "pripomienka",
+  "toolHint.monitorKill": "zastaviť",
+  "toolHint.monitorAfter": "o {min} min",
+  "toolHint.monitorMatch": "keď výstup zodpovedá {pattern}",
+  "toolHint.or": "alebo"
 }

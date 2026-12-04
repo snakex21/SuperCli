@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Izslēgts no rotācijas",
   "acct.exclude": "Izslēgt no rotācijas",
   "acct.include": "Iekļaut rotācijā",
-  "acct.rotationNote": "Visi pieteiktie konti tiek izmantoti pēc kārtas. Konts, kas sasniedzis limitu vai ir atteicies, tiek izlaists, līdz to atkal var izmantot."
+  "acct.rotationNote": "Visi pieteiktie konti tiek izmantoti pēc kārtas. Konts, kas sasniedzis limitu vai ir atteicies, tiek izlaists, līdz to atkal var izmantot.",
+  "tool.command_monitor": "Fona komandas",
+  "tool.darwin": "Darwin (labākais no N)",
+  "tool.mcp_bridge": "MCP rīki",
+  "toolHint.enableOn": "ieslēgt",
+  "toolHint.enableOff": "izslēgt",
+  "toolHint.monitorList": "darbojošās komandas",
+  "toolHint.monitorLoad": "datora noslodze",
+  "toolHint.monitorStatus": "stāvoklis",
+  "toolHint.monitorOutput": "izvade",
+  "toolHint.monitorWatch": "atgādinājums",
+  "toolHint.monitorKill": "apturēt",
+  "toolHint.monitorAfter": "pēc {min} min",
+  "toolHint.monitorMatch": "kad izvade atbilst {pattern}",
+  "toolHint.or": "vai"
 }

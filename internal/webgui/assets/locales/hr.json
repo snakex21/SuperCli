@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Isključeno iz rotacije",
   "acct.exclude": "Isključi iz rotacije",
   "acct.include": "Uključi u rotaciju",
-  "acct.rotationNote": "Svi prijavljeni računi koriste se naizmjence. Račun koji je dosegnuo ograničenje ili je odjavljen preskače se dok se ponovno ne može koristiti."
+  "acct.rotationNote": "Svi prijavljeni računi koriste se naizmjence. Račun koji je dosegnuo ograničenje ili je odjavljen preskače se dok se ponovno ne može koristiti.",
+  "tool.command_monitor": "Naredbe u pozadini",
+  "tool.darwin": "Darwin (najbolji od N)",
+  "tool.mcp_bridge": "MCP alati",
+  "toolHint.enableOn": "uključi",
+  "toolHint.enableOff": "isključi",
+  "toolHint.monitorList": "pokrenute naredbe",
+  "toolHint.monitorLoad": "opterećenje računala",
+  "toolHint.monitorStatus": "stanje",
+  "toolHint.monitorOutput": "izlaz",
+  "toolHint.monitorWatch": "podsjetnik",
+  "toolHint.monitorKill": "zaustavi",
+  "toolHint.monitorAfter": "za {min} min",
+  "toolHint.monitorMatch": "kad izlaz odgovara {pattern}",
+  "toolHint.or": "ili"
 }

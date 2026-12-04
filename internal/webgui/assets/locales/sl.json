@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Izključeno iz rotacije",
   "acct.exclude": "Izključi iz rotacije",
   "acct.include": "Vključi v rotacijo",
-  "acct.rotationNote": "Vsi prijavljeni računi se uporabljajo izmenično. Račun, ki je dosegel omejitev ali je odjavljen, se preskoči, dokler ga ni mogoče znova uporabiti."
+  "acct.rotationNote": "Vsi prijavljeni računi se uporabljajo izmenično. Račun, ki je dosegel omejitev ali je odjavljen, se preskoči, dokler ga ni mogoče znova uporabiti.",
+  "tool.command_monitor": "Ukazi v ozadju",
+  "tool.darwin": "Darwin (najboljši od N)",
+  "tool.mcp_bridge": "Orodja MCP",
+  "toolHint.enableOn": "vklopi",
+  "toolHint.enableOff": "izklopi",
+  "toolHint.monitorList": "ukazi, ki se izvajajo",
+  "toolHint.monitorLoad": "obremenitev računalnika",
+  "toolHint.monitorStatus": "stanje",
+  "toolHint.monitorOutput": "izhod",
+  "toolHint.monitorWatch": "opomnik",
+  "toolHint.monitorKill": "ustavi",
+  "toolHint.monitorAfter": "čez {min} min",
+  "toolHint.monitorMatch": "ko se izhod ujema z {pattern}",
+  "toolHint.or": "ali"
 }

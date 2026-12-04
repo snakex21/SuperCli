@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Fora do rodízio",
   "acct.exclude": "Tirar do rodízio",
   "acct.include": "Voltar ao rodízio",
-  "acct.rotationNote": "Todas as contas conectadas são usadas em revezamento. Uma conta que atingiu o limite ou está desconectada é ignorada até poder ser usada de novo."
+  "acct.rotationNote": "Todas as contas conectadas são usadas em revezamento. Uma conta que atingiu o limite ou está desconectada é ignorada até poder ser usada de novo.",
+  "tool.command_monitor": "Comandos em segundo plano",
+  "tool.darwin": "Darwin (melhor de N)",
+  "tool.mcp_bridge": "Ferramentas MCP",
+  "toolHint.enableOn": "ativar",
+  "toolHint.enableOff": "desativar",
+  "toolHint.monitorList": "comandos em execução",
+  "toolHint.monitorLoad": "carga da máquina",
+  "toolHint.monitorStatus": "estado",
+  "toolHint.monitorOutput": "saída",
+  "toolHint.monitorWatch": "aviso",
+  "toolHint.monitorKill": "parar",
+  "toolHint.monitorAfter": "em {min} min",
+  "toolHint.monitorMatch": "quando a saída corresponder a {pattern}",
+  "toolHint.or": "ou"
 }

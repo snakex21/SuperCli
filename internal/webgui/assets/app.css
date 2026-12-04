@@ -833,7 +833,9 @@ button.side-cost:focus-visible { outline: 2px solid var(--accent); outline-offse
 }
 /* The kind of tool has a glyph and a colour on the glyph and the title
    (read: blue diamond outline, write: green diamond, run: amber $, web: violet
-   ring; restored in 1.0.32 after 1.0.26 made them grey). Status still wins: a
+   ring, agent: cyan diamond in diamond, plan: grey lined square, media: orange
+   square in square; restored in 1.0.32 after 1.0.26 made them grey; the
+   tool -> kind table is TOOL_KINDS in 04-transcript.js). Status still wins: a
    failed, denied or waiting row takes the status colour, so a write that
    fails is never green. */
 .tool-row .tname::before { color: var(--faint); font-weight: 400; }
@@ -841,10 +843,16 @@ button.side-cost:focus-visible { outline: 2px solid var(--accent); outline-offse
 .tool-row.tk-write .tname::before { content: "\25C6\00a0"; }
 .tool-row.tk-run .tname::before { content: "$\00a0"; }
 .tool-row.tk-web .tname::before { content: "\25CE\00a0"; }
+.tool-row.tk-agent .tname::before { content: "\25C8\00a0"; }
+.tool-row.tk-plan .tname::before { content: "\25A4\00a0"; }
+.tool-row.tk-media .tname::before { content: "\25A3\00a0"; }
 .tool-row.tk-read .tname, .tool-row.tk-read .tname::before { color: var(--hl-fn); }
 .tool-row.tk-write .tname, .tool-row.tk-write .tname::before { color: var(--hl-add); }
 .tool-row.tk-run .tname, .tool-row.tk-run .tname::before { color: var(--hl-type); }
 .tool-row.tk-web .tname, .tool-row.tk-web .tname::before { color: var(--hl-kw); }
+.tool-row.tk-agent .tname, .tool-row.tk-agent .tname::before { color: var(--hl-attr); }
+.tool-row.tk-plan .tname, .tool-row.tk-plan .tname::before { color: var(--hl-meta); }
+.tool-row.tk-media .tname, .tool-row.tk-media .tname::before { color: var(--hl-lit); }
 .tool-row.pending-approval .tname, .tool-row.pending-approval .tname::before { color: var(--status-pending); }
 .tool-row.failed .tname, .tool-row.failed .tname::before { color: var(--status-error); }
 .tool-row.denied .tname, .tool-row.denied .tname::before { color: var(--status-denied); }
@@ -1179,10 +1187,16 @@ button[data-sec="about"].has-update::after {
 .task-activity-item.tk-write .activity-name::before { content: "\25C6\00a0"; }
 .task-activity-item.tk-run .activity-name::before { content: "$\00a0"; }
 .task-activity-item.tk-web .activity-name::before { content: "\25CE\00a0"; }
+.task-activity-item.tk-agent .activity-name::before { content: "\25C8\00a0"; }
+.task-activity-item.tk-plan .activity-name::before { content: "\25A4\00a0"; }
+.task-activity-item.tk-media .activity-name::before { content: "\25A3\00a0"; }
 .task-activity-item.tk-read .activity-name, .task-activity-item.tk-read .activity-name::before { color: var(--hl-fn); }
 .task-activity-item.tk-write .activity-name, .task-activity-item.tk-write .activity-name::before { color: var(--hl-add); }
 .task-activity-item.tk-run .activity-name, .task-activity-item.tk-run .activity-name::before { color: var(--hl-type); }
 .task-activity-item.tk-web .activity-name, .task-activity-item.tk-web .activity-name::before { color: var(--hl-kw); }
+.task-activity-item.tk-agent .activity-name, .task-activity-item.tk-agent .activity-name::before { color: var(--hl-attr); }
+.task-activity-item.tk-plan .activity-name, .task-activity-item.tk-plan .activity-name::before { color: var(--hl-meta); }
+.task-activity-item.tk-media .activity-name, .task-activity-item.tk-media .activity-name::before { color: var(--hl-lit); }
 .task-activity-item.failed .activity-name, .task-activity-item.failed .activity-name::before { color: var(--status-error); }
 .task-activity-item .activity-hint { color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task-activity-item .activity-status { color: var(--faint); white-space: nowrap; }

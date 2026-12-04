@@ -1648,5 +1648,19 @@
   "acct.state.excluded": "Wyłączone z rotacji",
   "acct.exclude": "Wyłącz z rotacji",
   "acct.include": "Włącz do rotacji",
-  "acct.rotationNote": "Wszystkie zalogowane konta są używane na zmianę. Konto, które osiągnęło limit lub zostało wylogowane, jest pomijane, dopóki znów nie będzie można go użyć."
+  "acct.rotationNote": "Wszystkie zalogowane konta są używane na zmianę. Konto, które osiągnęło limit lub zostało wylogowane, jest pomijane, dopóki znów nie będzie można go użyć.",
+  "tool.command_monitor": "Polecenia w tle",
+  "tool.darwin": "Darwin (najlepszy z N)",
+  "tool.mcp_bridge": "Narzędzia MCP",
+  "toolHint.enableOn": "włączenie",
+  "toolHint.enableOff": "wyłączenie",
+  "toolHint.monitorList": "uruchomione polecenia",
+  "toolHint.monitorLoad": "obciążenie komputera",
+  "toolHint.monitorStatus": "stan",
+  "toolHint.monitorOutput": "wynik",
+  "toolHint.monitorWatch": "przypomnienie",
+  "toolHint.monitorKill": "zatrzymanie",
+  "toolHint.monitorAfter": "za {min} min",
+  "toolHint.monitorMatch": "gdy wynik pasuje do {pattern}",
+  "toolHint.or": "lub"
 }
