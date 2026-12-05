@@ -198,7 +198,11 @@ func TestDelegationPanelStatesAndStatusQuestionBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = eng.Close() })
-	if err := os.WriteFile(filepath.Join(dir, "config.toml"), []byte("orchestrator = true\npreflight_repo = false\nbackground_wake_debounce_ms = 30\n"), 0o600); err != nil {
+	// The four workers must run at once: the armor worker waits for the
+	// no-change worker. The "auto" limit is only 2 on a 4-CPU runner, where
+	// the armor worker would hold the second slot and the no-change worker
+	// would wait for it until the test times out.
+	if err := os.WriteFile(filepath.Join(dir, "config.toml"), []byte("orchestrator = true\npreflight_repo = false\nbackground_wake_debounce_ms = 30\nmax_parallel_agents = 8\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	p := &panelProvider{release: make(chan struct{}), noopDone: make(chan struct{})}
