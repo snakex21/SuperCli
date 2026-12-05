@@ -109,6 +109,18 @@ func (p *panelProvider) Complete(ctx context.Context, msgs []llm.Message, defs [
 	for i := len(msgs) - 1; i >= 0 && msgs[i].Role != llm.RoleAssistant && msgs[i].Role != llm.RoleTool; i-- {
 		freshReport = freshReport || msgs[i].Name == llm.WorkerNotificationName
 	}
+	// The four tasks start only in answer to the user's own prompt. On a
+	// starved machine (a 2-4 CPU CI runner) an automatic turn can follow a
+	// report that was already answered; it carries nothing new and must not
+	// start the tasks a second time.
+	userLast := false
+	for i := len(msgs) - 1; i >= 0; i-- {
+		if msgs[i].Role == llm.RoleSystem {
+			continue
+		}
+		userLast = llm.IsConversationUserTurn(msgs[i])
+		break
+	}
 	switch {
 	case strings.Contains(user, "jak idzie"):
 		// A status question is never refused (the model decides); the turn
@@ -120,7 +132,7 @@ func (p *panelProvider) Complete(ctx context.Context, msgs []llm.Message, defs [
 		return workerSteeringWireDeltas(llm.Delta{Content: "Uruchomiłem czterech agentów w tle. Napiszę, gdy skończą.", FinishReason: "stop"}), nil
 	case freshReport:
 		return workerSteeringWireDeltas(llm.Delta{Content: "Raport przyszedł; szczegóły są na kartach agentów.", FinishReason: "stop"}), nil
-	case strings.Contains(user, "Rozpocznij"):
+	case userLast && strings.Contains(user, "Rozpocznij"):
 		out := make(chan llm.Delta, 8)
 		for i, brief := range []string{panelSlowBrief, panelFailBrief, panelOKBrief, panelNoopBrief} {
 			out <- llm.Delta{ToolCall: &llm.ToolCall{ID: fmt.Sprintf("spawn-%d", i+1), Name: "task", Arguments: fmt.Sprintf(`{"agent":"code","prompt":%s}`, jsString(brief))}}
