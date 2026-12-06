@@ -3,7 +3,6 @@ package agent
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"strings"
 
 	"supercli/internal/llm"
@@ -13,8 +12,8 @@ import (
 // manual compaction, which do not call Run. It uses the same ownership guard
 // as Run so a caller cannot replace state while a provider owns its request.
 func (l *Loop) RefreshLiveContext(ctx context.Context) error {
-	if !l.sessionBusy.CompareAndSwap(false, true) {
-		return fmt.Errorf("agent is still finishing the previous run")
+	if err := l.acquireConversation(ctx); err != nil {
+		return err
 	}
 	defer l.releaseConversation()
 	return l.refreshLiveContextBoundary(ctx, true)

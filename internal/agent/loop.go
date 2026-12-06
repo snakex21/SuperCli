@@ -91,6 +91,9 @@ type Loop struct {
 	backgroundMu       sync.Mutex
 	backgroundPending  atomic.Bool
 	backgroundMessages []backgroundMessage
+	// idleDelivery is closed when a report saved while idle releases the
+	// conversation; nil while no idle delivery owns it (backgroundMu).
+	idleDelivery chan struct{}
 	// speculative is the single in-flight background compaction summary.
 	speculativeMu sync.Mutex
 	speculative   *speculativeCompact
@@ -933,8 +936,8 @@ func (l *Loop) runTurn(ctx context.Context, prompt string, wake bool) (<-chan Ev
 	if prompt == "" {
 		return nil, fmt.Errorf("agent.Loop.Run: prompt is empty")
 	}
-	if !l.sessionBusy.CompareAndSwap(false, true) {
-		return nil, fmt.Errorf("agent is still finishing the previous run")
+	if err := l.acquireConversation(ctx); err != nil {
+		return nil, err
 	}
 	// Owned from here: the flag is read by run() on the goroutine below.
 	l.wakeTurn = wake

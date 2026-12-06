@@ -11,8 +11,8 @@ import (
 // ResumeConversation switches history and its writer together while idle.
 // Buffered writes must never leak into a different conversation.
 func (l *Loop) ResumeConversation(ctx context.Context, writer SessionWriter, msgs []llm.Message, discovered []string) error {
-	if !l.sessionBusy.CompareAndSwap(false, true) {
-		return fmt.Errorf("agent is still finishing the previous run")
+	if err := l.acquireConversation(ctx); err != nil {
+		return err
 	}
 	defer l.releaseConversation()
 	if err := ctx.Err(); err != nil {
