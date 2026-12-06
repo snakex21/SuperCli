@@ -26,6 +26,10 @@ var errNoActiveProvider = errors.New("no active AI provider")
 // window in which a detached loop may still save a worker report itself.
 var afterHistoryReadHook func(sessionID string)
 
+// afterLiveAttachHook (tests only) runs once a run became its conversation's
+// live loop, before Run commits the prompt.
+var afterLiveAttachHook func(sessionID string)
+
 // modelProgressTimer keeps the watchdog's clock injectable without changing
 // command deadlines, cancellation, or the production timer's semantics.
 type modelProgressTimer struct {
@@ -276,6 +280,9 @@ func (e *Engine) runStreamWithImages(ctx context.Context, prompt, sessionID, use
 	hostPowerLoop = loop
 	bg = e.backgroundFor(sid, home)
 	bg.attach(loop, false)
+	if hook := afterLiveAttachHook; hook != nil {
+		hook(sid)
+	}
 	// Reports earlier loops saved while no request could carry them are
 	// named in this run's first coordinator request.
 	loop.NoteUnseenWorkerReports(bg.takeUnread())

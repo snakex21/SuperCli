@@ -139,6 +139,7 @@ func TestWorkerCompletionRacingUserAttachment(t *testing.T) {
 		// becomes the conversation's live loop: the earlier (detached) loop
 		// then saves the report itself (the CI flake of 1.0.50, made exact).
 		read bool
+		live bool
 	}
 	waitWorker := func(p *attachmentRaceProvider, t *testing.T) {
 		select {
@@ -153,6 +154,7 @@ func TestWorkerCompletionRacingUserAttachment(t *testing.T) {
 		{name: "same_moment_as_prompt_commit", frame: true},
 		{name: "worker_done_during_turn", parent: true},
 		{name: "worker_saved_between_history_read_and_live", read: true},
+		{name: "worker_handed_to_live_loop_before_prompt", live: true},
 	}
 	var results []raceCaseResult
 	for _, tc := range offsets {
@@ -206,6 +208,22 @@ func TestWorkerCompletionRacingUserAttachment(t *testing.T) {
 					})
 				}
 				t.Cleanup(func() { afterHistoryReadHook = nil })
+			}
+			if tc.live {
+				// The report reaches the new run as its live loop, before Run
+				// commits the user's prompt (1 CPU stress: 10 in 1000).
+				var once sync.Once
+				afterLiveAttachHook = func(id string) {
+					if id != sid {
+						return
+					}
+					once.Do(func() {
+						provider.releaseWorker()
+						waitWorker(provider, t)
+						waitReportSaved(t, srv, sid)
+					})
+				}
+				t.Cleanup(func() { afterLiveAttachHook = nil })
 			}
 			shot := writeRacePNG(t, home)
 			prompt := "W Minecrafcie znika ekwipunek po teleportacji, zobacz zrzut."

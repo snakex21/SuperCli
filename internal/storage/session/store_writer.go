@@ -65,9 +65,12 @@ func (w *Writer) AppendMessage(ctx context.Context, msg llm.Message) error {
 		w.own = append(w.own, receipt.Seq)
 	}
 	w.knownMu.Unlock()
-	if msg.Role == llm.RoleUser && w.firstUserReceipt.Load() == nil {
+	if llm.IsConversationUserTurn(msg) && w.firstUserReceipt.Load() == nil {
 		// User inserts are serialized above; publish one immutable pair so
 		// readers cannot observe a sequence and ID from different messages.
+		// Only a message the user sent counts: a worker report (user role)
+		// handed to this run before Run committed the prompt must not become
+		// the prompt's receipt (its attachments and checkpoint binding).
 		w.firstUserReceipt.Store(&MessageReceipt{Seq: receipt.Seq, ID: receipt.ID})
 	}
 	return nil
@@ -80,7 +83,8 @@ func (w *Writer) AppendMessage(ctx context.Context, msg llm.Message) error {
 func (w *Writer) FirstUserSeq() int { return w.FirstUserReceipt().Seq }
 
 // FirstUserReceipt returns a copy of this invocation's first successfully
-// committed user insert, or the zero receipt until one succeeds. Later user
+// committed user turn (worker reports and other user-role transport rows
+// excluded), or the zero receipt until one succeeds. Later user
 // notifications do not replace it, even if a rewind removes the original row.
 // New invocations need a fresh Writer. The read is atomic and performs no SQL.
 func (w *Writer) FirstUserReceipt() MessageReceipt {

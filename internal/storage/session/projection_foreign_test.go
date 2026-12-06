@@ -168,3 +168,25 @@ func TestModelContextFromTranscriptAddsForeignRows(t *testing.T) {
 		t.Fatalf("resume context = %+v", got)
 	}
 }
+
+// A worker report handed to a run before Run commits the user's prompt is a
+// user-role row too; the run's prompt receipt (attachments, checkpoint
+// binding) must still be the prompt.
+func TestWriterPromptReceiptSkipsWorkerReports(t *testing.T) {
+	ctx := context.Background()
+	s := openTestStore(t)
+	sess, _ := s.Create(t.TempDir(), "m", "")
+	w := NewWriterAt(s, sess.ID, 0)
+	if err := w.AppendMessage(ctx, llm.Message{Role: llm.RoleUser, Name: llm.WorkerNotificationName, Content: "<task-notification>REPORT</task-notification>"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.FirstUserReceipt(); got.Seq != 0 {
+		t.Fatalf("a worker report became the prompt receipt: %+v", got)
+	}
+	if err := w.AppendMessage(ctx, llm.Message{Role: llm.RoleUser, Content: "the user's prompt"}); err != nil {
+		t.Fatal(err)
+	}
+	if got := w.FirstUserReceipt(); got.Seq != 2 || got.ID == 0 {
+		t.Fatalf("prompt receipt = %+v, want seq 2", got)
+	}
+}
