@@ -1156,6 +1156,20 @@ async function renderStats() {
   return renderStatsFrom(null);
 }
 
+// A language switch redraws the shown statistics at once from the data they
+// were built from (labels and number format); the fetch after it only
+// refreshes the values. Without this the old language stayed until /api/stats
+// answered, seconds on a loaded machine.
+function renderStatsForLocale() {
+  var targetBox = $("#stats-block");
+  if (!targetBox || ui.sidebarHidden) return Promise.resolve();
+  if (targetBox.dataset.statsSession === activeSessionID) {
+    var shown = statsLastRaw[activeSessionID] || statsCacheGet(activeSessionID);
+    if (shown) renderStatsFrom(shown);
+  }
+  return renderStats();
+}
+
 async function renderStatsFrom(cachedRaw) {
   var targetBox = $("#stats-block");
   if (!targetBox || ui.sidebarHidden) return;

@@ -289,7 +289,7 @@ var i18nAppliedLanguage = "";
 var uiBootDone = false;
 function refreshLocaleFormattedViews() {
   // A newer load may abort these; that is not an error.
-  if (typeof renderStats === "function") Promise.resolve(renderStats()).catch(function () {});
+  if (typeof renderStatsForLocale === "function") Promise.resolve(renderStatsForLocale()).catch(function () {});
   if (typeof loadSessions === "function") Promise.resolve(loadSessions()).catch(function () {});
   if (typeof refreshOpenPanelSection === "function") refreshOpenPanelSection();
 }
