@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"supercli/internal/account/fx"
+	"supercli/internal/agent"
 	"supercli/internal/llm"
 	"supercli/internal/system/config"
 )
@@ -65,11 +66,15 @@ func (s *Server) handleConfigKnobs(w http.ResponseWriter, r *http.Request) {
 	out := make([]knobView, 0, len(knobDefs()))
 	for _, d := range knobDefs() {
 		value, source, raw := knobValue(&tc, d.key)
-		out = append(out, knobView{
+		view := knobView{
 			Key: d.key, Label: d.key, Desc: d.desc, Kind: d.kind,
 			Value: value, Source: source, Raw: raw,
 			State: knobState(&tc, d.key), Default: knobDefault(d.key), NextSession: d.nextSession,
-		})
+		}
+		if d.key == "max_parallel_agents" && source == "default" {
+			view.Reasons = agent.AutoParallelLimit().Reasons
+		}
+		out = append(out, view)
 	}
 	writeJSON(w, map[string]any{"knobs": out, "cost_currencies": fx.SupportedCurrencies()})
 }

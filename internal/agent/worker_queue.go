@@ -13,10 +13,10 @@ import (
 // a new task or a follow-up is not refused: the worker is registered waiting
 // for a free slot ("czeka na wolne miejsce"), its card says so, and the
 // coordinator is told how many run and what the limit is. The worker starts
-// by itself when a slot frees, oldest waiter first. Stopping it while it
-// waits ends it as stopped. The limit itself is "auto" by default: derived
-// from the CPU cores and RAM and lowered after recent HTTP 429s
-// (config.AutoParallelAgents).
+// by itself when a slot frees, oldest waiter first, or at once when a task
+// waits on it (worker_autolimit.go). Stopping it while it waits ends it as
+// stopped. The limit itself is "auto" by default: computed from memory, the
+// running commands and recent HTTP 429s (worker_autolimit.go).
 
 // workerSlotPoll is how often a waiting worker checks for a free slot.
 var workerSlotPoll = 500 * time.Millisecond
@@ -29,9 +29,10 @@ var errStoppedWaiting = errors.New("stopped while waiting for a free worker slot
 // of other providers never hold this one back). Caller holds mu.
 func (r *WorkerRegistry) olderWaiterLocked(self *Worker, provider string) bool {
 	var since time.Time
+	var seq uint64
 	if self != nil {
 		self.stateMu.RLock()
-		since = self.waitingSlotSince
+		since, seq = self.waitingSlotSince, self.waitingSlotSeq
 		self.stateMu.RUnlock()
 	}
 	for _, w := range r.workers {
@@ -39,12 +40,17 @@ func (r *WorkerRegistry) olderWaiterLocked(self *Worker, provider string) bool {
 			continue
 		}
 		w.stateMu.RLock()
-		waiting, at, status := w.waitingSlot, w.waitingSlotSince, w.Status
+		waiting, at, atSeq, status := w.waitingSlot, w.waitingSlotSince, w.waitingSlotSeq, w.Status
 		w.stateMu.RUnlock()
 		if !waiting || status != "created" {
 			continue
 		}
-		if self == nil || since.IsZero() || at.Before(since) {
+		// The queue order decides; the time only for a waiter without one.
+		older := at.Before(since)
+		if seq != 0 && atSeq != 0 {
+			older = atSeq < seq
+		}
+		if self == nil || since.IsZero() || older {
 			return true
 		}
 	}
@@ -60,14 +66,19 @@ func (w *Worker) waitingForSlot() bool {
 
 // queueFacts is "3 running, limit 3 (max_parallel_agents)" for w's scope.
 func (r *WorkerRegistry) queueFacts(w *Worker) (running, limit int, setting string) {
-	max := r.effectiveMaxActive()
+	running, limit, setting, _ = r.queueFactsAuto(w)
+	return running, limit, setting
+}
+
+func (r *WorkerRegistry) queueFactsAuto(w *Worker) (running, limit int, setting, auto string) {
+	lim := r.limits()
 	r.mu.RLock()
 	defer r.mu.RUnlock()
-	_, running, limit, setting = r.slotFreeLocked(max, w.provider)
+	_, running, limit, setting = r.slotFreeLocked(lim, w.provider)
 	if setting == "" {
 		setting = "max_parallel_agents"
 	}
-	return running, limit, setting
+	return running, limit, setting, lim.autoText()
 }
 
 // WorkerQueuedNotice is the UI line of a worker that waits for a slot (the
@@ -78,25 +89,25 @@ func WorkerQueuedNotice(id string, running, limit int) string {
 
 // queuedFacts is the coordinator's fact line about a waiting worker.
 func (r *WorkerRegistry) queuedFacts(w *Worker) string {
-	running, limit, setting := r.queueFacts(w)
-	auto := ""
-	if setting == "max_parallel_agents" && r.autoLimit() {
-		auto = " auto: from CPU cores, RAM and recent HTTP 429s"
+	running, limit, setting, auto := r.queueFactsAuto(w)
+	if auto != "" {
+		auto = ";" + auto
 	}
 	return fmt.Sprintf("%s is waiting for a free slot: %d workers running, limit %d (setting %s%s). It starts by itself when a worker finishes; nothing was refused. "+
 		"Stop a worker you no longer need with task_stop to start it sooner, or stop this one.", w.ID, running, limit, setting, auto)
 }
 
-func (r *WorkerRegistry) autoLimit() bool {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	return r.autoMax
-}
-
 // waitForSlot blocks until w may run (then it is no longer waiting), ctx
-// ends, or w is stopped. onWait hears the facts once.
+// ends, or w is stopped. onWait hears the facts once. A caller blocked on
+// w (withSlotWaiter) is recorded as waiting on it: w then starts at once.
 func (r *WorkerRegistry) waitForSlot(ctx context.Context, w *Worker, onWait func(running, limit int)) error {
 	if r == nil || !w.waitingForSlot() {
+		return nil
+	}
+	if waiter := slotWaiter(ctx); waiter != "" {
+		defer r.NoteWait(waiter, w.ID)()
+	}
+	if r.tryStart(w) {
 		return nil
 	}
 	wctx, cancel := context.WithCancel(ctx)
@@ -122,14 +133,9 @@ func (r *WorkerRegistry) waitForSlot(ctx context.Context, w *Worker, onWait func
 	tick := time.NewTicker(workerSlotPoll)
 	defer tick.Stop()
 	for {
-		max := r.effectiveMaxActive()
-		r.mu.Lock()
-		if free, _, _, _ := r.slotFreeLocked(max, w.provider); free && !r.olderWaiterLocked(w, w.provider) {
-			w.setState(func(w *Worker) { w.waitingSlot, w.waitingSlotSince = false, time.Time{} })
-			r.mu.Unlock()
+		if r.tryStart(w) {
 			return nil
 		}
-		r.mu.Unlock()
 		select {
 		case <-wctx.Done():
 			w.setState(func(w *Worker) {
@@ -145,6 +151,27 @@ func (r *WorkerRegistry) waitForSlot(ctx context.Context, w *Worker, onWait func
 		case <-tick.C:
 		}
 	}
+}
+
+// tryStart starts w when a slot is free (oldest waiter first) or when a
+// running node waits on it.
+func (r *WorkerRegistry) tryStart(w *Worker) bool {
+	lim := r.limits()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if chain := r.waitedOnLocked(w); chain != "" {
+		if free, _, _, _ := r.slotFreeLocked(lim, w.provider); free {
+			w.setState(func(w *Worker) { w.waitingSlot, w.waitingSlotSince = false, time.Time{} })
+		} else {
+			r.admitOverLimitLocked(w, chain, lim)
+		}
+		return true
+	}
+	if free, _, _, _ := r.slotFreeLocked(lim, w.provider); free && !r.olderWaiterLocked(w, w.provider) {
+		w.setState(func(w *Worker) { w.waitingSlot, w.waitingSlotSince = false, time.Time{} })
+		return true
+	}
+	return false
 }
 
 // slotProgress tells the worker's card that it waits ("waiting") or that

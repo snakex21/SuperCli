@@ -470,6 +470,7 @@ func (p *OpenAIProvider) Complete(ctx context.Context, msgs []Message, tools []T
 					}
 				}
 			}
+			noteHTTPStatus(ctx, resp.StatusCode)
 			responseErr := newHTTPResponseError(resp.StatusCode, body,
 				providerErrorHint(p.cfg.BaseURL, p.cfg.Model, resp.StatusCode, body), resp.Header)
 			if !providerResponseRetryable(resp.StatusCode, body) || !RetryAllowed(retries) {

@@ -14,54 +14,34 @@ import (
 	"supercli/internal/tools"
 )
 
-// Over the worker limit a follow-up waits for a free slot instead of being
-// refused ("worker limit reached"); no model work happens while it waits.
-func TestSendMessageOverLimitWaitsForAFreeSlot(t *testing.T) {
-	saved := workerSlotPoll
-	workerSlotPoll = 2 * time.Millisecond
-	t.Cleanup(func() { workerSlotPoll = saved })
+// A synchronous follow-up blocks the coordinator until the worker has run,
+// so over the worker limit it starts at once instead of queuing (a queued
+// task its waiter blocks on is a deadlock when the slot holders wait on the
+// coordinator), and the coordinator is told why.
+func TestSendMessageOverLimitStartsTheWaitedOnFollowUp(t *testing.T) {
 	provider := &stubProvider{name: "fixture", scripts: [][]llm.Delta{{{Content: "continued", FinishReason: "stop"}}}}
 	loop := makeLoop(t, provider, tools.NewRegistry(), "")
 	workers := NewWorkerRegistry()
 	workers.maxActive = 1
 	worker := workers.Add("general", "completed research", loop)
 	markFinished(worker, "done", "retained report", "", time.Now())
-	active, err := workers.TryAdd("general", "active task", nil)
-	if err != nil {
+	if _, err := workers.TryAdd("general", "active task", nil); err != nil {
 		t.Fatal(err)
 	}
-	send := NewSendMessageTool(workers)
 	raw, _ := json.Marshal(map[string]string{"to": worker.ID, "message": "continue"})
-	done := make(chan tools.Result, 1)
-	go func() {
-		result, err := send.execute(context.Background(), raw)
-		if err != nil {
-			result.Err = err
-		}
-		done <- result
-	}()
-	time.Sleep(30 * time.Millisecond)
-	if !worker.waitingForSlot() || atomic.LoadInt32(&provider.calls) != 0 {
-		t.Fatalf("follow-up over the limit: waiting=%v calls=%d", worker.waitingForSlot(), provider.calls)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	r, err := NewSendMessageTool(workers).execute(ctx, raw)
+	if err != nil || r.Err != nil {
+		t.Fatalf("follow-up: %v %v", err, r.Err)
 	}
-	select {
-	case r := <-done:
-		t.Fatalf("follow-up returned while the slot was taken: %v", r.Err)
-	default:
-	}
-	markFinished(active, "done", "finished", "", time.Now())
-	select {
-	case r := <-done:
-		if r.Err != nil || strings.Contains(r.Text, "worker limit reached") {
-			t.Fatalf("follow-up after the slot freed: %v", r.Err)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("follow-up did not run when the slot freed")
+	if !strings.HasPrefix(r.Text, "["+worker.ID+" started over the limit (1 workers running, limit 1") || !strings.Contains(r.Text, CoordinatorNode+" -> "+worker.ID) {
+		t.Fatalf("the coordinator was not told why: %q", r.Text)
 	}
 	if atomic.LoadInt32(&provider.calls) != 1 || worker.Snapshot().Runs != 1 {
 		t.Fatalf("calls=%d runs=%d", provider.calls, worker.Snapshot().Runs)
 	}
-	if workers.Counts().Running != 0 {
+	if workers.Counts().Running != 1 {
 		t.Fatal("a finished follow-up leaked its slot")
 	}
 }
@@ -127,21 +107,23 @@ func TestSendMessageConcurrentContinuationsReserveDistinctSlots(t *testing.T) {
 		}()
 	}
 	close(start)
-	for i := 0; i < cap; i++ {
+	// The coordinator waits on every one of these synchronous follow-ups:
+	// each starts at once (over the limit, it is told why), each in its own
+	// slot, and each worker runs exactly once.
+	for i := 0; i < total; i++ {
 		select {
 		case <-provider.entered:
 		case <-ctx.Done():
-			t.Fatal("admitted workers did not start")
+			t.Fatalf("waited-on continuations did not all start: %d of %d", i, total)
 		}
 	}
-	// The others wait for a slot (none is refused, none runs yet).
-	time.Sleep(50 * time.Millisecond)
-	if got := provider.calls.Load(); got != cap {
-		t.Fatalf("model requests=%d want=%d", got, cap)
+	if got := provider.calls.Load(); got != total {
+		t.Fatalf("model requests=%d want=%d", got, total)
 	}
-	if got := workers.Counts().Running; got != cap {
-		t.Fatalf("active=%d want=%d", got, cap)
+	if got := workers.Counts().Running; got != total {
+		t.Fatalf("active=%d want=%d", got, total)
 	}
+	// A background task nobody waits on still queues behind them.
 	if w, err := workers.TryAdd("general", "new task", nil); err != nil || !w.waitingForSlot() {
 		t.Fatalf("new task over slots reserved by continuations must wait: %v", err)
 	}

@@ -460,16 +460,22 @@ func TestAnthropic_429_ExhaustedSaysSwitchModel(t *testing.T) {
 	}
 }
 
-// Every 429 is recorded as a fact for the worker auto limit.
-func TestProviderRetryWait_RecordsRateLimits(t *testing.T) {
+// Every 429 is recorded once as a fact for the worker auto limit, with the
+// provider the call was made for and the pool account that answered.
+func TestNoteHTTPStatus_RecordsRateLimits(t *testing.T) {
 	ResetRateLimitsForTest()
 	t.Cleanup(ResetRateLimitsForTest)
 	start := time.Now()
-	providerRetryWait(http.StatusServiceUnavailable, http.Header{}, nil, 1)
-	providerRetryWait(http.StatusTooManyRequests, http.Header{}, nil, 1)
-	providerRetryWait(http.StatusTooManyRequests, http.Header{}, nil, 2)
+	ctx := WithRateLimitScope(context.Background(), "Codex")
+	noteHTTPStatus(ctx, http.StatusServiceUnavailable)
+	noteHTTPStatus(ctx, http.StatusTooManyRequests)
+	noteHTTPStatus(withRateLimitAccount(ctx, "codex:acct-2"), http.StatusTooManyRequests)
 	if n := RecentRateLimits(start); n != 2 {
 		t.Fatalf("recent 429s = %d, want 2", n)
+	}
+	ev := RecentRateLimitEvents(start)
+	if ev[0].Scope != "codex" || ev[0].Account != "" || ev[1].Account != "codex:acct-2" {
+		t.Fatalf("events = %+v", ev)
 	}
 	if n := RecentRateLimits(time.Now().Add(time.Minute)); n != 0 {
 		t.Fatalf("429s in the future = %d", n)

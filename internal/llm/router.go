@@ -113,6 +113,13 @@ func (r *RouterProvider) keyAt(idx int) string {
 	return ""
 }
 
+// lockedKeyAt is keyAt for a caller that does not hold mu.
+func (r *RouterProvider) lockedKeyAt(idx int) string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.keyAt(idx)
+}
+
 // unavailableLocked reports whether member idx must be skipped at now: an
 // observed exhausted quota, a recorded 429 cooldown, or the member's own
 // availability (expired session, exhausted window).
@@ -348,7 +355,7 @@ func (r *RouterProvider) Complete(ctx context.Context, msgs []Message, tools []T
 		}
 		startIdx = seq[consumed]
 		r.noteAttempt(startIdx)
-		stream, err = r.providers[startIdx].Complete(r.attemptContext(ctx, len(seq)-consumed-1), msgs, tools)
+		stream, err = r.providers[startIdx].Complete(withRateLimitAccount(r.attemptContext(ctx, len(seq)-consumed-1), r.lockedKeyAt(startIdx)), msgs, tools)
 		if err == nil {
 			break
 		}
@@ -394,7 +401,7 @@ func (r *RouterProvider) relay(ctx context.Context, out chan<- Delta, stream <-c
 				remaining = remaining[1:]
 				curIdx = idx
 				r.noteAttempt(idx)
-				next, startErr := r.providers[idx].Complete(r.attemptContext(ctx, len(remaining)), msgs, tools)
+				next, startErr := r.providers[idx].Complete(withRateLimitAccount(r.attemptContext(ctx, len(remaining)), r.lockedKeyAt(idx)), msgs, tools)
 				if startErr != nil {
 					r.noteRateLimited(idx, startErr)
 					priorErrs = append(priorErrs, fmt.Sprintf("%s: %v", r.providers[idx].Name(), startErr))

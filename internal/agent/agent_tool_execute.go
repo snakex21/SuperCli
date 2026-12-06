@@ -318,20 +318,22 @@ func (a *AgentTool) execute(ctx context.Context, args json.RawMessage) (tools.Re
 	}
 
 	if w.waitingForSlot() {
-		// Inline (no background runs here): the call waits for the slot.
-		if err := workers.waitForSlot(childCtx, w, func(running, limit int) {
+		// Inline (no background runs here): the call waits for the slot. The
+		// coordinator is blocked on this worker, so the queue yields to it.
+		if err := workers.waitForSlot(withSlotWaiter(childCtx, CoordinatorNode), w, func(running, limit int) {
 			a.ParentLoop.emitNotice(WorkerQueuedNotice(w.ID, running, limit))
 		}); err != nil {
 			return tools.Result{Err: fmt.Errorf("task: %s did not start: %w", w.ID, err)}, nil
 		}
 	}
+	overLimit := w.takeOverLimitNote()
 	handoff, err := runWorkerInvocation(childCtx, w, workerPrompt, nil)
 	if ctx.Err() == nil {
 		err = workerRunLimitError(childCtx, err, a.workerRunLimit(maxSteps), w.ID)
 	}
 	if err != nil {
 		a.emitPreparedWorkerNotification(handoff)
-		return handoff.result(w, err), nil
+		return withOverLimitNote(handoff.result(w, err), overLimit), nil
 	}
 	// Draft-verify ladder: when enabled, the completed worker run above was
 	// the DRAFT. The objective sieve + big-model verdict now decide its
@@ -343,7 +345,7 @@ func (a *AgentTool) execute(ctx context.Context, args json.RawMessage) (tools.Re
 		handoff = a.runDraftVerify(childCtx, w, ar, workerPrompt, handoff, maxSteps)
 	}
 	a.emitPreparedWorkerNotification(handoff)
-	return withFact(handoff.result(w, nil)), nil
+	return withOverLimitNote(withFact(handoff.result(w, nil)), overLimit), nil
 }
 
 // draftVerifyEnabled reports whether the ladder is switched on. Guards every

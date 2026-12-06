@@ -90,6 +90,12 @@ type Worker struct {
 	// reached); it is not counted as active (worker_queue.go).
 	waitingSlot      bool
 	waitingSlotSince time.Time
+	// waitingSlotSeq orders waiters that queued within one clock tick
+	// (Windows' monotonic clock is coarse): first come, first served.
+	waitingSlotSeq uint64
+	// overLimit says why the worker started over the limit (a task waits
+	// for it, worker_autolimit.go); the coordinator hears it once.
+	overLimit string
 	// loopMark is the worker's progress (file changes / distinct results)
 	// at its last loop pause; resumes after loop pauses with the same mark
 	// share one cap (loop_escalation.go).
@@ -377,6 +383,7 @@ func (w *Worker) evictionSnapshot() EvictedWorker {
 type WorkerRegistry struct {
 	mu      sync.RWMutex
 	seq     atomic.Uint64
+	waitSeq atomic.Uint64 // order of workers entering the queue
 	workers map[string]*Worker
 	// evicted keeps compact summaries of finished workers pruned by the
 	// retention policy, so references by id stay answerable. Guarded by mu.
@@ -387,8 +394,12 @@ type WorkerRegistry struct {
 	// are guarded by mu.
 	retention      int
 	maxActive      int
-	autoMax        bool // max_parallel_agents unset: derived (autoMaxActive)
+	autoMax        bool // max_parallel_agents unset: derived from facts (worker_autolimit.go)
 	providerLimits map[string]int
+	// rateHolds hold a provider's workers after its HTTP 429s (auto only);
+	// waits are who waits on whom (deadlock yield). Guarded by mu.
+	rateHolds map[string]*rateHold
+	waits     map[string]map[string]int
 	// store persists resumable workers (worker_persist.go). Guarded by mu.
 	store WorkerStore
 }

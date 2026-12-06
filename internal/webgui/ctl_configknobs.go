@@ -42,6 +42,8 @@ type knobView struct {
 	State       string `json:"state,omitempty"`   // tri/nav kinds: "default" | "on" | "off"
 	Default     string `json:"default,omitempty"` // effective value restored by "default"
 	NextSession bool   `json:"next_session"`
+	// Reasons: the facts behind a computed value (max_parallel_agents auto).
+	Reasons []config.AutoReason `json:"reasons,omitempty"`
 }
 
 // knobDef is the static part of a knob row.
@@ -100,7 +102,7 @@ func baseKnobDefs() []knobDef {
 		{"task_max_steps", "optional step budget of one worker run; empty = off (no step cap, loops are detected instead); reaching it pauses the worker, it can be continued", knobInt, true},
 		{"task_max_minutes", "optional time budget of one worker run in minutes; empty = off; reaching it pauses the worker, it can be continued", knobInt, true},
 		{"task_max_tokens", "optional token budget of a worker; empty = off; reaching it pauses the worker, a resume grants a new budget", knobInt, true},
-		{"max_parallel_agents", "how many delegated workers may run at the same time; empty = auto (from CPU cores and RAM, lower after recent HTTP 429s), 0 or unlimited = no limit. A task above the limit waits for a free slot instead of being refused. High values multiply cost and provider rate limits (HTTP 429); a local LM Studio server answers one request at a time", knobText, true},
+		{"max_parallel_agents", "how many delegated workers may run at the same time; empty = auto (from free memory and what running commands use, held while commands saturate the CPU and after a provider's recent HTTP 429s), 0 or unlimited = no limit. A task above the limit waits for a free slot instead of being refused; a task the coordinator waits on starts at once. High values multiply cost and provider rate limits (HTTP 429); a local LM Studio server answers one request at a time", knobText, true},
 		{"background_wake_delegate", "automatically assign next planned tasks when a worker slot frees up; never repeats a failed, interrupted or stopped worker and never resumes a stopped one; default on", knobTri, true},
 		{"background_wake_max_auto", "automatic wake-ups for finished background agents in a row that made no progress (no new worker, file change, command or goal update) before reports wait for you; a turn with progress resets the count; 0 = default 20", knobInt, true},
 		{"worker_idle_minutes", "stop a worker after this many minutes with no model reply, no finished tool call and no output or CPU from its commands; 0 = default 30", knobInt, false},
@@ -262,7 +264,7 @@ func knobValue(c *config.TomlConfig, key string) (value, source, raw string) {
 		return intKnob(int(c.TaskMaxTokens), "no cap")
 	case "max_parallel_agents":
 		if c.MaxParallelAgents == nil || *c.MaxParallelAgents < 0 {
-			return "auto (" + strconv.Itoa(config.AutoParallelAgents()) + ")", "default", ""
+			return "auto (" + strconv.Itoa(agent.AutoParallelLimit().Limit) + ")", "default", ""
 		}
 		if *c.MaxParallelAgents == 0 {
 			return "unlimited", "manual", "0"

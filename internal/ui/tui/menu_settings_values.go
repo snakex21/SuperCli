@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"supercli/internal/agent"
 	"supercli/internal/llm"
 	"supercli/internal/system/config"
 	"supercli/internal/system/uilang"
@@ -317,7 +318,8 @@ func (m Model) settingValueSource(r settingRow, c *config.TomlConfig) (value, so
 		return m.intDisplay(c.TaskMaxMinutes, m.tr("tui.setting_value.5b63281580"))
 	case "max_parallel_agents":
 		if c.MaxParallelAgents == nil || *c.MaxParallelAgents < 0 {
-			return fmt.Sprintf(m.tr("tui.setting_value.auto_parallel"), config.AutoParallelAgents()), "default"
+			lim := agent.AutoParallelLimit()
+			return fmt.Sprintf(m.tr("tui.setting_value.auto_parallel"), lim.Limit) + " · " + m.autoLimitReasons(lim), "default"
 		}
 		if *c.MaxParallelAgents == 0 {
 			return m.tr("tui.setting_value.unlimited"), "manual"
@@ -464,4 +466,23 @@ func (m Model) notSetIfEmpty(s string) string {
 		return m.tr("tui.setting_value.notset")
 	}
 	return s
+}
+
+// autoLimitReasons renders the auto worker limit's facts in the UI language
+// (one catalog line per reason code, {name} filled from its values).
+func (m Model) autoLimitReasons(lim config.AutoLimit) string {
+	parts := make([]string, 0, len(lim.Reasons))
+	for _, r := range lim.Reasons {
+		key := "tui.auto_limit.reason." + r.Code
+		text := m.tr(key)
+		if text == "" || text == key {
+			text = r.Text()
+		} else {
+			for name, v := range r.Args {
+				text = strings.ReplaceAll(text, "{"+name+"}", v)
+			}
+		}
+		parts = append(parts, text)
+	}
+	return strings.Join(parts, "; ")
 }

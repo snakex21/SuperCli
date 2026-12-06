@@ -364,9 +364,6 @@ func providerRetryWait(status int, h http.Header, body []byte, n int) (time.Dura
 	if !ok {
 		retryAfter, ok = bodyRetryAfter(body)
 	}
-	if status == http.StatusTooManyRequests {
-		noteRateLimited(time.Now())
-	}
 	if ok && status == http.StatusTooManyRequests && retryAfter > MaxRetryBackoff {
 		return 0, false
 	}
@@ -384,41 +381,92 @@ func providerRetryWait(status int, h http.Header, body []byte, n int) (time.Dura
 	return RetryBackoff(n, 500*time.Millisecond), true
 }
 
-// Recent rate limits (HTTP 429) of any provider, as a fact for the worker
-// concurrency auto limit (agent: max_parallel_agents = auto).
+// Recent rate limits (HTTP 429), as facts for the worker concurrency auto
+// limit (agent: max_parallel_agents = auto). Each answer is recorded once,
+// where the HTTP status arrives, with the provider the call was made for
+// (WithRateLimitScope; "" = unknown) and the pool account that answered
+// ("" = not a pool member).
 var rateLimitLog struct {
 	sync.Mutex
-	at []time.Time
+	ev []RateLimitEvent
 }
 
-func noteRateLimited(now time.Time) {
+// RateLimitEvent is one HTTP 429 answer.
+type RateLimitEvent struct {
+	At      time.Time
+	Scope   string // provider name the call was made for; "" = unknown
+	Account string // pool account key (e.g. "claude:account-2"); "" = none
+}
+
+type rateLimitScopeKey struct{}
+type rateLimitAccountKey struct{}
+
+// WithRateLimitScope names the provider (as configured, e.g. "codex") that
+// model calls made with ctx go to, so a 429 is attributed to it.
+func WithRateLimitScope(ctx context.Context, provider string) context.Context {
+	return context.WithValue(ctx, rateLimitScopeKey{}, strings.ToLower(strings.TrimSpace(provider)))
+}
+
+// RateLimitScope is the provider named by WithRateLimitScope ("" = none).
+func RateLimitScope(ctx context.Context) string {
+	s, _ := ctx.Value(rateLimitScopeKey{}).(string)
+	return s
+}
+
+func withRateLimitAccount(ctx context.Context, key string) context.Context {
+	if key == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, rateLimitAccountKey{}, key)
+}
+
+// noteHTTPStatus records a 429 answer of a call made with ctx.
+func noteHTTPStatus(ctx context.Context, status int) {
+	if status != http.StatusTooManyRequests {
+		return
+	}
+	account, _ := ctx.Value(rateLimitAccountKey{}).(string)
+	noteRateLimitEvent(RateLimitEvent{At: time.Now(), Scope: RateLimitScope(ctx), Account: account})
+}
+
+func noteRateLimitEvent(e RateLimitEvent) {
 	rateLimitLog.Lock()
 	defer rateLimitLog.Unlock()
-	rateLimitLog.at = append(rateLimitLog.at, now)
-	if len(rateLimitLog.at) > 256 {
-		rateLimitLog.at = rateLimitLog.at[len(rateLimitLog.at)-256:]
+	rateLimitLog.ev = append(rateLimitLog.ev, e)
+	if len(rateLimitLog.ev) > 256 {
+		rateLimitLog.ev = rateLimitLog.ev[len(rateLimitLog.ev)-256:]
 	}
 }
 
-// NoteRateLimited records a 429 seen outside providerRetryWait.
-func NoteRateLimited() { noteRateLimited(time.Now()) }
+// NoteRateLimited records a 429 seen outside the provider clients.
+func NoteRateLimited() { noteRateLimitEvent(RateLimitEvent{At: time.Now()}) }
+
+// NoteRateLimitedFor records a 429 of provider (and pool account) at at.
+func NoteRateLimitedFor(provider, account string, at time.Time) {
+	noteRateLimitEvent(RateLimitEvent{At: at, Scope: strings.ToLower(strings.TrimSpace(provider)), Account: account})
+}
 
 // RecentRateLimits counts the 429 answers seen since since.
 func RecentRateLimits(since time.Time) int {
+	return len(RecentRateLimitEvents(since))
+}
+
+// RecentRateLimitEvents lists the 429 answers seen since since, oldest first.
+func RecentRateLimitEvents(since time.Time) []RateLimitEvent {
 	rateLimitLog.Lock()
 	defer rateLimitLog.Unlock()
-	n := 0
-	for _, t := range rateLimitLog.at {
-		if !t.Before(since) {
-			n++
+	var out []RateLimitEvent
+	for _, e := range rateLimitLog.ev {
+		if !e.At.Before(since) {
+			out = append(out, e)
 		}
 	}
-	return n
+	return out
 }
 
 // ResetRateLimitsForTest clears the 429 record.
 func ResetRateLimitsForTest() {
 	rateLimitLog.Lock()
-	rateLimitLog.at = nil
+	rateLimitLog.ev = nil
 	rateLimitLog.Unlock()
 }

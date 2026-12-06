@@ -30,9 +30,7 @@ func TestWorkerConcurrencyLimitsConfigurable(t *testing.T) {
 			t.Fatalf("unlimited refused worker %d: %v", i, err)
 		}
 	}
-	saved := autoMaxActive
-	autoMaxActive = func() int { return 5 }
-	t.Cleanup(func() { autoMaxActive = saved })
+	fixedAutoLimit(t, 5)
 	reg.SetConcurrencyLimits(nil, nil)
 	if max, _ := reg.ConcurrencyLimits(); max != 5 {
 		t.Fatalf("reset to auto = %d, want the auto value 5", max)

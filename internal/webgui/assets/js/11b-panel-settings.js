@@ -424,7 +424,7 @@ function knobRow(k, currencyCodes, section) {
     row.appendChild(input);
     // Many parallel agents: rate limits (429), cost, local servers serialize.
     // The note exists only while the value is high.
-    var warn = null;
+    var warn = null, why = null;
     apply = function (k) {
       // A field the user is typing in keeps its text.
       if (document.activeElement !== input) input.value = k.raw || "";
@@ -440,6 +440,20 @@ function knobRow(k, currencyCodes, section) {
       } else if (!high && warn) {
         name.removeChild(warn);
         warn = null;
+      }
+      // The auto limit's facts (free memory, commands, 429s), from the
+      // server: one line, kept in place (hidden for a set number) so the
+      // rows below never move; the full text on hover.
+      if (k.key === "max_parallel_agents") {
+        if (!why) {
+          why = el("div", "k-why", "");
+          why.setAttribute("role", "note");
+          name.appendChild(why);
+        }
+        var reasons = k.source === "default" && k.reasons && k.reasons.length ? autoLimitReasonsText(k.reasons) : "";
+        setTextIfChanged(why, reasons || "\u00a0");
+        why.title = reasons;
+        why.style.visibility = reasons ? "" : "hidden";
       }
     };
   } else {
@@ -649,3 +663,16 @@ function resumeLastSessionRow() {
 
 var modelProviderTab = "";
 var modelSettingsSearch = "";
+
+// "memory: 2.0 GB free beyond the 2.0 GB reserve, ...; at most 32" in the UI
+// language: one catalog line per reason code, {name} filled from its facts.
+function autoLimitReasonsText(reasons) {
+  return reasons.map(function (r) {
+    var key = "setting.max_parallel_agents.reason." + r.code;
+    var text = t(key);
+    if (text === key) return r.code;
+    var args = r.args || {};
+    Object.keys(args).forEach(function (name) { text = text.split("{" + name + "}").join(String(args[name])); });
+    return text;
+  }).join("; ");
+}

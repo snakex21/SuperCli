@@ -2942,6 +2942,12 @@ kbd.recording { border-color: var(--accent); color: var(--accent); }
   background: color-mix(in srgb, var(--danger) 9%, transparent);
 }
 
+/* 1.0.51: why the auto worker limit is what it is (facts). */
+.knob-row .k-why {
+  display: block; margin-top: 4px; font-size: var(--fs-xs); line-height: 1.45; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
 /* 1.0.38: automatic wake-ups paused at the cap: persistent banner + Resume. */
 .wake-held {
   display: flex; align-items: center; gap: 10px; box-sizing: border-box;

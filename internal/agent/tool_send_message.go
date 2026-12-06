@@ -180,8 +180,10 @@ func (s *SendMessageTool) execute(ctx context.Context, raw json.RawMessage) (too
 	// An idle worker takes the current settings; a running one keeps its own
 	// until its next run (the invocation below waits for it).
 	refreshIfIdle(ctx, w, s.Refresh)
-	handoff, err := runWorkerInvocation(llm.WithCallReason(ctx, llm.ReasonResume), w, message, s.Workers)
-	return handoff.result(w, err), nil
+	// The coordinator waits for this follow-up: over the limit it starts at
+	// once instead of queuing behind workers that may wait on it.
+	handoff, err := runWorkerInvocation(withSlotWaiter(llm.WithCallReason(ctx, llm.ReasonResume), CoordinatorNode), w, message, s.Workers)
+	return withOverLimitNote(handoff.result(w, err), w.takeOverLimitNote()), nil
 }
 
 // backgroundRunningNotice is the immediate result of a detached worker run.
@@ -224,6 +226,10 @@ func runWorkerInvocation(ctx context.Context, w *Worker, prompt string, workers 
 // runWorkerInvocationHeld is runWorkerInvocation for a caller that already
 // holds w.runMu (and has admitted the run); it does not unlock.
 func runWorkerInvocationHeld(ctx context.Context, w *Worker, prompt string, workers *WorkerRegistry, firstRun bool) (workerHandoff, error) {
+	if w.provider != "" {
+		// A 429 of this run holds this provider's workers (worker_autolimit.go).
+		ctx = llm.WithRateLimitScope(ctx, w.provider)
+	}
 	w.setState(func(w *Worker) { w.review = "" })
 	before := ""
 	if w.reviewSnapshot != nil {

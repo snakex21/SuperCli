@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"supercli/internal/agent"
 	"supercli/internal/system/config"
 )
 
@@ -44,8 +45,13 @@ func TestParallelAgentsKnobs(t *testing.T) {
 	if _, err := srv.eng.newLoop(); err != nil {
 		t.Fatal(err)
 	}
-	// Reset is the "auto" default: the machine-derived limit, not a fixed 6.
-	if max, _ := srv.eng.workers.ConcurrencyLimits(); max != config.AutoParallelAgents() {
-		t.Fatalf("reset cap = %d, want auto %d", max, config.AutoParallelAgents())
+	// Reset is the "auto" default: the limit computed from facts, not a
+	// fixed 6, and the settings list shows it with its reasons.
+	max, _ = srv.eng.workers.ConcurrencyLimits()
+	if auto := agent.AutoParallelLimit(); max != auto.Limit || max < config.AutoLimitFloor {
+		t.Fatalf("reset cap = %d, want auto %d", max, auto.Limit)
+	}
+	if k := findKnob(t, knobsGET(t, srv), "max_parallel_agents"); !strings.HasPrefix(k.Value, "auto (") || len(k.Reasons) == 0 || k.Reasons[0].Code == "" {
+		t.Fatalf("auto knob = %+v", k)
 	}
 }

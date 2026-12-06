@@ -95,7 +95,8 @@ func (l *Loop) runCommandMonitor(ctx context.Context, raw json.RawMessage) (tool
 	}
 	switch a.Action {
 	case "load":
-		return tools.Result{Text: bgcmd.LoadReport(false)}, nil
+		return tools.Result{Text: bgcmd.LoadReport(false) + "\n" + autoLimitFact(AutoParallelLimit()) +
+			" (in force only while max_parallel_agents is auto; a task the coordinator or a running task waits on starts over it)"}, nil
 	case "list":
 		return tools.Result{Text: commandList(self)}, nil
 	}
@@ -269,11 +270,19 @@ func commandOutput(cmd *bgcmd.Command, lines int, offset *int64) (string, error)
 }
 
 // machineLoadHint is the one-line load fact for the coordinator's automatic
-// turns ("" when nothing runs).
+// turns ("" when no command runs and no queue computed an auto limit), with
+// the auto worker limit and its reasons.
 func machineLoadHint() string {
+	auto, autoOK := recentAutoLimit()
 	if len(bgcmd.Running()) == 0 {
-		return ""
+		if !autoOK {
+			return ""
+		}
+		return "\n[worker queue — facts] " + autoLimitFact(auto) + "."
 	}
-	return "\n[machine load — facts, no limit is enforced] " + bgcmd.LoadReport(true) +
-		". Details: command_monitor action=load. Starting more heavy work now or later is your call."
+	hint := "\n[machine load — facts, no limit is enforced on commands] " + bgcmd.LoadReport(true)
+	if autoOK {
+		hint += "; " + autoLimitFact(auto)
+	}
+	return hint + ". Details: command_monitor action=load. Starting more heavy work now or later is your call."
 }

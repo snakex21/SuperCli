@@ -9,69 +9,41 @@ import (
 	"time"
 
 	"supercli/internal/llm"
+	"supercli/internal/tools"
 )
 
-// Over the worker limit a task is queued, never refused: the inline call
-// waits for a free slot and runs when the running worker finishes. The old
-// behaviour refused it with "worker limit reached".
-func TestTaskOverLimitWaitsForAFreeSlot(t *testing.T) {
-	for _, status := range []string{"done", "failed", "stopped"} {
-		t.Run(status, func(t *testing.T) {
-			var providers []llm.Provider
-			at := newModelTestTool(t, &providers)
-			at.Workers.maxActive = 1
-			existing := at.Workers.Add("general", "existing", nil)
-			existing.setState(func(w *Worker) { w.Status = "running" })
-			at.WorkerProvider = &stubReplyProvider{name: "selected-worker", reply: "done"}
-			saved := workerSlotPoll
-			workerSlotPoll = 5 * time.Millisecond
-			t.Cleanup(func() { workerSlotPoll = saved })
-			type outcome struct {
-				text string
-				err  error
-			}
-			done := make(chan outcome, 1)
-			go func() {
-				result, err := at.execute(context.Background(), json.RawMessage("{\"prompt\":\"inspect\"}"))
-				if err == nil {
-					err = result.Err
-				}
-				done <- outcome{result.Text, err}
-			}()
-			deadline := time.Now().Add(5 * time.Second)
-			var queued *Worker
-			for queued == nil && time.Now().Before(deadline) {
-				for _, w := range at.Workers.List() {
-					if w != existing && w.waitingForSlot() {
-						queued = w
-					}
-				}
-				time.Sleep(2 * time.Millisecond)
-			}
-			if queued == nil {
-				t.Fatal("the task over the limit was not queued")
-			}
-			if s := queued.Snapshot(); !s.WaitingSlot || s.Status != "created" {
-				t.Fatalf("queued snapshot: %+v", s)
-			}
-			select {
-			case o := <-done:
-				t.Fatalf("the queued task returned before a slot freed: %q %v", o.text, o.err)
-			case <-time.After(30 * time.Millisecond):
-			}
-			existing.setState(func(w *Worker) { w.Status = status })
-			select {
-			case o := <-done:
-				if o.err != nil || strings.Contains(o.text, "worker limit reached") {
-					t.Fatalf("queued task: %q %v", o.text, o.err)
-				}
-			case <-time.After(5 * time.Second):
-				t.Fatal("the queued task did not start when the slot freed")
-			}
-			if s := queued.Snapshot(); s.WaitingSlot || s.Runs != 1 {
-				t.Fatalf("after the slot freed: %+v", s)
-			}
-		})
+// An inline task blocks the coordinator until it has run, so over the
+// worker limit it is neither refused (the old "worker limit reached") nor
+// queued behind workers that may wait on the coordinator: it starts at once
+// and the coordinator's result says why.
+func TestInlineTaskOverLimitStartsAndSaysWhy(t *testing.T) {
+	var providers []llm.Provider
+	at := newModelTestTool(t, &providers)
+	at.Workers.maxActive = 1
+	existing := at.Workers.Add("general", "existing", nil)
+	existing.setState(func(w *Worker) { w.Status = "running" })
+	at.WorkerProvider = &stubReplyProvider{name: "selected-worker", reply: "done"}
+	done := make(chan tools.Result, 1)
+	go func() {
+		result, err := at.execute(context.Background(), json.RawMessage("{\"prompt\":\"inspect\"}"))
+		if err != nil {
+			result.Err = err
+		}
+		done <- result
+	}()
+	select {
+	case r := <-done:
+		if r.Err != nil || strings.Contains(r.Text, "worker limit reached") {
+			t.Fatalf("inline task: %q %v", r.Text, r.Err)
+		}
+		if !strings.Contains(r.Text, "started over the limit (1 workers running, limit 1") || !strings.Contains(r.Text, "coordinator -> worker-") {
+			t.Fatalf("the coordinator was not told why: %q", r.Text)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the inline task waited behind the running worker")
+	}
+	if existing.status() != "running" {
+		t.Fatal("the running worker was disturbed")
 	}
 }
 
@@ -149,12 +121,9 @@ func TestContinuationOverLimitIsQueued(t *testing.T) {
 	}
 }
 
-// The auto limit: half the threads, one worker per 2 GB, 2-16, halved after
-// a recent 429 and quartered after five.
+// The auto limit in force is the computed one (worker_autolimit.go).
 func TestAutoParallelAgentsLimit(t *testing.T) {
-	saved := autoMaxActive
-	t.Cleanup(func() { autoMaxActive = saved })
-	autoMaxActive = func() int { return 3 }
+	fixedAutoLimit(t, 3)
 	t.Setenv("SUPERCLI_MAX_ACTIVE_WORKERS", "")
 	r := NewWorkerRegistry()
 	r.SetConcurrencyLimits(nil, nil)

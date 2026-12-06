@@ -7,8 +7,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"supercli/internal/system/config"
 )
 
 func NewWorkerRegistry() *WorkerRegistry {
@@ -99,7 +97,7 @@ func (r *WorkerRegistry) ConcurrencyLimits() (max int, perProvider map[string]in
 	if r == nil {
 		return 0, nil
 	}
-	max = r.effectiveMaxActive()
+	max = r.limits().max
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	out := make(map[string]int, len(r.providerLimits))
@@ -109,48 +107,37 @@ func (r *WorkerRegistry) ConcurrencyLimits() (max int, perProvider map[string]in
 	return max, out
 }
 
-// autoMaxActive is the auto worker limit (a seam for tests).
-var autoMaxActive = config.AutoParallelAgents
-
-// effectiveMaxActive is the global cap now (0 = unlimited). It reads the
-// machine load without holding the registry lock.
-func (r *WorkerRegistry) effectiveMaxActive() int {
-	r.mu.RLock()
-	max, auto := r.maxActive, r.autoMax
-	r.mu.RUnlock()
-	if auto {
-		return autoMaxActive()
-	}
-	return max
-}
-
-// slotFreeLocked reports whether a worker of provider may run now under the
-// global cap max, with the counts for the facts. Caller holds mu.
-func (r *WorkerRegistry) slotFreeLocked(max int, provider string) (free bool, active, limit int, setting string) {
+// slotFreeLocked reports whether a worker of provider may run now under
+// lim, with the counts for the facts. Caller holds mu.
+func (r *WorkerRegistry) slotFreeLocked(lim limitsNow, provider string) (free bool, active, limit int, setting string) {
 	active = r.activeCountLocked()
-	if max > 0 && active >= max {
-		return false, active, max, "max_parallel_agents"
+	if lim.max > 0 && active >= lim.max {
+		return false, active, lim.max, "max_parallel_agents"
 	}
 	name := strings.ToLower(strings.TrimSpace(provider))
-	if plimit := r.providerLimits[name]; name != "" && plimit > 0 {
-		n := 0
-		for _, w := range r.workers {
-			if strings.EqualFold(w.provider, name) && w.countsActive() {
-				n++
-			}
-		}
-		if n >= plimit {
-			return false, n, plimit, "max_parallel_agents_per_provider (" + name + ")"
+	if name == "" {
+		return true, active, lim.max, ""
+	}
+	n := 0
+	for _, w := range r.workers {
+		if strings.EqualFold(w.provider, name) && w.countsActive() {
+			n++
 		}
 	}
-	return true, active, max, ""
+	if plimit := r.providerLimits[name]; plimit > 0 && n >= plimit {
+		return false, n, plimit, "max_parallel_agents_per_provider (" + name + ")"
+	}
+	if h, ok := lim.holds[name]; ok && n >= h.cap {
+		return false, n, h.cap, "auto: HTTP 429 from " + name
+	}
+	return true, active, lim.max, ""
 }
 
 // startContinuation reserves a slot under the same lock as TryAdd. Checking
 // without changing status here lets concurrent follow-ups all see a free slot.
 // Caller holds w.runMu; lock order is registry mu -> worker stateMu.
 func (r *WorkerRegistry) startContinuation(w *Worker) error {
-	max := r.effectiveMaxActive()
+	lim := r.limits()
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if registered, ok := r.workers[w.ID]; !ok || registered != w {
@@ -163,10 +150,13 @@ func (r *WorkerRegistry) startContinuation(w *Worker) error {
 	case "created", "running":
 		return fmt.Errorf("worker %s is already running; its current task must finish before a follow-up", w.ID)
 	}
-	if free, _, _, _ := r.slotFreeLocked(max, w.provider); !free || r.olderWaiterLocked(w, w.provider) {
+	if free, _, _, _ := r.slotFreeLocked(lim, w.provider); !free || r.olderWaiterLocked(w, w.provider) {
 		// Over the limit: the follow-up waits for a free slot instead of
 		// being refused (worker_queue.go).
-		w.setState(func(w *Worker) { w.Status, w.waitingSlot, w.waitingSlotSince = "created", true, time.Now() })
+		seq := r.waitSeq.Add(1)
+		w.setState(func(w *Worker) {
+			w.Status, w.waitingSlot, w.waitingSlotSince, w.waitingSlotSeq = "created", true, time.Now(), seq
+		})
 		return nil
 	}
 	w.setState(func(w *Worker) { w.Status = "running" })
@@ -178,9 +168,9 @@ func (r *WorkerRegistry) add(agentName, description string, loop *Loop, enforceL
 	if len(provider) > 0 {
 		providerName = strings.ToLower(strings.TrimSpace(provider[0]))
 	}
-	max := 0
+	var lim limitsNow
 	if enforceLimit {
-		max = r.effectiveMaxActive()
+		lim = r.limits()
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -188,7 +178,7 @@ func (r *WorkerRegistry) add(agentName, description string, loop *Loop, enforceL
 	// task is queued, never refused (worker_queue.go).
 	waiting := false
 	if enforceLimit {
-		free, _, _, _ := r.slotFreeLocked(max, providerName)
+		free, _, _, _ := r.slotFreeLocked(lim, providerName)
 		waiting = !free || r.olderWaiterLocked(nil, providerName)
 	}
 	id := fmt.Sprintf("worker-%d", r.seq.Add(1))
@@ -205,7 +195,7 @@ func (r *WorkerRegistry) add(agentName, description string, loop *Loop, enforceL
 		provider:    providerName,
 	}
 	if waiting {
-		w.waitingSlot, w.waitingSlotSince = true, now
+		w.waitingSlot, w.waitingSlotSince, w.waitingSlotSeq = true, now, r.waitSeq.Add(1)
 	}
 	r.workers[id] = w
 	r.evictLocked()

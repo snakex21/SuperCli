@@ -361,6 +361,7 @@ func (p *AnthropicProvider) do(ctx context.Context, cancel context.CancelFunc, b
 		}
 		// Typed (same text as before): the status and Retry-After let an
 		// account pool put this account into cooldown.
+		noteHTTPStatus(ctx, resp.StatusCode)
 		terminal := newHTTPResponseError(resp.StatusCode, respBody, providerErrorHint(p.cfg.BaseURL, p.cfg.Model, resp.StatusCode, respBody), resp.Header)
 		if !providerResponseRetryable(resp.StatusCode, respBody) || !RetryAllowed(retries) || poolFailsOverRateLimit(ctx, resp.StatusCode) {
 			return nil, terminal
