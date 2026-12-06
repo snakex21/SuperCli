@@ -577,8 +577,48 @@ func logCodexFastSent(ctx context.Context, model string, status int, header http
 		}
 	}
 	sort.Strings(tierHeaders)
-	log.Printf("codex fast mode: sent service_tier=%s model=%s role=%s; http %d; tier headers: %v",
-		CodexFastServiceTier, model, codexFastRoleName(ctx), status, tierHeaders)
+	fastLogChanged(ctx, "sent", model, fmt.Sprintf("http %d; tier headers: %v", status, tierHeaders), func(fact, repeats string) {
+		log.Printf("codex fast mode: sent service_tier=%s model=%s role=%s; %s%s",
+			CodexFastServiceTier, model, codexFastRoleName(ctx), fact, repeats)
+	})
+}
+
+// fastLog keeps the fast-mode log to one line per model, role and session,
+// and a new line when what it says changes: the pairs were logged for every
+// request (1896 pairs in a day, all identical). The count of identical
+// requests since the last line goes with the next one, so nothing is lost.
+var fastLog struct {
+	sync.Mutex
+	last map[string]*fastLogEntry
+}
+
+type fastLogEntry struct {
+	fact    string
+	repeats int
+}
+
+// fastLogChanged calls emit when kind's fact for (model, role, session)
+// differs from the last one logged (emit gets the fact and a note of the
+// identical requests in between), and only counts it otherwise.
+func fastLogChanged(ctx context.Context, kind, model, fact string, emit func(fact, repeats string)) {
+	key := kind + "|" + model + "|" + codexFastRoleName(ctx) + "|" + promptCacheSessionID(ctx, "")
+	fastLog.Lock()
+	if fastLog.last == nil || len(fastLog.last) > 1024 {
+		fastLog.last = map[string]*fastLogEntry{}
+	}
+	e := fastLog.last[key]
+	if e != nil && e.fact == fact {
+		e.repeats++
+		fastLog.Unlock()
+		return
+	}
+	repeats := ""
+	if e != nil && e.repeats > 0 {
+		repeats = fmt.Sprintf(" (changed; the previous state held for %d more request(s))", e.repeats)
+	}
+	fastLog.last[key] = &fastLogEntry{fact: fact}
+	fastLog.Unlock()
+	emit(fact, repeats)
 }
 
 // logCodexFastServed records the tier the backend reports in the finished
@@ -587,7 +627,9 @@ func logCodexFastServed(ctx context.Context, model, served string) {
 	if served == "" {
 		served = "(not reported)"
 	}
-	log.Printf("codex fast mode: response service_tier=%s model=%s role=%s", served, model, codexFastRoleName(ctx))
+	fastLogChanged(ctx, "served", model, served, func(fact, repeats string) {
+		log.Printf("codex fast mode: response service_tier=%s model=%s role=%s%s", fact, model, codexFastRoleName(ctx), repeats)
+	})
 }
 
 func codexFastRoleName(ctx context.Context) string {
