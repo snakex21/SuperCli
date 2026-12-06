@@ -17,6 +17,12 @@ type Writer struct {
 	sessionID        string
 	userAppendMu     sync.Mutex
 	firstUserReceipt atomic.Pointer[MessageReceipt]
+
+	// known: which transcript rows this writer's loop can hold in its view
+	// (SaveContextProjectionKnown). base < 0 means unknown (no tracking).
+	knownMu sync.Mutex
+	base    int
+	own     []int
 }
 
 // MaintenanceRoot lets the loop coordinate idle housekeeping across processes.
@@ -25,7 +31,15 @@ func (w *Writer) MaintenanceRoot() string { return w.store.Root() }
 // NewWriter returns an agent.SessionWriter for the given
 // session. Closing the session is the caller's responsibility.
 func NewWriter(store *Store, sessionID string) *Writer {
-	return &Writer{store: store, sessionID: sessionID}
+	return &Writer{store: store, sessionID: sessionID, base: -1}
+}
+
+// NewWriterAt returns a Writer for a loop whose history holds every row of the
+// session up to base (ReadModelContextAt's boundary; 0 for a new session).
+// Its projections then record rows other loops save meanwhile as foreign, so
+// the next read still shows them to the model.
+func NewWriterAt(store *Store, sessionID string, base int) *Writer {
+	return &Writer{store: store, sessionID: sessionID, base: base}
 }
 
 // AppendMessage encodes msg and writes it as the next message
@@ -46,6 +60,11 @@ func (w *Writer) AppendMessage(ctx context.Context, msg llm.Message) error {
 	if err != nil {
 		return err
 	}
+	w.knownMu.Lock()
+	if w.base >= 0 {
+		w.own = append(w.own, receipt.Seq)
+	}
+	w.knownMu.Unlock()
 	if msg.Role == llm.RoleUser && w.firstUserReceipt.Load() == nil {
 		// User inserts are serialized above; publish one immutable pair so
 		// readers cannot observe a sequence and ID from different messages.
@@ -74,7 +93,10 @@ func (w *Writer) FirstUserReceipt() MessageReceipt {
 // SaveContextProjection persists the loop's provider-visible view while
 // leaving the full transcript intact.
 func (w *Writer) SaveContextProjection(ctx context.Context, msgs []llm.Message) error {
-	return w.store.SaveContextProjection(ctx, w.sessionID, msgs)
+	w.knownMu.Lock()
+	base, own := w.base, append([]int(nil), w.own...)
+	w.knownMu.Unlock()
+	return w.store.SaveContextProjectionKnown(ctx, w.sessionID, msgs, base, own)
 }
 
 // UpdateUsage records per-turn token counters on the session.

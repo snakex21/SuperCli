@@ -21,6 +21,11 @@ import (
 // from the chat.noProvider catalog key so the notice follows the UI language.
 var errNoActiveProvider = errors.New("no active AI provider")
 
+// afterHistoryReadHook (tests only) runs once a resumed run has read its
+// saved history and before it becomes the conversation's live loop: the
+// window in which a detached loop may still save a worker report itself.
+var afterHistoryReadHook func(sessionID string)
+
 // modelProgressTimer keeps the watchdog's clock injectable without changing
 // command deadlines, cancellation, or the production timer's semantics.
 type modelProgressTimer struct {
@@ -150,6 +155,9 @@ func (e *Engine) runStreamWithImages(ctx context.Context, prompt, sessionID, use
 		// in this run's history too: no automatic turn for them afterwards
 		// (audited phantom wake turns with nothing new and a cold cache).
 		e.backgroundFor(id, home).acknowledge()
+	}
+	if hook := afterHistoryReadHook; hook != nil {
+		hook(sid)
 	}
 	// "Approve similar in this session" grants are scoped to this conversation.
 	ctx = tools.WithApprovalSession(ctx, sid)

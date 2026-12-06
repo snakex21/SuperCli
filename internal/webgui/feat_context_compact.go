@@ -57,7 +57,7 @@ func (s *Server) handleContextCompact(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "session not found in active project", http.StatusNotFound)
 		return
 	}
-	initial, err := store.ReadModelContext(r.Context(), req.SessionID)
+	initial, boundary, err := store.ReadModelContextAt(r.Context(), req.SessionID)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -66,7 +66,7 @@ func (s *Server) handleContextCompact(w http.ResponseWriter, r *http.Request) {
 	if sink := s.eng.usageCallSink(store, req.SessionID); sink != nil {
 		ctx = llm.WithCallSink(ctx, sink)
 	}
-	loop, err := s.eng.newLoopWithSessionAt(initial, session.NewWriter(store, req.SessionID), home)
+	loop, err := s.eng.newLoopWithSessionAt(initial, session.NewWriterAt(store, req.SessionID, boundary), home)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return

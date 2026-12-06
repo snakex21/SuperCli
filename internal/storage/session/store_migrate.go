@@ -279,6 +279,12 @@ func (s *Store) migrate() error {
 	if err := s.ensureTableColumn("prompt_queue", "attachments_json", "TEXT NOT NULL DEFAULT '[]'"); err != nil {
 		return err
 	}
+	// Rows another loop saved inside a projection's range that the projection
+	// does not contain (a worker report saved by a detached loop while a newer
+	// run worked): ReadModelContext adds them back (feature_projection.go).
+	if err := s.ensureTableColumn("session_context_projections", "foreign_seqs", "TEXT NOT NULL DEFAULT ''"); err != nil {
+		return err
+	}
 	if err := s.migrateToolTimings(); err != nil {
 		return fmt.Errorf("tool timings: %w", err)
 	}
@@ -332,7 +338,7 @@ func (s *Store) ensureSessionColumn(name, definition string) error {
 }
 
 func (s *Store) ensureTableColumn(table, name, definition string) error {
-	if table != "messages" && table != "sessions" && table != "session_turns" && table != "session_usage" && table != "billing_usage" && table != "prompt_queue" && table != "session_workers" {
+	if table != "messages" && table != "sessions" && table != "session_turns" && table != "session_usage" && table != "billing_usage" && table != "prompt_queue" && table != "session_workers" && table != "session_context_projections" {
 		return fmt.Errorf("unsupported migration table %q", table)
 	}
 	rows, err := s.db.Query(`PRAGMA table_info(` + table + `)`)

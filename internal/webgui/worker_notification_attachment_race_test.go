@@ -135,6 +135,10 @@ func TestWorkerCompletionRacingUserAttachment(t *testing.T) {
 		before func(p *attachmentRaceProvider, t *testing.T)
 		frame  bool
 		parent bool
+		// read runs after turn 2 has read its saved history and before it
+		// becomes the conversation's live loop: the earlier (detached) loop
+		// then saves the report itself (the CI flake of 1.0.50, made exact).
+		read bool
 	}
 	waitWorker := func(p *attachmentRaceProvider, t *testing.T) {
 		select {
@@ -148,6 +152,7 @@ func TestWorkerCompletionRacingUserAttachment(t *testing.T) {
 		{name: "worker_finishing_as_send_starts", before: func(p *attachmentRaceProvider, _ *testing.T) { p.releaseWorker() }},
 		{name: "same_moment_as_prompt_commit", frame: true},
 		{name: "worker_done_during_turn", parent: true},
+		{name: "worker_saved_between_history_read_and_live", read: true},
 	}
 	var results []raceCaseResult
 	for _, tc := range offsets {
@@ -188,6 +193,20 @@ func TestWorkerCompletionRacingUserAttachment(t *testing.T) {
 			if tc.before != nil {
 				tc.before(provider, t)
 			}
+			if tc.read {
+				var once sync.Once
+				afterHistoryReadHook = func(id string) {
+					if id != sid {
+						return
+					}
+					once.Do(func() {
+						provider.releaseWorker()
+						waitWorker(provider, t)
+						waitReportSaved(t, srv, sid)
+					})
+				}
+				t.Cleanup(func() { afterHistoryReadHook = nil })
+			}
 			shot := writeRacePNG(t, home)
 			prompt := "W Minecrafcie znika ekwipunek po teleportacji, zobacz zrzut."
 			body, _ := json.Marshal(map[string]any{"prompt": prompt, "session_id": sid, "attachments": []string{shot}})
@@ -211,24 +230,7 @@ func TestWorkerCompletionRacingUserAttachment(t *testing.T) {
 			}
 			ctx := context.Background()
 			// The report may be saved after the turn (idle delivery): wait for it.
-			deadline := time.Now().Add(10 * time.Second)
-			for {
-				rows, err := store.ReadMessages(ctx, sid)
-				if err != nil {
-					t.Fatal(err)
-				}
-				saved := false
-				for _, row := range rows {
-					saved = saved || row.Name == llm.WorkerNotificationName && strings.Contains(row.Content, raceReportMarker)
-				}
-				if saved {
-					break
-				}
-				if time.Now().After(deadline) {
-					t.Fatal("worker report was never saved")
-				}
-				time.Sleep(20 * time.Millisecond)
-			}
+			waitReportSaved(t, srv, sid)
 
 			// Exactly one attachment record, on the user's message.
 			records, err := store.ReadMessageAttachmentsRange(ctx, sid, 0, 0)
@@ -284,6 +286,31 @@ func TestWorkerCompletionRacingUserAttachment(t *testing.T) {
 	}
 	if len(results) == len(offsets) {
 		assertRaceTranscriptsInBrowser(t, results)
+	}
+}
+
+// waitReportSaved waits until the race worker's report is in the transcript.
+func waitReportSaved(t *testing.T, srv *Server, sid string) {
+	t.Helper()
+	store, err := srv.eng.sessionStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		rows, err := store.ReadMessages(context.Background(), sid)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, row := range rows {
+			if row.Name == llm.WorkerNotificationName && strings.Contains(row.Content, raceReportMarker) {
+				return
+			}
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("worker report was never saved")
+		}
+		time.Sleep(20 * time.Millisecond)
 	}
 }
 

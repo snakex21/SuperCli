@@ -106,7 +106,7 @@ func TestOriginSQLReopenReadersProjectionTailAndFork(t *testing.T) {
 	assertRows(s.ReadMessages(ctx, child.ID))
 	for _, corrupt := range []bool{false, true} {
 		if corrupt {
-			_, err = s.db.Exec(`INSERT OR REPLACE INTO session_context_projections VALUES(?,?,?,?)`, sess.ID, 1, `broken`, 1)
+			_, err = s.db.Exec(`INSERT OR REPLACE INTO session_context_projections(session_id, through_seq, messages_json, updated_at) VALUES(?,?,?,?)`, sess.ID, 1, `broken`, 1)
 		} else {
 			_, err = s.db.Exec(`DELETE FROM session_context_projections WHERE session_id=?`, sess.ID)
 		}

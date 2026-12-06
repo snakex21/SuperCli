@@ -55,7 +55,7 @@ func (e *Engine) sessionState(ctx context.Context, prompt, requestedID, home str
 		if err := store.SetRuntime(sess.ID, provider, model, reasoning); err != nil {
 			return nil, nil, "", fmt.Errorf("save session runtime: %w", err)
 		}
-		return nil, session.NewWriter(store, sess.ID), sess.ID, nil
+		return nil, session.NewWriterAt(store, sess.ID, 0), sess.ID, nil
 	}
 
 	meta, err := store.Get(requestedID)
@@ -68,7 +68,10 @@ func (e *Engine) sessionState(ctx context.Context, prompt, requestedID, home str
 	if err := store.SetRuntime(requestedID, provider, model, reasoning); err != nil {
 		return nil, nil, "", fmt.Errorf("save session runtime: %w", err)
 	}
-	initial, err := store.ReadModelContext(ctx, requestedID)
+	// The boundary lets this run's projection record a worker report an
+	// earlier (detached) loop saves while this one works: the next read shows
+	// it to the model instead of hiding it under this run's view.
+	initial, boundary, err := store.ReadModelContextAt(ctx, requestedID)
 	if err != nil {
 		return nil, nil, "", fmt.Errorf("read session messages: %w", err)
 	}
@@ -84,5 +87,5 @@ func (e *Engine) sessionState(ctx context.Context, prompt, requestedID, home str
 		}
 		persistLocalSessionTitle(store, requestedID, first)
 	}
-	return initial, session.NewWriter(store, requestedID), requestedID, nil
+	return initial, session.NewWriterAt(store, requestedID, boundary), requestedID, nil
 }

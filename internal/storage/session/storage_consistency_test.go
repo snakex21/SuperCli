@@ -130,7 +130,7 @@ func TestReadModelContextKeepsOneSnapshotAcrossTruncate(t *testing.T) {
 	// Production code gets no hooks, and the selected JSON remains unchanged.
 	for _, query := range []string{
 		"ALTER TABLE session_context_projections RENAME TO snapshot_projection_rows",
-		fmt.Sprintf(`CREATE VIEW session_context_projections AS SELECT session_id,through_seq,messages_json || %s() AS messages_json,updated_at FROM snapshot_projection_rows`, function),
+		fmt.Sprintf(`CREATE VIEW session_context_projections AS SELECT session_id,through_seq,messages_json || %s() AS messages_json,updated_at,foreign_seqs FROM snapshot_projection_rows`, function),
 		`CREATE TRIGGER snapshot_projection_delete INSTEAD OF DELETE ON session_context_projections BEGIN DELETE FROM snapshot_projection_rows WHERE session_id=OLD.session_id; END`,
 	} {
 		if _, err := s.db.Exec(query); err != nil {

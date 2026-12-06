@@ -220,7 +220,8 @@ func readMessageEditTx(ctx context.Context, tx *sql.Tx, id int64) (MessageEdit, 
 func patchProjection(ctx context.Context, tx *sql.Tx, sessionID string, seq int, from, to Encoded) (bool, error) {
 	var through int
 	var raw []byte
-	err := tx.QueryRowContext(ctx, `SELECT through_seq, messages_json FROM session_context_projections WHERE session_id = ?`, sessionID).Scan(&through, &raw)
+	var foreignRaw string
+	err := tx.QueryRowContext(ctx, `SELECT through_seq, messages_json, foreign_seqs FROM session_context_projections WHERE session_id = ?`, sessionID).Scan(&through, &raw, &foreignRaw)
 	if errors.Is(err, sql.ErrNoRows) {
 		return true, nil
 	}
@@ -234,6 +235,16 @@ func patchProjection(ctx context.Context, tx *sql.Tx, sessionID string, seq int,
 	}
 	if seq > through {
 		return true, nil
+	}
+	// A foreign row (saved by another loop, not in the view) is read from
+	// messages like the tail, so the edited row itself is what the model sees.
+	var foreign []int
+	if foreignRaw != "" && json.Unmarshal([]byte(foreignRaw), &foreign) == nil {
+		for _, f := range foreign {
+			if f == seq {
+				return true, nil
+			}
+		}
 	}
 	fromText := encodedText(from)
 	if fromText == "" {
