@@ -91,6 +91,10 @@ type Command struct {
 	statsOK    bool
 	stop       chan struct{}
 	stopOnce   sync.Once
+	// fgAlert receives the first alert of a command still in the foreground
+	// (WatchForeground); watching: the watchdog goroutine runs.
+	fgAlert  chan Event
+	watching bool
 	ended      bool
 	endedAt    time.Time
 	exitText   string
@@ -341,10 +345,42 @@ func (c *Command) Promote(notify func(Event), kill func()) {
 		}
 	}
 	c.pending = nil
-	c.quietMark = time.Time{}
+	if c.fgAlert == nil {
+		c.quietMark = time.Time{}
+	}
+	// A foreground watch already runs (and keeps its fired alerts, so the
+	// alert that moved the command here is not sent twice).
+	start := !c.watching
+	c.watching = true
 	c.mu.Unlock()
 	notifyChange()
+	if start {
+		go c.watch(cfg.WatchEvery)
+	}
+}
+
+// WatchForeground starts the watchdog while the command still runs in the
+// foreground, with the thresholds a background command gets (from its
+// history, else the settings). The first alert that finds the run unusual
+// (no output and ~no CPU, busy without output, far beyond its usual time)
+// arrives on the returned channel, so the caller can move the command to the
+// background at once instead of waiting out its foreground time. Nothing is
+// sent to an owner while the command is in the foreground.
+func (c *Command) WatchForeground() <-chan Event {
+	stats, ok := cmdhistory.Lookup(c.Spec.Tool, c.Spec.Pattern)
+	cfg := CurrentConfig()
+	ch := make(chan Event, 1)
+	c.mu.Lock()
+	if c.background || c.ended || c.watching {
+		c.mu.Unlock()
+		return ch
+	}
+	c.stats, c.statsOK = stats, ok
+	c.thresholds = cfg.Derive(stats, ok)
+	c.fgAlert, c.watching = ch, true
+	c.mu.Unlock()
 	go c.watch(cfg.WatchEvery)
+	return ch
 }
 
 // Background reports whether the command moved to the background.
@@ -525,10 +561,11 @@ func (c *Command) Tick() {
 	var fire []Event
 	var killCeiling bool
 	c.mu.Lock()
-	if c.ended || !c.background {
+	if c.ended || (!c.background && c.fgAlert == nil) {
 		c.mu.Unlock()
 		return
 	}
+	foreground := !c.background
 	runtime := t.Sub(c.Started)
 	quiet := t.Sub(c.lastOutput)
 	th := c.thresholds
@@ -558,19 +595,22 @@ func (c *Command) Tick() {
 		fire = append(fire, Event{Kind: EventSlow, Cmd: c, Text: c.alertTextLocked(EventSlow, t, cfg)})
 	}
 	for _, ck := range c.checkins {
+		if foreground {
+			break // check-ins are set on background commands
+		}
 		if !ck.done && !ck.at.IsZero() && !t.Before(ck.at) {
 			ck.done = true
 			fire = append(fire, Event{Kind: EventCheckinTime, Cmd: c, Text: c.checkinTextLocked(ck, "", t)})
 		}
 	}
-	if runtime >= cfg.Ceiling-cfg.CeilingLead() && !c.alerts[EventCeilingWarning] {
+	if !foreground && runtime >= cfg.Ceiling-cfg.CeilingLead() && !c.alerts[EventCeilingWarning] {
 		c.alerts[EventCeilingWarning] = true
 		fire = append(fire, Event{Kind: EventCeilingWarning, Cmd: c, Text: c.alertTextLocked(EventCeilingWarning, t, cfg)})
 	}
-	if runtime >= cfg.Ceiling && c.killReason == "" {
+	if !foreground && runtime >= cfg.Ceiling && c.killReason == "" {
 		killCeiling = true
 	}
-	notify := c.notify
+	notify, fg := c.notify, c.fgAlert
 	c.mu.Unlock()
 	for _, ev := range fire {
 		if ev.Kind == EventHung || ev.Kind == EventBusy || ev.Kind == EventSlow {
@@ -579,6 +619,15 @@ func (c *Command) Tick() {
 			ev.Text = strings.Replace(ev.Text, machinePlaceholder, MachineContext(c), 1)
 		} else {
 			ev.Text = strings.Replace(ev.Text, machinePlaceholder, "", 1)
+		}
+		if foreground {
+			// The caller moves the command to the background now; the
+			// alert's facts go into that answer.
+			select {
+			case fg <- ev:
+			default:
+			}
+			continue
 		}
 		if notify != nil {
 			notify(ev)

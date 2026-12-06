@@ -285,3 +285,48 @@ func TestWorkerRunEndStopsItsBackgroundCommand(t *testing.T) {
 		t.Fatal("the command outlived its worker run")
 	}
 }
+
+// The watchdog covers a command in the foreground too. Before, a call with
+// a long timeout_ms (or the 30-minute default) held the turn for that long
+// even when the command was plainly hung; now it moves to the background as
+// soon as the same data-derived thresholds find it unusual, and the answer
+// carries the alert's facts.
+func TestHungForegroundCommandMovesToTheBackgroundEarly(t *testing.T) {
+	saved := bgcmd.CurrentConfig()
+	bgcmd.SetConfig(bgcmd.Config{HangQuiet: 300 * time.Millisecond, WatchEvery: 25 * time.Millisecond})
+	t.Cleanup(func() { bgcmd.SetConfig(saved) })
+	release := make(chan struct{})
+	defer close(release)
+	reg := tools.NewRegistry()
+	reg.MustRegister(tools.Tool{Name: "ctx_execute", Description: "run", Schema: `{"type":"object"}`,
+		Fn: func(ctx context.Context, _ json.RawMessage) (tools.Result, error) {
+			select { // silent, no CPU: waits for a lock that never frees
+			case <-release:
+			case <-ctx.Done():
+				return tools.Result{Err: ctx.Err()}, ctx.Err()
+			}
+			return tools.Result{Text: `{"stdout":"done","exit_code":0}`}, nil
+		}})
+	reg.MarkAlwaysOn("ctx_execute")
+	p := &stubProvider{name: "solo", scripts: [][]llm.Delta{
+		callStep(tcall("h1", "ctx_execute", `{"command":["python","server.py"],"timeout_ms":3600000}`)),
+		say("It looks hung; I moved on."),
+	}}
+	l, err := NewLoop(LoopConfig{Provider: p, Registry: reg, MaxSteps: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan, _ := l.planCommand("ctx_execute", json.RawMessage(`{"command":["x"],"timeout_ms":3600000}`)); plan.foreground != time.Hour {
+		t.Fatalf("setup: foreground wait %s, want the call's hour", plan.foreground)
+	}
+	begin := time.Now()
+	answer := runTurnText(t, l, "uruchom serwer")
+	if took := time.Since(begin); took > 20*time.Second || !strings.Contains(answer, "moved on") {
+		t.Fatalf("the turn waited for the hung command (%s): %q", took, answer)
+	}
+	for _, want := range []string{"<background-command>", "Moved to the background after", "before its foreground wait of 1h00m ended", "watchdog found the run unusual", "<kind>looks_hung</kind>", "has not stopped it"} {
+		if !requestContains(p.reqs[1], want) {
+			t.Fatalf("the model's answer lacks %q", want)
+		}
+	}
+}

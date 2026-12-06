@@ -388,3 +388,73 @@ func TestNoHangVerdictOnSecondsOfSamples(t *testing.T) {
 		t.Fatalf("no hang alert once five minutes were sampled: %v", rec.kinds())
 	}
 }
+
+// The watchdog covers a command from its start, not only after the
+// foreground wait (30 min by default): with the same thresholds, the first
+// alert of a foreground run arrives on WatchForeground's channel (the caller
+// moves it to the background then), nothing goes to an owner, and the same
+// alert is not sent again after the promotion.
+func TestForegroundWatchReportsAnUnusualRunAtOnce(t *testing.T) {
+	clk, procs := setup(t, DefaultConfig())
+	c := Begin(Spec{Tool: "ctx_execute", Pattern: "server.py", Display: "python server.py"})
+	c.Observer().Output([]byte("waiting for lock...\n"))
+	unusual := c.WatchForeground()
+	step(c, clk, procs, 9*time.Minute, 0)
+	select {
+	case ev := <-unusual:
+		t.Fatalf("alert before the threshold: %s", ev.Kind)
+	default:
+	}
+	step(c, clk, procs, 2*time.Minute, 0)
+	var ev Event
+	select {
+	case ev = <-unusual:
+	default:
+		t.Fatal("no alert for a hung foreground command")
+	}
+	if ev.Kind != EventHung || !strings.Contains(ev.Text, "waiting for lock") || strings.Contains(ev.Text, machinePlaceholder) {
+		t.Fatalf("alert = %s:\n%s", ev.Kind, ev.Text)
+	}
+	rec := &recorder{}
+	c.Promote(rec.notify, rec.kill)
+	step(c, clk, procs, 5*time.Minute, 0)
+	if len(rec.kinds()) != 0 || rec.kills != 0 {
+		t.Fatalf("after the promotion: events %v kills %d", rec.kinds(), rec.kills)
+	}
+	// Output resumes, then stops again: the owner hears the next silence.
+	c.Observer().Output([]byte("got lock\n"))
+	step(c, clk, procs, 11*time.Minute, 0)
+	if k := rec.kinds(); len(k) != 1 || k[0] != EventHung {
+		t.Fatalf("events %v", k)
+	}
+}
+
+// A foreground run far beyond its own history (busy, printing) is reported
+// as unusual long before the foreground wait ends.
+func TestForegroundWatchReportsARunBeyondItsHistory(t *testing.T) {
+	clk, procs := setup(t, DefaultConfig())
+	cmdhistory.Attach(fakeHistory{"check.py gui-build": samples(8, 10*time.Minute, time.Minute)})
+	c := Begin(Spec{Tool: "ctx_execute", Pattern: "check.py gui-build", Display: "python check.py gui-build"})
+	unusual := c.WatchForeground()
+	for i := 0; i < 19; i++ {
+		step(c, clk, procs, time.Minute, 100)
+		c.Observer().Output([]byte("step\n"))
+	}
+	select {
+	case ev := <-unusual:
+		t.Fatalf("alert within 2x the median: %s", ev.Kind)
+	default:
+	}
+	step(c, clk, procs, 2*time.Minute, 100)
+	select {
+	case ev := <-unusual:
+		if ev.Kind != EventSlow || !strings.Contains(ev.Text, "x its usual time") {
+			t.Fatalf("alert = %s:\n%s", ev.Kind, ev.Text)
+		}
+	default:
+		t.Fatal("no alert for a run beyond its history")
+	}
+	// A command that ends in the foreground stops its watch.
+	c.Finish("exit 0")
+	c.Tick()
+}

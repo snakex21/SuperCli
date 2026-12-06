@@ -146,6 +146,12 @@ func (l *Loop) executeCommand(ctx, dispatchCtx context.Context, tc toolCallInfo,
 	}
 	timer := time.NewTimer(plan.foreground)
 	defer timer.Stop()
+	// The watchdog covers the foreground too: as soon as its thresholds (the
+	// command's own history, else the settings) find the run unusual, the
+	// command moves to the background instead of holding the call until
+	// timeout_ms (30 min by default).
+	unusual := cmd.WatchForeground()
+	var early *bgcmd.Event
 	select {
 	case o := <-done:
 		cancel()
@@ -157,6 +163,8 @@ func (l *Loop) executeCommand(ctx, dispatchCtx context.Context, tc toolCallInfo,
 		finish(o, false)
 		return o.res, o.err, false
 	case <-timer.C:
+	case ev := <-unusual:
+		early = &ev
 	}
 
 	deliver := l.backgroundDelivery(ctx)
@@ -180,6 +188,9 @@ func (l *Loop) executeCommand(ctx, dispatchCtx context.Context, tc toolCallInfo,
 		}
 	}
 	cmd.Promote(notify, cancel)
+	if early != nil {
+		l.alert.note(string(early.Kind)) // evidence for an automatic stop
+	}
 	l.enableCommandMonitorTool()
 	ended := make(chan struct{})
 	if worker {
@@ -219,11 +230,19 @@ func (l *Loop) executeCommand(ctx, dispatchCtx context.Context, tc toolCallInfo,
 	if v.Usual > 0 {
 		usual = fmt.Sprintf("it usually takes ~%s (median of %d runs, p90 %s)", bgcmd.Dur(v.Usual), v.Runs, bgcmd.Dur(v.P90))
 	}
+	why := fmt.Sprintf("Still running after %s, so it continues in the background instead of being killed", bgcmd.Dur(plan.foreground))
+	if early != nil {
+		why = fmt.Sprintf("Moved to the background after %s, before its foreground wait of %s ended, because the watchdog found the run unusual (alert below); it was not stopped",
+			bgcmd.Dur(time.Since(started)), bgcmd.Dur(plan.foreground))
+	}
 	text := fmt.Sprintf("<background-command>\n<id>%s</id>\n<status>running</status>\n<command>%s</command>\n<runtime>%s</runtime>\n<output-file>%s</output-file>\n"+
-		"<note>Still running after %s, so it continues in the background instead of being killed; %s. "+
+		"<note>%s; %s. "+
 		"You will be notified when it ends (exit code, duration, output tail). Continue other work, or end your response to wait for the notification. "+
 		"Do not start it again while it runs. Optional: command_monitor action=watch (a check-in after N minutes or when the output matches a pattern), status, output or kill.</note>\n</background-command>",
-		cmd.ID, display, bgcmd.Dur(time.Since(started)), cmd.OutputPath(), bgcmd.Dur(plan.foreground), usual)
+		cmd.ID, display, bgcmd.Dur(time.Since(started)), cmd.OutputPath(), why, usual)
+	if early != nil {
+		text += "\n" + early.Text
+	}
 	return tools.Result{Text: text}, nil, true
 }
 
