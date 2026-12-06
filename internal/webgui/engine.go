@@ -456,7 +456,7 @@ func (e *Engine) sessionStore() (*session.Store, error) {
 		}
 		housekeeping.Start(store)
 		cmdhistory.Attach(store) // tool-call duration history
-		bgcmd.SetOutputDir(filepath.Join(e.dataDir, "bg-commands"))
+		setBGCommandOutputDir(filepath.Join(e.dataDir, "bg-commands"))
 		// The opt-in automatic work-folder cleanup skips while this
 		// engine has a running/created worker or an active chat.
 		housekeeping.SetWorkdirBusy(e.workdirBusy)
@@ -608,6 +608,11 @@ func (e *Engine) clearCheckpointManagers() error {
 }
 
 // Close releases Engine-owned resources after the HTTP server has drained.
+// setBGCommandOutputDir points the process-wide background-command log
+// directory at this engine's data. One engine per process in the product;
+// the package tests run many engines in parallel and pin one directory.
+var setBGCommandOutputDir = bgcmd.SetOutputDir
+
 func (e *Engine) Close() error {
 	if e == nil {
 		return nil
