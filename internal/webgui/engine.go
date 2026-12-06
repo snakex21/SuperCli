@@ -455,7 +455,7 @@ func (e *Engine) sessionStore() (*session.Store, error) {
 			return nil, fmt.Errorf("billing migration: %w", err)
 		}
 		housekeeping.Start(store)
-		cmdhistory.Attach(store) // tool-call duration history
+		attachCommandHistory(store) // tool-call duration history
 		setBGCommandOutputDir(filepath.Join(e.dataDir, "bg-commands"))
 		// The opt-in automatic work-folder cleanup skips while this
 		// engine has a running/created worker or an active chat.
@@ -612,6 +612,12 @@ func (e *Engine) clearCheckpointManagers() error {
 // directory at this engine's data. One engine per process in the product;
 // the package tests run many engines in parallel and pin one directory.
 var setBGCommandOutputDir = bgcmd.SetOutputDir
+
+// attachCommandHistory makes this engine's store the process-wide destination
+// of command timing records (written later by a background goroutine). The
+// package tests detach it: a record queued by one test's command must not be
+// written into another test's database while its directory is removed.
+var attachCommandHistory = cmdhistory.Attach
 
 func (e *Engine) Close() error {
 	if e == nil {

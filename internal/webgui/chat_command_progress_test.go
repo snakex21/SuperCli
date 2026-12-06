@@ -128,6 +128,39 @@ func (r *commandProgressRecorder) Write(p []byte) (int, error) {
 	return n, err
 }
 
+// waitEngineBackgroundIdle waits until no loop of the engine has a
+// background command or worker left: its report is saved and its gates are
+// released. Cmd.View().Ended is earlier than that (the report is delivered
+// after Finish), and a save landing in the data directory while t.TempDir is
+// removed fails the test ("directory not empty", Linux CI).
+func waitEngineBackgroundIdle(t *testing.T, e *Engine, deadline time.Time) {
+	t.Helper()
+	for {
+		active := 0
+		e.bgMu.Lock()
+		for _, bg := range e.bg {
+			bg.mu.Lock()
+			for loop := range bg.loops {
+				active += loop.ActiveBackgroundWorkers()
+			}
+			if bg.live != nil {
+				if _, seen := bg.loops[bg.live]; !seen {
+					active += bg.live.ActiveBackgroundWorkers()
+				}
+			}
+			bg.mu.Unlock()
+		}
+		e.bgMu.Unlock()
+		if active == 0 {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("background work still active (%d) after the command ended", active)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
 func waitCommandProgress(t *testing.T, done <-chan struct{}, label string) {
 	t.Helper()
 	select {
@@ -219,6 +252,7 @@ func TestChatSilentCommandDoesNotConsumeModelProgressTimeout(t *testing.T) {
 					}
 					time.Sleep(20 * time.Millisecond)
 				}
+				waitEngineBackgroundIdle(t, srv.eng, deadline)
 				// The checkpoint turn lease is released shortly after the
 				// command's tool call returns; wait for it, not a fixed time.
 				for {
