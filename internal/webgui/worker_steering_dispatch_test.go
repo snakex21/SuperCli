@@ -112,7 +112,9 @@ func TestWorkerSteeringEnvelopeUsesSameRunAndReachesWebStream(t *testing.T) {
 	t.Cleanup(func() { _ = eng.Close() })
 	provider := &workerSteeringWireProvider{started: make(chan struct{}), release: make(chan struct{}), finished: make(chan struct{})}
 	eng.prov = provider
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	// A hang guard only: every step waits on an event. 5 s ran out under the
+	// package at 4 CPUs while browser tests ran alongside.
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	var queued bool
 	var spawnError, spawnOutput string
