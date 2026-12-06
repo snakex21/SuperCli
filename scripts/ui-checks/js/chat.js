@@ -1,7 +1,11 @@
 import {check,equal,ready,noErrors,deferred,submit} from './common.js';
 
 export async function run({kind,mode,callID}) {
-  await ready();
+  // Page time (since navigation) when the check was invoked and when the app
+  // finished booting: a slow check under load shows whether boot or the flow took it.
+  const page={invoked_ms:performance.now(),ready_ms:null};
+  window.__uiCheckDiagnostic=()=>({page});
+  await ready();page.ready_ms=performance.now();
   // Keep real submit listeners, HTTP/SSE reading, row rendering, and completion
   // cleanup. Only unrelated presentation refreshes are disabled as previously.
   Object.assign(ui,{lang:'en',thinkingExpanded:false,toolsExpanded:false});
@@ -14,7 +18,8 @@ export async function run({kind,mode,callID}) {
   let firstRow=null,resultCount=0;
   const command=kind==='chat-command-end-http';
   const mark=(phase,detail={})=>marks.push({phase,ms:performance.now()-started,...detail});
-  const diagnostic=()=>({mode,requests:requests.length,events:events.map(ev=>({type:ev.type,id:ev.id,err:!!ev.err})),streaming,runFinishing,runTimer:runTimer!==null,openTools:openToolOrder,firstRow:firstRow?{classes:firstRow.className,clock:firstRow._clock!==null && firstRow._clock!==undefined}:null,intervals:intervals.size,marks});
+  const diagnostic=()=>({mode,requests:requests.length,events:events.map(ev=>({type:ev.type,id:ev.id,err:!!ev.err})),streaming,runFinishing,runTimer:runTimer!==null,openTools:openToolOrder,firstRow:firstRow?{classes:firstRow.className,clock:firstRow._clock!==null && firstRow._clock!==undefined}:null,intervals:intervals.size,page,marks});
+  window.__uiCheckDiagnostic=diagnostic;
   window.fetch=async(url,opts)=>{
     const path=new URL(url,location.href).pathname;mark('fetch',{url:String(url)});
     if(path==='/api/chat'){requests.push(JSON.parse(opts.body));mark('chat-request-'+requests.length);if(requests.length===2)nextStarted.resolve();}
@@ -54,7 +59,7 @@ export async function run({kind,mode,callID}) {
       equal(requests.length,2,'next submit not queued');equal(requests[1].session_id,firstSession,'next message keeps conversation');await sends[1];idle('next completed turn');
       equal(events.filter(ev=>ev.type==='done').length,2,'next done exactly once');equal(events.filter(ev=>ev.type==='tool_call').length,1,'next turn does not rerun command');check(document.querySelector('#stream').textContent.includes('next-command-end response'),'next prompt reaches fixture provider');
       const nextIdle=await(await fetch('/fixture/active-work')).json();equal(nextIdle.activeWork,false,'backend idle after next turn');equal(errors.length,0,'GUI errors: '+errors.join('; '));noErrors();
-      Object.assign(window.__uiCheckMetrics,{renderer:'Chrome native DOM events, HTTP/SSE and production JS',mode,session_id:firstSession,requests:requests.length,tool_results:resultCount,done:2,activeWork:nextIdle.activeWork,first_completion_ms:firstCompletedAt,total_ms:performance.now()-started,marks});
+      Object.assign(window.__uiCheckMetrics,{renderer:'Chrome native DOM events, HTTP/SSE and production JS',mode,session_id:firstSession,requests:requests.length,tool_results:resultCount,done:2,activeWork:nextIdle.activeWork,first_completion_ms:firstCompletedAt,page,total_ms:performance.now()-started,marks});
     } else {
       await Promise.race([tool.promise,sends[0].then(()=>{throw Error('GUI stream ended before command: '+document.querySelector('#stream').textContent);})]);
       if(mode==='running-command')equal((await fetch('/fixture/command-ready')).status,204,'native command ready');
@@ -67,7 +72,7 @@ export async function run({kind,mode,callID}) {
       equal(streaming,false,'after Stop streaming');equal(runFinishing,false,'after Stop runFinishing');equal(pendingImmediate,null,'after Stop pending prompt');equal(queueDispatching,false,'after Stop queue dispatch');
       equal(document.querySelector('#status-dot').classList.contains('busy'),false,'after Stop busy indicator');check(document.querySelector('#stream').textContent.includes('after stop response'),'after Stop response rendered');equal(errors.length,0,'GUI errors: '+errors.join('; '));noErrors();
       const stop=marks.find(m=>m.phase==='stop-click').ms,second=marks.find(m=>m.phase==='chat-request-2').ms,lastMessage=marks.filter(m=>m.phase==='sse-message').at(-1).ms;
-      Object.assign(window.__uiCheckMetrics,{renderer:'Chrome native DOM events, HTTP/SSE and production JS',mode,requests:requests.length,stop_to_next_request_ms:second-stop,stop_to_next_message_ms:lastMessage-stop,total_ms:performance.now()-started,marks});
+      Object.assign(window.__uiCheckMetrics,{renderer:'Chrome native DOM events, HTTP/SSE and production JS',mode,requests:requests.length,stop_to_next_request_ms:second-stop,stop_to_next_message_ms:lastMessage-stop,page,total_ms:performance.now()-started,marks});
     }
   } catch(error){window.__uiCheckMetrics.diagnostic=diagnostic();throw Error((error.stack||String(error))+'\nchat-diagnostic='+JSON.stringify(diagnostic()));}
   finally {window.fetch=fetchOriginal;sendPrompt=sendOriginal;window.setInterval=intervalOriginal;window.clearInterval=clearIntervalOriginal;superCliUI=Object.assign({},superCliUI,{readSSE:reader});for(const id of intervals)clearIntervalOriginal(id);}

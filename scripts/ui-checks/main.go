@@ -135,9 +135,26 @@ func (r *runState) phase(module, phase string, args any) error {
 	}
 	expression := "import('/__ui_checks/" + module + ".js').then(m => m." + phase + "(" + string(encoded) + "))"
 	if err := r.page.Eval(r.ctx, expression, nil); err != nil {
+		if r.ctx.Err() != nil {
+			// The phase never settled: say where it stood (a phase may publish
+			// window.__uiCheckDiagnostic), or a deadline names no step.
+			if where := r.liveDiagnostic(); where != "" {
+				return fmt.Errorf("%s/%s: %w\nlive-diagnostic=%s", module, phase, err, where)
+			}
+		}
 		return fmt.Errorf("%s/%s: %w", module, phase, err)
 	}
 	return nil
+}
+
+func (r *runState) liveDiagnostic() string {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	var out string
+	if err := r.page.Eval(ctx, "typeof window.__uiCheckDiagnostic==='function'?JSON.stringify(window.__uiCheckDiagnostic()):''", &out); err != nil {
+		return "unavailable: " + err.Error()
+	}
+	return out
 }
 
 func (r *runState) screenshot(name string) error {

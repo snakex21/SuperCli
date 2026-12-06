@@ -210,7 +210,7 @@ func TestChatCommandEndHTTPProductionGUI(t *testing.T) {
 			api.Config.BaseContext = func(net.Listener) context.Context { return runCtx }
 			api.Start()
 			t.Cleanup(func() { api.CloseClientConnections(); api.Close() })
-			output, err := runUIChecks(t, runner, 25*time.Second,
+			output, err := runUIChecks(t, runner, uiChecksHangLimit,
 				"-case", "chat-command-end-http", "-root", root, "-url", api.URL,
 				"-mode", mode, "-call-id", provider.callID,
 				"-out", filepath.Join(dir, "ui-artifacts"))

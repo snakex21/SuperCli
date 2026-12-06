@@ -46,6 +46,14 @@ func (o *uiChecksOutput) bytes() []byte {
 // testbrowser.Start, and the test's deadline bounds everything). The runner
 // enforces limit itself; the parent only kills a runner that outlives it by
 // a quarter, so the runner's own failure report normally gets through.
+// uiChecksHangLimit bounds a ui-checks runner once its browser is up: page
+// load, app boot and the whole scripted flow. It only catches a hang. What
+// the product must do at once (Stop hides and clears busy in the click, the
+// next prompt is kept) is asserted inside the flow; its timings are logged.
+// 20-25 s ran out once at GOMAXPROCS=4 on 4 cores with the package running
+// alongside, where the same check usually takes 2-8 s.
+const uiChecksHangLimit = 90 * time.Second
+
 func runUIChecks(t *testing.T, runner string, limit time.Duration, args ...string) ([]byte, error) {
 	t.Helper()
 	queued := time.Now()

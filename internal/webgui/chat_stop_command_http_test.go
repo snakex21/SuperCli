@@ -266,9 +266,7 @@ func TestChatGUIStopCommandAndSendUsingProductionJS(t *testing.T) {
 				api.CloseClientConnections()
 				api.Close()
 			})
-			// 20 s for the check itself, counted once the runner's browser
-			// is up (runUIChecks).
-			output, err := runUIChecks(t, runner, 20*time.Second,
+			output, err := runUIChecks(t, runner, uiChecksHangLimit,
 				"-case", "chat-stop-http", "-root", root, "-url", api.URL,
 				"-mode", mode, "-out", t.TempDir())
 			if err != nil {
