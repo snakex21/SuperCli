@@ -77,7 +77,8 @@ func (m *Manager) WaitBounded(ctx context.Context, id string, limit time.Duratio
 		case <-deadline.C:
 			s := item.snapshot(maxPollBytes)
 			s.CPUMS = cpuMS(item.activity())
-			s.WaitNote = fmt.Sprintf("Still running after waiting %s; this is its newest output. Call wait again to keep waiting, or stop it if it should have finished.", limit.Round(time.Second))
+			s.WaitNote = fmt.Sprintf("Still running after waiting %s; this is its newest output. Call wait again to keep waiting, or stop it if it should have finished. "+
+				"For a one-shot build or test, ctx_execute needs no such waits: past its timeout_ms it continues in the background and its end (exit code, output tail, usual time) arrives as a notification.", limit.Round(time.Second))
 			return s, nil
 		case <-check.C:
 			now := item.activity()

@@ -16,8 +16,8 @@ var sleepCommandRe = regexp.MustCompile(`(?i)(\bstart-sleep\b|\btime\.sleep\s*\(
 const sleepPollStreak = 3
 
 const sleepPollWarning = "Loop warning: the last steps only slept and polled. Repeated sleep-polling is a loop. " +
-	"Wait for a running command with process_session wait (it returns when the process ends or prints), " +
-	"or let a background command's notification arrive; do not sleep in a loop."
+	"A long build or test run with ctx_execute continues in the background past its timeout_ms and its end arrives as a notification (no calls needed); " +
+	"for a process_session server or watcher use process_session wait. Do not sleep in a loop."
 
 // SleepPollNotice is the chat notice of the guard (translated by the GUI).
 const SleepPollNotice = "sleep polling: loop warning injected"

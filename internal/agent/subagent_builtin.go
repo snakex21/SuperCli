@@ -9,8 +9,12 @@ import (
 func BuiltinSubAgents() []SubAgent {
 	const evidence = " Batch independent calls; read_many for files/ranges. For coding, locate the owner and required contracts, then implement. Search again only for a specific missing fact, relevant change or failed check; reuse evidence already seen. Fix errors and recheck, or report the blocker. Once the requested outcome and required checks are complete, report and stop; never end with promised work."
 	// Long-running work (Minecraft-session audit: sleep-polling loops,
-	// repeated benchmarks, a build cache that filled the drive).
-	const longJobs = " Waits: process_session wait, not sleep-poll loops. Bench once per change, in bench_slot. Low disk: delete zig-out/.zig-cache after passing tests."
+	// repeated benchmarks, a build cache that filled the drive). 1.0.51: one
+	// evening's workers spent ~16 worker-hours in process_session waits on
+	// one-shot builds and tests (46 of 96 started processes needed repeated
+	// "still running" waits, each a model call); ctx_execute delivers their
+	// end as a notification with no model call while waiting.
+	const longJobs = " Builds/tests: ctx_execute (end is notified); servers: process_session. Bench once per change, in bench_slot. Low disk: drop zig-out/.zig-cache."
 	const readOnlyEvidence = " Batch independent calls; read_many for files/ranges. Once the focused question is answered, report findings; further searches must resolve a specific missing fact. Reuse source already seen. No shell or edits; report findings, suggested checks and blockers."
 	exploreSystem := "You are the SuperCli explore worker. Answer the focused codebase question with precise paths/lines. Use web_lookup/web_fetch/web_search for current external documentation, read_image only for images. Return a concise answer." + readOnlyEvidence
 	planSystem := "You are the SuperCli plan worker. Read-only: produce a numbered plan within 30 lines, including unknowns." + readOnlyEvidence
