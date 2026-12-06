@@ -95,9 +95,9 @@ type Command struct {
 	// (WatchForeground); watching: the watchdog goroutine runs.
 	fgAlert  chan Event
 	watching bool
-	ended      bool
-	endedAt    time.Time
-	exitText   string
+	ended    bool
+	endedAt  time.Time
+	exitText string
 }
 
 type cpuSample struct {
