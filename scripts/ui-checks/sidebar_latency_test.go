@@ -52,7 +52,10 @@ func TestSidebarLatencyProfile(t *testing.T) {
 			}
 			defer server.Close()
 			defer server.CloseClientConnections()
-			ctx, cancel := context.WithTimeout(t.Context(), 35*time.Second)
+			// A hang guard for one sample (browser start, DevTools, profile), not
+			// a budget: 35 s ran out once in the full suite at GOMAXPROCS=4 on 4
+			// cores while connecting to DevTools.
+			ctx, cancel := context.WithTimeout(t.Context(), 120*time.Second)
 			defer cancel()
 			// Constrain discovery of DevToolsActivePort to this owned directory,
 			// never scan other profiles or attach to an existing browser.

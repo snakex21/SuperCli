@@ -152,7 +152,7 @@ func (a *audit130App) waitJS(what, expr string, timeout time.Duration) {
 		}
 		if time.Now().After(deadline) {
 			var dump string
-			a.eval(`(()=>{const s=document.querySelector('#run-status');return 'status='+(s&&s.textContent)+' stream='+document.querySelector('#stream').textContent.slice(-600);})()`, &dump)
+			a.eval(`(()=>{const s=document.querySelector('#run-status');const r=typeof activeRun!=='undefined'&&activeRun;return 'status='+(s&&s.textContent)+' run='+JSON.stringify(r?{remote:!!r.remote,following:!!r.following,accepted:r.accepted,stopRequested:!!r.stopRequested}:null)+' sync='+(typeof syncConnection!=='undefined'&&!!syncConnection)+' stream='+document.querySelector('#stream').textContent.slice(-600);})()`, &dump)
 			a.t.Fatalf("timed out waiting for %s; %s", what, dump)
 		}
 		time.Sleep(80 * time.Millisecond)
@@ -363,7 +363,10 @@ func TestFix1037QueuedMessageStaysVisibleAfterWindowRefocus(t *testing.T) {
 	app.send("QUEUED-REFOCUS message")
 	app.waitJS("queue row", `[...document.querySelectorAll('#prompt-queue .queue-text')].some(n=>n.textContent.includes('QUEUED-REFOCUS'))`, 10*time.Second)
 	app.eval(fix1037HideShow, nil)
-	app.waitJS("followed run", `activeRun&&activeRun.remote&&streaming`, 10*time.Second)
+	// A hang guard: following needs the sync stream and a transcript load
+	// (slowed on purpose above). 10 s ran out once in the full suite at
+	// GOMAXPROCS=4 on 4 cores; alone it takes about 2.5 s.
+	app.waitJS("followed run", `activeRun&&activeRun.remote&&streaming`, 30*time.Second)
 	p.hold <- struct{}{}
 	app.waitJS("queued reply", `document.querySelector('#stream').textContent.includes('REPLY to QUEUED-REFOCUS')`, 20*time.Second)
 	time.Sleep(2500 * time.Millisecond)
